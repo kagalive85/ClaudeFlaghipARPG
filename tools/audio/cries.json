@@ -1,0 +1,258 @@
+{
+"halcyon": {
+"die": [
+"halcyon_die_uuuhh_1.wav",
+"halcyon_die_uuuhh_0.wav",
+"halcyon_die_nnnhah_1.wav",
+"halcyon_die_aaah_0.wav",
+"halcyon_die_nnnhah_0.wav"
+],
+"effort": [
+"halcyon_effort_hup_0.wav",
+"halcyon_effort_huh_1.wav",
+"halcyon_effort_hngh_1.wav",
+"halcyon_effort_hngh_0.wav",
+"halcyon_effort_hah_1.wav",
+"halcyon_effort_rrah_1.wav",
+"halcyon_effort_hup_1.wav",
+"halcyon_effort_rrah_0.wav"
+],
+"hurt": [
+"halcyon_hurt_ugh_0.wav",
+"halcyon_hurt_agh_1.wav",
+"halcyon_hurt_agh_0.wav",
+"halcyon_hurt_ah_0.wav",
+"halcyon_hurt_ugh_1.wav",
+"halcyon_hurt_nngh_0.wav",
+"halcyon_hurt_nngh_1.wav",
+"halcyon_hurt_ah_1.wav"
+],
+"roar": [
+"halcyon_roar_raaaah_0.wav",
+"halcyon_roar_raaaah_1.wav"
+]
+},
+"hern": {
+"die": [
+"hern_die_aaah_0.wav",
+"hern_die_aaah_1.wav",
+"hern_die_nnnhah_1.wav",
+"hern_die_nnnhah_0.wav"
+],
+"effort": [
+"hern_effort_hup_1.wav",
+"hern_effort_hah_1.wav",
+"hern_effort_hngh_0.wav",
+"hern_effort_hah_0.wav",
+"hern_effort_hup_0.wav",
+"hern_effort_hyah_1.wav",
+"hern_effort_hngh_1.wav",
+"hern_effort_hyah_0.wav"
+],
+"hurt": [
+"hern_hurt_ah_1.wav",
+"hern_hurt_ugh_0.wav",
+"hern_hurt_ah_0.wav",
+"hern_hurt_agh_1.wav",
+"hern_hurt_nngh_1.wav",
+"hern_hurt_agh_0.wav",
+"hern_hurt_nngh_0.wav",
+"hern_hurt_ugh_1.wav"
+],
+"roar": [
+"hern_roar_haaaaah_1.wav",
+"hern_roar_raaaah_0.wav",
+"hern_roar_raaaah_1.wav"
+]
+},
+"hollis": {
+"die": [
+"hollis_die_uuuhh_1.wav",
+"hollis_die_uuuhh_2.wav",
+"hollis_die_nnnhah_0.wav",
+"hollis_die_nnnhah_1.wav",
+"hollis_die_nnnhah_2.wav",
+"hollis_die_aaah_0.wav",
+"hollis_die_aaah_2.wav"
+],
+"effort": [
+"hollis_effort_hup_2.wav",
+"hollis_effort_hah_2.wav",
+"hollis_effort_hah_1.wav",
+"hollis_effort_hngh_0.wav",
+"hollis_effort_huh_1.wav",
+"hollis_effort_huh_2.wav",
+"hollis_effort_hngh_1.wav",
+"hollis_effort_huh_0.wav"
+],
+"hurt": [
+"hollis_hurt_agh_1.wav",
+"hollis_hurt_ugh_1.wav",
+"hollis_hurt_ah_0.wav",
+"hollis_hurt_ugh_2.wav",
+"hollis_hurt_ah_1.wav",
+"hollis_hurt_argh_0.wav",
+"hollis_hurt_agh_0.wav",
+"hollis_hurt_oof_2.wav"
+],
+"roar": [
+"hollis_roar_raaaah_1.wav",
+"hollis_roar_raaaah_2.wav",
+"hollis_roar_haaaaah_2.wav",
+"hollis_roar_raaaah_0.wav"
+]
+},
+"lucan": {
+"die": [
+"lucan_die_aaah_1.wav",
+"lucan_die_nnnhah_1.wav",
+"lucan_die_nnnhah_0.wav"
+],
+"effort": [
+"lucan_effort_rrah_1.wav",
+"lucan_effort_hup_1.wav",
+"lucan_effort_hngh_1.wav",
+"lucan_effort_rrah_0.wav",
+"lucan_effort_hah_1.wav",
+"lucan_effort_hah_0.wav",
+"lucan_effort_hyah_1.wav",
+"lucan_effort_huh_0.wav"
+],
+"hurt": [
+"lucan_hurt_nngh_1.wav",
+"lucan_hurt_ugh_0.wav",
+"lucan_hurt_agh_1.wav",
+"lucan_hurt_ah_1.wav",
+"lucan_hurt_ah_0.wav",
+"lucan_hurt_agh_0.wav",
+"lucan_hurt_ugh_1.wav",
+"lucan_hurt_argh_0.wav"
+]
+},
+"maelis": {
+"die": [
+"maelis_die_nnnhah_0.wav",
+"maelis_die_nnnhah_1.wav",
+"maelis_die_aaah_1.wav",
+"maelis_die_uuuhh_0.wav",
+"maelis_die_aaah_0.wav"
+],
+"effort": [
+"maelis_effort_hyah_0.wav",
+"maelis_effort_hup_1.wav",
+"maelis_effort_hngh_1.wav",
+"maelis_effort_hup_0.wav",
+"maelis_effort_hah_0.wav",
+"maelis_effort_hah_1.wav"
+],
+"hurt": [
+"maelis_hurt_ugh_0.wav",
+"maelis_hurt_ah_1.wav",
+"maelis_hurt_agh_1.wav",
+"maelis_hurt_ugh_1.wav",
+"maelis_hurt_ah_0.wav",
+"maelis_hurt_agh_0.wav",
+"maelis_hurt_nngh_1.wav",
+"maelis_hurt_nngh_0.wav"
+],
+"roar": [
+"maelis_roar_haaaaah_0.wav",
+"maelis_roar_raaaah_0.wav",
+"maelis_roar_raaaah_1.wav",
+"maelis_roar_haaaaah_1.wav"
+]
+},
+"orrin": {
+"die": [
+"orrin_die_nnnhah_1.wav",
+"orrin_die_nnnhah_0.wav",
+"orrin_die_aaah_0.wav",
+"orrin_die_aaah_1.wav",
+"orrin_die_uuuhh_0.wav"
+],
+"effort": [
+"orrin_effort_hup_0.wav",
+"orrin_effort_hah_0.wav",
+"orrin_effort_hngh_1.wav",
+"orrin_effort_hah_1.wav",
+"orrin_effort_hngh_0.wav",
+"orrin_effort_hyah_1.wav",
+"orrin_effort_hup_1.wav",
+"orrin_effort_hyah_0.wav"
+],
+"hurt": [
+"orrin_hurt_ugh_1.wav",
+"orrin_hurt_ugh_0.wav",
+"orrin_hurt_nngh_1.wav",
+"orrin_hurt_agh_0.wav",
+"orrin_hurt_ah_0.wav",
+"orrin_hurt_agh_1.wav",
+"orrin_hurt_ah_1.wav",
+"orrin_hurt_nngh_0.wav"
+],
+"roar": [
+"orrin_roar_raaaah_0.wav",
+"orrin_roar_haaaaah_0.wav"
+]
+},
+"wren": {
+"die": [
+"wren_die_aaah_0.wav",
+"wren_die_uuuhh_2.wav",
+"wren_die_aaah_2.wav",
+"wren_die_uuuhh_0.wav",
+"wren_die_aaah_1.wav"
+],
+"effort": [
+"wren_effort_hup_2.wav",
+"wren_effort_hyah_1.wav",
+"wren_effort_hyah_0.wav",
+"wren_effort_hup_0.wav",
+"wren_effort_hngh_0.wav",
+"wren_effort_hyah_2.wav",
+"wren_effort_hngh_1.wav",
+"wren_effort_hah_2.wav"
+],
+"hurt": [
+"wren_hurt_ah_2.wav",
+"wren_hurt_agh_1.wav",
+"wren_hurt_ah_0.wav",
+"wren_hurt_nngh_1.wav",
+"wren_hurt_ugh_0.wav",
+"wren_hurt_ugh_1.wav",
+"wren_hurt_argh_2.wav",
+"wren_hurt_agh_0.wav"
+]
+},
+"ysmere": {
+"die": [
+"ysmere_die_nnnhah_0.wav",
+"ysmere_die_nnnhah_1.wav",
+"ysmere_die_uuuhh_1.wav",
+"ysmere_die_uuuhh_0.wav"
+],
+"effort": [
+"ysmere_effort_hup_1.wav",
+"ysmere_effort_hngh_1.wav",
+"ysmere_effort_hah_0.wav",
+"ysmere_effort_hah_1.wav",
+"ysmere_effort_hngh_0.wav",
+"ysmere_effort_hyah_0.wav",
+"ysmere_effort_hyah_1.wav"
+],
+"hurt": [
+"ysmere_hurt_agh_0.wav",
+"ysmere_hurt_ah_1.wav",
+"ysmere_hurt_ugh_0.wav",
+"ysmere_hurt_nngh_0.wav",
+"ysmere_hurt_ugh_1.wav",
+"ysmere_hurt_ah_0.wav",
+"ysmere_hurt_nngh_1.wav",
+"ysmere_hurt_agh_1.wav"
+],
+"roar": [
+"ysmere_roar_raaaah_1.wav",
+"ysmere_roar_haaaaah_0.wav"
+]
+}
+}

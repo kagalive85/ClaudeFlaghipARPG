@@ -468,7 +468,7 @@ def _(d): return hp(bed("falls", d, 1, 3).mean(1), 250)
 def _(d): y = speed(heart(), -2); return lay(*[(y, 0, k * 1.0) for k in range(int(d))], (np.zeros(int(d * SR), np.float32) + 1e-6, -80))[:int(d * SR)]
 
 # ================================================================ the small life of a place
-def cry(ids, i, hold=1.0, gap=0.35, low=250): E = [e for c in ids for e in sorted(events(clip(c), gap, -20, hold, least=0.05), key=lambda x: -np.abs(x).max())[:4]]; y = E[i % len(E)]; return hp(y / (np.abs(y).max() + 1e-6) * 0.7, low)
+def call(ids, i, hold=1.0, gap=0.35, low=250): E = [e for c in ids for e in sorted(events(clip(c), gap, -20, hold, least=0.05), key=lambda x: -np.abs(x).max())[:4]]; y = E[i % len(E)]; return hp(y / (np.abs(y).max() + 1e-6) * 0.7, low)
 WING = [(330963, 0.66, 0.95), (330967, 0.33, 0.85), (330965, 0.28, 0.80), (153277, 0.18, 0.85), (330964, 0.56, 0.85)]
 def beats(i, semis): c, a, d = WING[i % len(WING)]; y = part(clip(c), a, d); return hp(fade(speed(y / (np.abs(y).max() + 1e-6) * 0.7, semis), 0.006, 0.12), 140)
 @snd("hen", 7, -16)
@@ -478,7 +478,7 @@ def _(i): y = fade(hp([part(clip(316920), 0.0, 1.15), part(clip(155145), 4.35, 1
 @snd("cock", 2, -12)
 def _(i): return verb(fade(hp(trim(clip([233160, 233161][i])), 220), 0.004, 0.2), 1.8, 0.22)
 @snd("crow", 5, -12)
-def _(i): return verb(fade(cry([389609, 54973], i, 0.9, 0.22, 320), 0.004, 0.08), 1.9, 0.24)
+def _(i): return verb(fade(call([389609, 54973], i, 0.9, 0.22, 320), 0.004, 0.08), 1.9, 0.24)
 @snd("flutter", 5, -14)
 def _(i): return verb(beats(i, -1.5), 0.6, 0.08)
 @snd("wren_song", 3, -13)

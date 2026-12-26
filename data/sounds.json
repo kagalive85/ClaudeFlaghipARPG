@@ -163,7 +163,7 @@
 "f":[
 "bees_loop.ogg"
 ],
-"v":-20
+"v":-13
 },
 "bell_ice":{
 "f":[
@@ -760,7 +760,7 @@
 "f":[
 "geese_loop.ogg"
 ],
-"v":-10
+"v":-8
 },
 "gem":{
 "f":[
@@ -940,7 +940,7 @@
 "hen_6.ogg",
 "hen_7.ogg"
 ],
-"v":-20
+"v":-16
 },
 "hen_fuss":{
 "f":[
@@ -2741,7 +2741,7 @@
 "wren_song_2.ogg",
 "wren_song_3.ogg"
 ],
-"v":-16
+"v":-13
 },
 "wyrm_alert":{
 "f":[
