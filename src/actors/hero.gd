@@ -40,6 +40,7 @@ var aim_w := 0.0
 var charge := 0.0
 var stepped := 0.0
 var fall_from := 0.0
+var wedged := 0.0; var hang_at := Vector3.ZERO
 var safe_at := Vector3.ZERO     # the last bit of ground worth trusting, and the bit before that
 var safe_next := Vector3.ZERO
 var safe_t := 0.0
@@ -212,6 +213,11 @@ func _physics_process(dt: float) -> void:
 ## Remember where the ground was firm; a very long drop brings us back there instead of ending the tale.
 func _footing(dt: float) -> void:
 	if safe_at == Vector3.ZERO or global_position.distance_to(safe_at) > 400.0: safe_at = global_position; safe_next = global_position
+	var pit: float = G.region.data.get("pit", -9999.0) if G.region else -9999.0   # nobody climbs out of the great gorge
+	if global_position.y < pit and safe_at.y > pit and G.main: G.main.fell_off()
+	if st == "air" and not is_on_floor() and global_position.distance_to(hang_at) < 0.9: wedged += dt
+	else: wedged = 0.0; hang_at = global_position
+	if wedged > 1.0 and G.main: wedged = 0.0; G.main.fell_off(false)   # hanging between two rocks with nothing under his boots
 	if st in ["idle", "move"] and is_on_floor() and get_floor_normal().y > 0.8:
 		safe_t += dt; if safe_t > 0.8: safe_t = 0.0; safe_at = safe_next; safe_next = global_position
 	elif st in ["air", "airatk"] and velocity.y < -14.0 and global_position.y < safe_at.y - 26.0 and G.main: G.main.fell_off()

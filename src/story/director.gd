@@ -363,6 +363,8 @@ func _light_shot(w: Actor) -> void:
 	for o: OmniLight3D in G.main.find_children("*", "OmniLight3D", true, false):
 		if o == key or o == rim or not o.is_visible_in_tree(): continue
 		var q := o.global_position.distance_to(h) / o.omni_range; if q < 1.0: lit += o.light_energy * pow(1.0 - pow(q, 4.0), 2.0) * pow(maxf(q * o.omni_range, 0.3), -o.omni_attenuation)
+	var sd := G.atmos.sun.global_basis.z; var face := smoothstep(-0.25, 0.65, sd.dot((c + Vector3(0, 0.25, 0)).normalized())) * float(G.atmos.now.get("sune", 1.0)) if G.atmos.sun.visible else 0.0
+	if face > 0.05 and not G.cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(h + sd * 0.4, h + sd * 40.0, 64)): lit += 0.6 * face
 	shot.lamp /= 1.0 + 2.0 * lit
 ## Whoever stands nearest to where the lens is looking.
 func _subject(l: Vector3) -> Actor:

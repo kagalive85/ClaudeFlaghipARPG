@@ -2,7 +2,7 @@
 Usage: props.py [name ...]   (no names builds all)"""
 import sys, math, numpy as np
 from solid import *
-ST, SD, SL = "stone:9c9186", "stone:6d655f", "stone:b5a898"; WD, WM, WL = "wood:4b3425", "wood:6d4c33", "wood:94714c"; IR, GD, BZ = "iron:46454b", "gold:dca545", "bronze:8a6236"; AM = "amber:e8811a"; GL = "glow:ffb45a"; MO = "leaf:5c6a2c"; RED, CRM = "cloth:86301f", "linen:d8c8a4"; EARTH = "stone:4a382a"
+ST, SD, SL = "stone:9c9186", "stone:6d655f", "stone:b5a898"; WD, WM, WL = "wood:4b3425", "wood:6d4c33", "wood:94714c"; IR, GD, BZ = "iron:46454b", "gold:dca545", "bronze:8a6236"; AM = "amber:e8811a"; GL = "glow:ffb45a"; MO = "leaf:5c6a2c"; RED, CRM = "cloth:86301f", "linen:d8c8a4"; EARTH = "earth:5a402b"
 ALL = {}
 def model(f): ALL[f.__name__.replace("__", "/")] = f; return f
 def cs(a): return math.cos(math.radians(a)), math.sin(math.radians(a))
@@ -298,7 +298,11 @@ def play__gate():
     m.sheet("sunglass:ffd890:glow=0.8,see=0.7", lambda u, v: np.stack([(u - 0.5) * 4.5, v * (3.6 + 2.4 * np.sin(np.clip(u, 0.03, 0.97) * math.pi) ** 0.62), 0 * u], -1), 24, 12) if False else None; return m
 @model
 def play__first_grave():
-    m = M(70); m.rock(EARTH, (1.6, 0.5, 1.3), (1.5, 0.05, 0.2), seed=12, n=11, lump=0.35, facet=False); s = M(1); [m.stone(EARTH, (0.5, 0.16, 0.24), (x, 0.03, z), (0, y, 0), 0.05, 3, round_=0.8) for x, z, y in ((-0.35, 1.15, 5), (0.35, 1.18, -6), (-0.35, -1.15, 9), (0.35, -1.15, -4), (0.62, 0.7, 90), (0.62, 0.1, 84), (0.62, -0.6, 95), (-0.62, 0.7, 88), (-0.62, 0.0, 92), (-0.62, -0.7, 85))]; m.box("stone:120c0a", (1.05, 0.02, 2.15), (0, 0.012, 0), bevel=0.005); return m
+    """An open grave: the hole, the heap beside it, and crumbs of earth all round."""
+    m = M(70); r = np.random.default_rng(70); m.rock(EARTH, (1.7, 0.62, 2.3), (1.45, 0.02, 0.1), seed=12, n=15, lump=0.42, facet=False)
+    for i in range(46): a = r.uniform(0, TAU); e = r.uniform(0.0, 0.34) ** 1.2; x, z = (0.60 + e) * math.cos(a) / max(abs(math.cos(a)), 0.62 * abs(math.sin(a)) + 1e-6), (1.16 + e) * math.sin(a) / max(abs(math.sin(a)), 0.62 * abs(math.cos(a)) + 1e-6); x, z = np.clip(x, -0.60 - e, 0.60 + e), np.clip(z, -1.16 - e, 1.16 + e); q = r.uniform(0.07, 0.24); m.rock(EARTH, (q * r.uniform(1.0, 1.7), q * 0.75, q * r.uniform(1.0, 1.5)), (x, 0.0, z), (0, r.uniform(0, 360), 0), seed=i, n=6, lump=0.35, facet=False)
+    for i in range(16): a = r.uniform(0, TAU); d = r.uniform(0.9, 1.35); q = r.uniform(0.05, 0.13); m.rock(EARTH, (q, q * 0.7, q), (1.45 + d * math.cos(a), 0.0, 0.1 + 1.25 * d * math.sin(a)), seed=100 + i, n=5, lump=0.3, facet=False)
+    m.sheet("earth:3b291c", lambda u, v: np.stack([(u - 0.5) * 1.5, 0.018 + 0 * u, (v - 0.5) * 2.6], -1), 2, 2); m.box("earth:0d0806", (1.05, 0.03, 2.12), (0, 0.016, 0), bevel=0.008); return m
 @model
 def play__letter(): m = M(71); m.box("paper:e4d4a8", (0.34, 0.012, 0.22), (0, 0.05, 0), (6, 25, 4), 0.003); m.lathe("silk:9c1f1c", [(0, 0.014), (0.028, 0.012), (0.034, 0)], (0.0, 0.055, 0), (6, 0, 4), 12); m.stone(SD, (0.5, 0.1, 0.4), (0, 0, 0), None, 0.03, 3); return m
 HERB = dict(emberbloom=("e8632a", "glow:ff8a3a:glow=1.4"), mourncap=("6f6a86", "leaf:a79ac8"), ironroot=("7a6a4a", "iron:7a6a5a"), honeydew=("6f8a3a", "glow:ffd05a:glow=0.9"), frostfern=("8fb4c0", "crystal:bfe6ff"), snowbell=("6f8a80", "linen:f2f6ff"), wailvine=("4a7a3a", "leaf:c05a90"), glowspore=("4f7a4a", "glow:a8ff8a:glow=1.2"), sunthistle=("a89a4a", "glow:ffe07a:glow=1.2"), glasswort=("b8a878", "sunglass:ffe6b0"))

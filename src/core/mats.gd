@@ -21,6 +21,7 @@ const KINDS := {
 	"bone": {d = "stone", scale = 3.0, bumpy = 0.5, rough = 0.7, cavity = 0.6, brush = 0.45, wear = 0.5, worn = 1.3},
 	"wood": {d = "wood", scale = 2.2, bumpy = 1.0, rough = 0.78, cavity = 0.7, brush = 0.5, wear = 0.6, worn = 1.6},
 	"stone": {d = "stone", scale = 1.6, bumpy = 1.0, rough = 0.86, cavity = 0.6, brush = 0.55, wear = 0.6, worn = 1.35},
+	"earth": {d = "soil", scale = 1.6, bumpy = 1.5, rough = 0.97, cavity = 0.95, brush = 0.45, wear = 0.35, worn = 1.5},
 	"leaf": {d = "leaf", scale = 3.0, bumpy = 0.7, rough = 0.6, sheen = 0.4, cavity = 0.5, brush = 0.5, wear = 0.6, worn = 1.5},
 	"paper": {d = "linen", scale = 4.0, bumpy = 0.2, rough = 0.9, cavity = 0.3, brush = 0.5, wear = 0.3, worn = 0.7},
 }

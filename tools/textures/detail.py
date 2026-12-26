@@ -27,6 +27,8 @@ h = streak(N, 81, 7, 70, 0.0) * 0.8 + streak(N, 82, 16, 120, 0.12) * 0.5 + strea
 b = streak(N, 91, 5, 60, 0.0); c1, c2, _ = cells(N, 12, 92); h = np.abs(b) * -0.6 + 0.4 * np.minimum(1, (c2 - c1) * 2) + 0.3 * streak(N, 93, 20, 180, 0.0); pack_detail(f"{OUT}/wood.png", blur(h, 0.8), 2.6, norm01(h), 0.55 + 0.15 * norm01(h))
 q1, q2, qi = cells(N, 7, 101, 1.0); h = qi * 0.6 + 0.8 * np.minimum(1, (q2 - q1) * 6) + 0.16 * fbm(N, 102, 3, 70, 1.0); pack_detail(f"{OUT}/ice.png", h, 1.6, norm01(h), np.clip(0.35 + 0.3 * norm01(fbm(N, 103, 2, 40)), 0, 1))
 h = fbm(N, 111, 3, 128, 1.05) + 0.4 * np.abs(fbm(N, 112, 4, 60, 1.2)); pack_detail(f"{OUT}/stone.png", h, 1.4, norm01(h), 0.5 + 0.2 * norm01(h))
+def clods(k, seed, edge): a1, a2, ai = cells(N, k, seed, 1.0); return (0.35 + 0.65 * ai) * np.sqrt(np.clip(1 - (a1 / 0.62) ** 2, 0, 1)) * np.minimum(1, (a2 - a1) * edge)
+h = clods(9, 121, 5) + 0.62 * clods(22, 122, 5) + 0.40 * clods(52, 123, 4) + 0.10 * fbm(N, 124, 8, 120, 0.9); pack_detail(f"{OUT}/soil.png", blur(h, 0.8), 4.2, np.clip(norm01(blur(h, 1.0)), 0, 1), 0.62 + 0.2 * norm01(fbm(N, 125, 3, 40)))
 print(sorted(os.listdir(OUT)))
 # Shared noise: R soft clouds, G brush strokes, B fine grain, A cells.
 M = 512; br = np.zeros((M, M))

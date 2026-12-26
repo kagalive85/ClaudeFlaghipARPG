@@ -161,11 +161,12 @@ func put_hero(xf: Transform3D) -> void:
 
 ## Too far down to walk away from: back to where the ground was last firm, a little the worse for it.
 var falling := false
-func fell_off() -> void:
+func fell_off(hurt := true) -> void:
 	if falling: return
-	falling = true; G.hold("fall"); var h: Hero = G.hero; Snd.at("hero_hurt", h.head()); await G.ui.black(1.0, 0.35)
+	falling = true; G.hold("fall"); var h: Hero = G.hero; if hurt: Snd.at("hero_hurt", h.head())
+	await G.ui.black(1.0, 0.35)
 	if is_instance_valid(h) and h == G.hero and h.is_inside_tree():
-		h.global_position = h.safe_at + Vector3(0, 0.1, 0); h.velocity = Vector3.ZERO; h.fall_from = h.global_position.y; h.hp = maxf(1.0, h.hp - h.max_hp * 0.15); h.body.stop(0.0); h.body.air_to = 0.0; h.go("move"); h.reset_physics_interpolation(); if G.cam: G.cam.snap()
+		h.global_position = h.safe_at + Vector3(0, 0.1, 0); h.velocity = Vector3.ZERO; h.fall_from = h.global_position.y; h.hp = maxf(1.0, h.hp - h.max_hp * (0.15 if hurt else 0.0)); h.body.stop(0.0); h.body.air_to = 0.0; h.go("move"); h.reset_physics_interpolation(); if G.cam: G.cam.snap()
 		if with_wren(): G.wren.global_position = h.global_position + Vector3(1.2, 0.1, 0)
 	G.let_go("fall"); falling = false; G.ui.black(0.0, 0.7)
 
