@@ -390,6 +390,13 @@
 ],
 "v":-7
 },
+"carve":{
+"f":[
+"carve_1.ogg",
+"carve_2.ogg"
+],
+"v":-13
+},
 "cast_finesse":{
 "f":[
 "cast_finesse_1.ogg",

@@ -38,7 +38,7 @@ const OPT := {"quality": 3, "scale": 0.0, "fps": 60, "vsync": true, "full": true
 
 static func fresh(diff := "wayfarer") -> void:
 	s = {ver = 1, diff = diff, ng = 0, time = 0.0, lvl = 1, xp = 0, points = 0, trade_pts = 0, ranks = {}, trades = {smith = 0, still = 0, gem = 0, grave = 0, words = 0}, calling = "", callings = [], hp = -1.0, breath = -1.0, toll = 0.0, pennies = 0,
-		bag = [], worn = {}, stash = [], mats = {}, herbs = {}, potions = {heal = 3, breath = 1}, gems = {}, known = ["heal", "breath"], slots = ["", "", "", ""], ab = [], quests = {}, flags = {}, hours = [], rites = {}, fires = [], region = "amberwold", at = [], way = [], done = {}, seen = {}, lore = [], stones = [], lessons = [], sanct = {}, trophies = [], arena = {best = 0}, letters = [], places = [], stat = {kills = 0, parries = 0, deaths = 0, dug = 0, steps = 0.0, best = 0}, uid = 1, buffs = {}, scythe = false, tracked = "", ending = 0}
+		bag = [], worn = {}, stash = [], mats = {}, herbs = {}, potions = {heal = 3, breath = 1}, gems = {}, known = ["heal", "breath"], slots = ["", "", "", ""], ab = [], quests = {}, flags = {}, hours = [], rites = {}, fires = [], region = "amberwold", at = [], way = [], done = {}, seen = {}, lore = [], stones = [], lessons = [], sanct = {}, trophies = [], arena = {best = 0}, letters = [], places = [], epitaph = [], stat = {kills = 0, parries = 0, deaths = 0, dug = 0, steps = 0.0, best = 0, hens = 0, crows = 0}, uid = 1, buffs = {}, scythe = false, tracked = "", ending = 0}
 
 static func q(id: String) -> int: return int(s.quests.get(id, 0))
 static func quest(id: String, n: int) -> void:

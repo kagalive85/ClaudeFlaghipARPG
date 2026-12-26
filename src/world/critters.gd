@@ -219,7 +219,7 @@ func _bolt(b: Bird, f: Dictionary, away: Vector2) -> void:
 		var w := away.rotated(a + rng.randf_range(-0.2, 0.2)); var g := region.at(b.p.x + w.x * 3.4, b.p.z + w.y * 3.4); if not _open(b.p, g): g = region.at(b.p.x + w.x * 1.6, b.p.z + w.y * 1.6); if not _open(b.p, g + Vector3(w.x, 0, w.y) * 0.2): continue
 		var s := -absf(a) * 1.2 - maxf(0.0, Vector2(g.x - f.c.x, g.z - f.c.z).length() - float(f.r) * 1.6) * 0.8 + b.p.distance_to(g) * 0.5; if s > bs: bs = s; best = g
 	if bs < -90.0: return
-	b.goal = best; b.st = "run"; b.t = 2.2; b.v = 1.4
+	b.goal = best; b.st = "run"; b.t = 2.2; b.v = 1.4; G.s.stat.hens = int(G.s.stat.get("hens", 0)) + 1
 	if f.fuss <= 0.0: f.fuss = 0.7; Snd.at("hen_fuss", b.p + Vector3(0, 0.3, 0), 0.0, 0.10)
 
 # ---- crows, and the wren
@@ -254,6 +254,7 @@ func _off(b: Bird, hp: Vector3) -> void:
 	else: b.D = b.A + away * 80.0 + Vector3(0, 30, 0); b.B = b.A + away * 18.0 + Vector3(0, 9, 0); b.C = b.A + away * 50.0 + Vector3(0, 22, 0)
 	b.far = maxf(b.A.distance_to(b.B) + b.B.distance_to(b.C) + b.C.distance_to(b.D), 1.0) * 0.92; b.s = 0.0; b.v = 2.5; b.st = "fly"; b.ph = 0.0; b.hop = 0.0; b.to_nod = 0.0; b.to_turn = 0.0; Snd.at("flutter", up, -8.0 if small else 0.0, 0.12)
 	if not small:
+		G.s.stat.crows = int(G.s.stat.get("crows", 0)) + 1
 		if rng.randf() < 0.5: Snd.at("crow", up, 0.0, 0.07)
 		for o in perched: if o != b and o.st != "fly" and o.st != "gone" and o.fright <= 0.0 and o.k == "crow" and o.p.distance_squared_to(b.p) < 60.0: o.fright = rng.randf_range(0.08, 0.7)
 

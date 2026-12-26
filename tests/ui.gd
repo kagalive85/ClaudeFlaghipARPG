@@ -13,6 +13,7 @@ func _ready() -> void:
 	for q in a.slice(2):
 		var n := q.get_slice(":", 0); var sub := q.get_slice(":", 1) if q.contains(":") else ""; var t0 := Time.get_ticks_msec(); await _show(n, sub); for i in 46: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, q.replace(":", "_")]); print("shot ", q, " ", Time.get_ticks_msec() - t0, " ms"); if G.ui.page: G.ui.close()
+		for old in G.ui.get_children(): if old is Credits: old.queue_free()
 		G.ui.scene_off(); G.ui.choices([], Callable()); if G.ui.title_on: G.ui.hide_title()
 		for i in 3: await get_tree().process_frame
 	get_tree().quit()
@@ -35,6 +36,14 @@ func _show(n: String, sub: String) -> void:
 		"timing": G.ui.timing(3.0)
 		"restore": G.ui.open("restore", sub)
 		"way": G.ui.open("way", "Ashgrove")
+		"credits":
+			var c := Credits.new(); c.ending = 1; G.s.flags["ending"] = 1; G.s.epitaph = Epitaph.LINES.keys().slice(0, 14); G.ui.add_child(c); Pen.full(c)
+			for i in 4: await get_tree().process_frame
+			var w: Label = c.last if sub == "end" else c.stone; c.t = (c.size.y + w.position.y - (460.0 if sub == "end" else 150.0)) / 62.0
+			for i in 3: await get_tree().process_frame
+			c.set_process(false)
+		"stone": G.s.epitaph = Epitaph.LINES.keys().slice(0, int(sub) if sub != "" else 5); G.ui.open("stone")
+		"carved": G.ui.hud.modulate.a = 1.0; G.s.epitaph = ["woke"]; Epitaph.carve("husks_more"); G.toast("Waystone woken: Ashgrove", "good")
 		"settings": G.ui.open("settings", sub)
 		"saves": G.save("1"); G.ui.open("saves", "save")
 		_:

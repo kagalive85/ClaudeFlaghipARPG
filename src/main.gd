@@ -92,7 +92,8 @@ func _process(dt0: float) -> void:
 	for k in {"bag": "bag", "skills": "skills", "journal": "journal", "map": "map", "codex": "codex", "photo": "photo"}: if Keys.tap(k, 0.2) and G.busy == 0 and not G.dir.on: G.ui.open(k); return
 	if sight_t > 0.0: sight_t -= dt; if sight_t <= 0.0: _sight(false)
 	near_t -= dt; if near_t <= 0.0: near_t = 0.08; _nearest()
-	zone_t -= dt; if zone_t <= 0.0: zone_t = 0.3; _zones(); quests.tick()
+	zone_t -= dt; if zone_t <= 0.0: zone_t = 0.3; _zones(); _paces(); quests.tick()
+	stone_t -= dt; if stone_t <= 0.0: stone_t = 2.0; if not G.dir.on and G.busy == 0 and G.hero.fight_t > 6.0: var k := Epitaph.next(); if k != "": Epitaph.carve(k); stone_t = 14.0
 	save_t += dt; if save_t > 150.0 and calm(): save_t = 0.0; G.save()
 	_mood_music(); _govern(dt)
 
@@ -102,6 +103,11 @@ func _watch(dt: float) -> void:
 	var u: Ui = G.ui; if G.busy == 0 or G.dir.on or u.page or u.choosing or u.asking or u.dying or u.title_on or G.holds.has("credits") or G.holds.has("bench"): held_t = 0.0; return
 	held_t += dt; if held_t < 12.0: return
 	held_t = 0.0; push_warning("hands freed, they were held by %s" % str(G.holds)); G.busy = 0; G.holds.clear(); u.black(0.0, 0.5)
+
+## How far he has walked, and when somebody last cut a line into his gravestone.
+var stone_t := 6.0
+var pace_at := Vector3.ZERO
+func _paces() -> void: var p = G.hero.global_position; var d = p.distance_to(pace_at); pace_at = p; if d < 6.0: G.s.stat.steps = float(G.s.stat.get("steps", 0.0)) + d
 
 func calm() -> bool: return playing and not loading and not G.dir.on and G.busy == 0 and G.hero and not G.hero.dead and G.hero.fight_t > 12.0 and G.hero.is_on_floor() and not PLACES.get(G.s.region, {}).has("from")
 
@@ -122,7 +128,7 @@ func start_after_shore() -> void: await travel("amberwold", "ashgrove_plot", {qu
 
 ## A new year: keep what you have learned and carry; the tale begins again, harder.
 func new_year() -> void:
-	var keep := {}; for k in ["lvl", "xp", "points", "trade_pts", "ranks", "trades", "calling", "callings", "pennies", "bag", "worn", "stash", "mats", "herbs", "potions", "gems", "known", "slots", "lore", "lessons", "trophies", "arena", "ending", "uid", "stat", "sanct", "diff"]: keep[k] = G.s[k]
+	var keep := {}; for k in ["lvl", "xp", "points", "trade_pts", "ranks", "trades", "calling", "callings", "pennies", "bag", "worn", "stash", "mats", "herbs", "potions", "gems", "known", "slots", "lore", "lessons", "trophies", "arena", "ending", "uid", "stat", "epitaph", "sanct", "diff"]: keep[k] = G.s[k]
 	var n: int = int(G.s.ng) + 1; G.fresh(keep.diff); for k in keep: G.s[k] = keep[k]
 	G.s.ng = n; G.s.scythe = true; playing = false; await G.ui.black(1.0, 0.8); G.ui.hide_title(); await G.dir.play("intro"); G.quest("prologue", 1); await travel("amberwold", "ashgrove_plot", {quiet = true}); await quests.after_travel(); G.save()
 

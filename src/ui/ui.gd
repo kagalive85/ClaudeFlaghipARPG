@@ -219,7 +219,7 @@ func open(n: String, arg = null) -> void:
 	var P: Page
 	match n:
 		"bag", "skills", "journal", "map", "codex": P = Book.new()
-		"pause", "halt", "settings", "saves", "read", "new", "about", "photo": P = Front.new()
+		"pause", "halt", "settings", "saves", "read", "stone", "new", "about", "photo": P = Front.new()
 		_: P = Craft.new()
 	P.what = n; P.arg = arg; page = P; menus.add_child(P); Pen.full(P); if not title_on: get_tree().paused = true
 	_veil(n not in ["photo", "way"] or false, 0.25); P.theme = Pen.theme(); P.build(); P.modulate.a = 0.0; P.create_tween().tween_property(P, "modulate:a", 1.0, 0.18); Snd.muffle(0.35 if not title_on else 0.0)

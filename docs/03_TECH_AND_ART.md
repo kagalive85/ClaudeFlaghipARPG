@@ -27,6 +27,7 @@ This is built on a machine with no graphics card. Frames are rendered there in s
 * Dense instanced grass and flowers that bend around characters and lie down in wind
 * Tree canopies with spherical normals and translucency for the soft painted look
 * Water with depth colour, refraction, foam and ripples
+* Small life (`src/world/critters.gd`): hens, crows, a wren, butterflies, bees and geese. Each kind is one mesh drawn many times and posed by its shader; crows choose among perches measured on the real models, and what lives where changes with the season
 * One global **season dial** per region drives sun, sky, fog, leaf fall, snow cover and grading, which is how freeing a region changes it live
 
 ## Art direction
@@ -44,9 +45,9 @@ This is built on a machine with no graphics card. Frames are rendered there in s
 | Villages, props, nature | Quaternius MegaKits (CC0), re-lit and re-shaded |
 | Materials, some props and rocks | Poly Haven and ambientCG (CC0), run through a painterly filter |
 | People | MakeHuman/MPFB bodies and faces with expression and lip-sync shapes, dressed in custom outfits modelled by script in Blender |
-| Creatures and bosses | Original, sculpted by script in Blender |
-| Fae, ice, sun and grave architecture, weapons | Original, modelled by script in Blender |
-| Movement | About 180 CC0 clips (Quaternius, KayKit) retargeted to one skeleton, plus original keyframed attacks |
+| Creatures, small animals and bosses | Original, sculpted by Python scripts (`tools/creatures`, `tools/models/life.py`) |
+| Fae, ice, sun and grave architecture, weapons | Original, modelled by Python scripts (`tools/models`) |
+| Movement | About 190 CC0 clips (Quaternius, KayKit) retargeted to one skeleton, plus original keyframed attacks |
 | Storybook paintings | Generated locally with an open-weight image model |
 | Voices | Generated locally with an open-weight speech model, one designed voice per character, checked line by line with speech recognition |
 | Music and sound | CC0 and CC-BY libraries, plus sounds synthesised by script |
@@ -75,6 +76,7 @@ docs/           this plan, story bible, credits
 
 * **Logic tests**, headless: damage, loot, skills, crafting, saving, every quest step.
 * **Data tests**: every quest, line, item and region reference resolves, and every spoken line has a voice file.
+* **Small tests** of single systems: side stories, the animals, cloth against legs, camera lenses, random input for minutes on end.
 * **The walkthrough bot** plays the main story from the first grave to each of the three endings.
 * **Screenshots** of every region, character, creature and menu, reviewed by eye.
 * **Voices** transcribed back to text and compared with the script.

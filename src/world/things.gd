@@ -129,7 +129,7 @@ func use(h: Hero) -> void:
 		"stand": _done(); G.main.quests.take_weapon(self)
 		"first_grave":
 			if G.q("prologue") == 1: G.main.quests.dig_grave(self)
-			else: G.ui.read("Hollis Ashgrove", "The Tenth", "HERE LIES\nHOLLIS ASHGROVE\nwho dug this himself\nand was not consulted\nabout the timing", "stone")
+			else: G.ui.open("stone")
 		"sanct": G.ui.open("restore", skey())
 		"campfire": G.main.quests.fireside()
 		"heartbloom": await _heart(h)

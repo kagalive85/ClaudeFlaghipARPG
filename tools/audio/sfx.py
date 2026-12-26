@@ -483,6 +483,8 @@ def _(i): return verb(fade(cry([389609, 54973], i, 0.9, 0.22, 320), 0.004, 0.08)
 def _(i): return verb(beats(i, -1.5), 0.6, 0.08)
 @snd("wren_song", 3, -13)
 def _(i): c, a, d, k = [(351649, 1.25, 3.9, 1), (164483, 2.12, 1.9, 4), (434024, 5.32, 1.6, 3)][i]; return verb(fade(hp(speed(part(clip(c), a, d), k), 1300), 0.01, 0.2), 1.2, 0.18)
+@snd("carve", 2, -13)
+def _(i): return verb(lay(*[(lay((speed(event("stonehit", i * 5 + k, hold=0.10), 7 + U(-1, 1)), 0), (speed(event("metalhit", i * 3 + k, hold=0.12), 6), -9)), U(-3, 0), [0.0, 0.27, 0.50, 0.95][k]) for k in range(4)], (hp(event("rubble", i, hold=0.5), 1200), -17, 1.0)), 1.1, 0.16)
 @amb("geese_loop", -8, 24.0)
 def _(d):
     def far(c, k): y = hp(clip(c), 350); n = int(d * SR); y = np.concatenate([fade(y, 0.6, 0.6)] * (n // len(y) + 2)); y = np.roll(y, k)[:n]; return y / (level(y, 0.4).mean() + 1e-6) * 0.1
