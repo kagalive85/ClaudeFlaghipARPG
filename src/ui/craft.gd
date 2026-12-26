@@ -115,7 +115,12 @@ func _shop_buy() -> void:
 	for k in Items.HERBS: if hash(k + str(int(G.s.time / 2400.0))) % 3 == 0: var p := price(6 + G.s.lvl / 2); row(Items.HERBS[k][0], k, Color(Items.HERBS[k][1]), "%d" % p, func(): _simple(Items.HERBS[k][0], "You have %d. Dried, but honest." % int(G.s.herbs.get(k, 0)), k, Color(Items.HERBS[k][1])), func(): G.s.pennies -= p; G.s.herbs[k] = int(G.s.herbs.get(k, 0)) + 1; Snd.ui("coin"), G.s.pennies >= p)
 	for k in Items.POTIONS: if not k in G.s.known and hash(k + str(int(G.s.time / 4800.0))) % 4 == 0: var P: Dictionary = Items.POTIONS[k]; var p := price(90); row("Recipe: " + P.name, "page", Pen.GOLD, "%d" % p, func(): _simple(P.name, P.txt, "potion", Color(P.col)), func(): G.s.pennies -= p; G.s.known.append(k); Snd.ui("learn"), G.s.pennies >= p)
 func _shop_sell() -> void:
-	for it in G.s.bag: var p := fetch(Items.worth(it)); row(it.name, Page.sign_of(it), Items.col(it), "%d" % p, func(): panel(Page.card(it, 640.0, _against(it))), func(): G.s.bag.erase(it); G.s.pennies += p; Snd.ui("coin"))
+	for it in G.s.bag: var p := fetch(Items.worth(it)); row(it.name, Page.sign_of(it), Items.col(it), "%d" % p, func(): panel(Page.card(it, 640.0, _against(it))), func(): _sell(it, p))
+
+## Gems are not part of the bargain: they go back into the pouch.
+func _sell(it: Dictionary, p: int) -> void:
+	G.s.bag.erase(it); G.s.pennies += p; Snd.ui("coin")
+	for q in it.get("gems", []): G.s.gems[q] = int(G.s.gems.get(q, 0)) + 1
 
 # ------------------------------------------------------------------ the stillroom
 func cap_of(k: String) -> int: return 5 + int(G.s.trades.still) if k in ["heal", "breath"] else 3 + int(G.s.trades.still) / 2
