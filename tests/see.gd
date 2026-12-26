@@ -27,13 +27,20 @@ func _ready() -> void:
 	if A.has("cam"): var c := String(A.cam).split(","); G.cam.yaw = deg_to_rad(float(c[0])); G.cam.pitch = float(c[1]); G.cam.zoom = float(c[2])
 	if A.has("foes"): for f in String(A.foes).split(";"): var q := f.split(","); var h: Hero = G.hero; var p := h.global_position + h.dir() * float(q[2]) + h.dir().cross(Vector3.UP) * float(q[1]); p.y = main.floor_at(p + Vector3(0, 2, 0)) + 0.05; Foe.spawn(q[0], p, G.s.lvl, {awake = true, arena = true, yaw = h.facing + PI, elite = q.size() > 3})
 	if A.has("play"):
-		G.dir.on_beat = beat; for nd in String(A.play).split(","): seen_ = 0; ni += 1; await G.dir.play(nd)
+		G.dir.on_beat = beat; for nd in String(A.play).split(","): seen_ = 0; ni += 1; await G.dir.play(nd, _mate(nd))
 		G.dir.on_beat = Callable(); finish(); return
 	if A.has("keys"): _keys(A.keys)
 	if A.has("open"): await frames(20); G.ui.open(A.open, A.get("arg", "")); await frames(40); await shot("page"); finish(); return
 	var at := String(A.get("secs", "1.5")).split(","); var t := 0.0
 	for s in at: await frames(int((float(s) - t) * 30.0)); t = float(s); await shot(s.replace(".", "_"))
 	finish()
+
+## Whom Hollis is talking to: whoever of the people standing about has a line in the talk.
+func _mate(nd: String) -> Actor:
+	if Tale.kind(nd) != "talk": return null
+	var said := {}; for l in Tale.nodes[nd].lines: if l.has("who"): said[l.who] = true
+	for n in Npc.list: if is_instance_valid(n) and said.has(n.who): return n
+	return null
 
 func _keys(s: String) -> void:
 	for p in s.split(";"):

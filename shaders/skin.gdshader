@@ -7,7 +7,7 @@ uniform sampler2D detail : hint_default_white, repeat_enable, filter_linear_mipm
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 mood : source_color = vec3(0.5);  // overlay colour for fae, frost or the drowned
 uniform float mood_amt = 0.0;
-uniform float satur = 1.08;
+uniform float satur = 1.20;
 uniform float scatter = 0.45;
 uniform float gloss = 0.0;
 uniform vec3 veins : source_color = vec3(1.0, 0.7, 0.2);
@@ -18,13 +18,13 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_sr
 
 void fragment() {
 	vec4 d = texture(detail, UV * 22.0); vec2 nx = (d.rg * 2.0 - 1.0) * 0.32; vec3 n = normalize(nz(NORMAL) + TANGENT * nx.x + BINORMAL * nx.y); NORMAL = n;
-	vec3 c = texture(skin, UV).rgb * tint; c = sat(c, satur); c = stroke(c, UV * 7.0, 0.13);
+	vec3 c = texture(skin, UV).rgb * tint; c = sat(c, satur) * vec3(0.96, 0.87, 0.80); c = stroke(c, UV * 7.0, 0.13);   // blood under the skin: it stays warm in the shade
 	float g = lum(c); c = mix(c, mood * (0.35 + g * 1.5), mood_amt); float r = clamp(0.50 - gloss * 0.25 + (d.a - 0.5) * 0.30, 0.1, 1.0); float m = 0.0;
 	float f = 1.0 - max(dot(n, VIEW), 0.0); c *= mix(vec3(1.0), vec3(1.12, 0.92, 0.88), f * 0.4 * (1.0 - mood_amt));
 	vec3 em; float ao = mix(1.0, chan.r, 0.75);
 	if (!actor_fx(wpos, FRAGCOORD.xy, n, VIEW, c, r, m, em)) discard;
 	if (vein_amt > 0.0) em += veins * vein_amt * (pow(f, 2.6) * 0.75 + 0.035);   // the light of an Hour, shining through its ruler at the edges
-	ALBEDO = c * mix(vec3(0.62, 0.40, 0.36), vec3(1.0), ao); ROUGHNESS = r; SPECULAR = 0.42; AO = ao; AO_LIGHT_AFFECT = 0.25; SSS_STRENGTH = scatter * (1.0 - mood_amt * 0.5); EMISSION = em; ROOM_LIGHT
+	ALBEDO = c * mix(vec3(0.62, 0.40, 0.36), vec3(1.0), ao); ROUGHNESS = r; SPECULAR = 0.42; AO = ao * 0.86; AO_LIGHT_AFFECT = 0.25; SSS_STRENGTH = scatter * (1.0 - mood_amt * 0.5); EMISSION = em; ROOM_LIGHT
 }
 
 void light() {

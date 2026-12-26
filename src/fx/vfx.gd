@@ -4,7 +4,7 @@ class_name Vfx
 static var root: Node3D
 static var made := {}
 static var lights := 0
-const KIND := {"phys": ["fff2dc", "ffc98a"], "fire": ["ffcc58", "ff5210"], "ice": ["f0fbff", "6cc4ff"], "storm": ["ffffff", "a88aff"], "rot": ["f0ffb0", "86c83a"], "sun": ["fffbe0", "ffc23a"], "soul": ["fff4d0", "ff9e3a"], "shade": ["e8d8ff", "7a4ad0"], "heal": ["f4ffd8", "7fe06a"], "breath": ["e0f4ff", "4a9ae8"], "gold": ["fff6d0", "ffbe3c"], "blood": ["ffb090", "d8301c"]}
+const KIND := {"phys": ["fff2dc", "ffc98a"], "fire": ["ffcc58", "ff5210"], "ice": ["f0fbff", "6cc4ff"], "storm": ["ffffff", "a88aff"], "rot": ["f0ffb0", "86c83a"], "sun": ["fffbe0", "ffc23a"], "soul": ["fff4d0", "ff9e3a"], "shade": ["e8d8ff", "7a4ad0"], "heal": ["f4ffd8", "7fe06a"], "breath": ["e0f4ff", "4a9ae8"], "gold": ["fff6d0", "ffbe3c"], "blood": ["ffb090", "d8301c"], "amber": ["e89030", "b8620e"]}
 const BLOOD := {"leaf": ["leaf", ["d8561a", "f0a028", "a82e14", "e8c040"]], "ice": ["shard", ["e8f6ff", "a8d8f8", "ffffff"]], "petal": ["petal", ["ff9ac0", "ffd0e0", "b8e070"]], "sand": ["dot", ["ffe0a0", "e8b060", "fff4d0"]], "gold": ["maple", ["d8962a", "b8701c", "e6b244", "c98420"]], "ash": ["flake", ["c8ccd0", "7a8088", "e8eaee"]], "glass": ["shard", ["ffe8a0", "ffffff", "ffc860"]], "moss": ["leaf", ["8ab83a", "c0d86a", "5a8a2a"]]}
 
 static func hue(k: String, i := 1) -> Color: return Color(KIND.get(k, KIND.phys)[i])

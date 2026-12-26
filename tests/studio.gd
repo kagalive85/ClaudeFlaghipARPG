@@ -20,7 +20,7 @@ func _ready() -> void:
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-25, 200, 0); rim.light_color = Color(0.55, 0.72, 1.0); rim.light_energy = 1.1; add_child(rim)
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(40, 40); fl.mesh = pm; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.24, 0.20, 0.17); m.roughness = 0.9; fl.material_override = m; add_child(fl)
 	var cam := Camera3D.new(); add_child(cam); cam.position = v3(opt.cam); cam.look_at(v3(opt.at)); cam.fov = float(opt.fov); cam.make_current(); var n := specs.size(); var g := float(opt.gap)
-	for q in String(opt.get("props", "")).split(";", false): add_child(Kit.spawn(q))
+	for q in String(opt.get("props", "")).split(";", false): add_child(Fx.fire(0.95) if q == "fire" else Kit.spawn(q))
 	for k in n:
 		var s: PackedStringArray = specs[k].split("|"); var fam := "human"; var o := {}
 		if s.size() > 4: for kv in s[4].split(","): var q: PackedStringArray = kv.split("="); o[q[0]] = q[1]

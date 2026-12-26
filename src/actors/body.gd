@@ -169,6 +169,13 @@ func hand(side: String, pose: String) -> void:
 	if family != "human" or not hands.has(pose): return
 	for b in hands[pose]: if b.ends_with("_" + side) and bones.has(b): skel.set_bone_pose_rotation(bones[b], hands[pose][b])
 
+## The fingers find another pose over a while.
+func hands_to(pose: String, wait := 0.0, secs := 0.5) -> void:
+	if family != "human" or not hands.has(pose): return
+	var from := {}; for b in hands[pose]: if bones.has(b): from[b] = skel.get_bone_pose_rotation(bones[b])
+	var tw := create_tween(); tw.tween_interval(maxf(wait, 0.001)); tw.tween_method(_fingers.bind(from, pose), 0.0, 1.0, secs)
+func _fingers(u: float, from: Dictionary, pose: String) -> void: for b in from: skel.set_bone_pose_rotation(bones[b], (from[b] as Quaternion).slerp(hands[pose][b], u))
+
 func bone_at(b: String) -> Vector3: return skel.global_transform * skel.get_bone_global_pose(bones.get(b, 0)).origin + Vector3(0, fx.drop if fx and fx.plant else 0.0, 0)   # the feet may have pulled the hips down
 
 func fx_set(k: String, v) -> void:
@@ -217,7 +224,7 @@ func tick(dt: float) -> void:
 	mix = move_toward(mix, float(slot), dt * mix_rate); tree.set("parameters/ab/blend_amount", smoothstep(0.0, 1.0, mix)); act_w = move_toward(act_w, act_to, dt * act_rate); tree.set("parameters/act/blend_amount", smoothstep(0.0, 1.0, act_w))
 	# A chair or a bed is as high as it is, whoever uses it.
 	if skirts and skirts.active == cur.begins_with("propped"): skirts.active = not skirts.active   # in bed, skirts are the quilt's business
-	var seated := cur in ["sit_chair", "sit_talk", "sit_down", "lie", "propped", "propped_talk", "propped_hand", "propped_rest"]; if seated or skel.motion_scale != size: skel.motion_scale = move_toward(skel.motion_scale, 1.0 if seated else size, dt * 2.4)
+	var seated := cur in ["sit_chair", "sit_talk", "sit_down", "sit_log", "sit_log_talk", "cradled", "cradled_offer", "lie", "propped", "propped_talk", "propped_hand", "propped_rest"]; if seated or skel.motion_scale != size: skel.motion_scale = move_toward(skel.motion_scale, 1.0 if seated else size, dt * 2.4)
 	if graph.has_node("up"): up_w = move_toward(up_w, up_to, dt * 6.0); tree.set("parameters/up/blend_amount", smoothstep(0.0, 1.0, up_w)); up_t += d; if up_cur != "" and up_t > up_len - 0.15: stop_upper()
 	tree.advance(d)
 	if cur != "":

@@ -47,7 +47,7 @@ static func parts(o: Dictionary) -> GPUParticles3D:
 	if o.has("box"): m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = o.box
 	elif o.has("ring"): m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING; m.emission_ring_axis = Vector3.UP; m.emission_ring_radius = o.ring; m.emission_ring_inner_radius = o.get("ring_in", o.ring * 0.9); m.emission_ring_height = o.get("ring_h", 0.1)
 	elif o.has("radius"): m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; m.emission_sphere_radius = o.radius
-	var v: Array = o.get("vel", [0.0, 0.5]); m.direction = o.get("dir", Vector3.UP); m.spread = o.get("spread", 180.0); m.initial_velocity_min = v[0]; m.initial_velocity_max = v[1]; m.gravity = o.get("grav", Vector3.ZERO); m.flatness = o.get("flat", 0.0); var z: Array = o.get("size", [0.1, 0.2]); m.scale_min = z[0]; m.scale_max = z[1]; m.angle_min = 0.0; m.angle_max = 360.0; var sp: float = o.get("spin", 0.0); m.angular_velocity_min = -sp; m.angular_velocity_max = sp
+	var v: Array = o.get("vel", [0.0, 0.5]); m.direction = o.get("dir", Vector3.UP); m.spread = o.get("spread", 180.0); m.initial_velocity_min = v[0]; m.initial_velocity_max = v[1]; m.gravity = o.get("grav", Vector3.ZERO); m.flatness = o.get("flat", 0.0); var z: Array = o.get("size", [0.1, 0.2]); m.scale_min = z[0]; m.scale_max = z[1]; var up: bool = o.get("tex", "") == "flame"; m.angle_min = -24.0 if up else 0.0; m.angle_max = 24.0 if up else 360.0; var sp: float = o.get("spin", 0.0); m.angular_velocity_min = -sp; m.angular_velocity_max = sp
 	if o.has("drag"): m.damping_min = o.drag * 0.7; m.damping_max = o.drag
 	if o.has("orbit"): m.orbit_velocity_min = o.orbit; m.orbit_velocity_max = o.orbit
 	if o.has("out"): m.radial_velocity_min = o.out[0]; m.radial_velocity_max = o.out[1]
@@ -59,6 +59,20 @@ static func parts(o: Dictionary) -> GPUParticles3D:
 	if o.get("fly3d", false): m.particle_flag_rotate_y = false; m.particle_flag_align_y = false
 	p.process_material = m; var q := QuadMesh.new(); q.size = Vector2(o.get("wide", 1.0), o.get("tall", 1.0)); q.material = pmat(o.get("tex", "dot"), o.get("mode", "add"), o.get("bill", true), o.get("soft", 0.4)); if o.get("align", false): m.particle_flag_align_y = true; q.material = pmat(o.get("tex", "dot"), o.get("mode", "add"), false, 0.0)
 	p.draw_pass_1 = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var R: float = o.get("reach", 6.0); p.visibility_aabb = AABB(Vector3(-R, -R, -R), Vector3(R, R, R) * 2.0); return p
+
+## A burning fire: painted tongues, embers that sail up, a little smoke. k is its size, tint an element's colours (or none for wood).
+static func fire(k := 1.0, tint: Array = []) -> Node3D:
+	var n := Node3D.new(); n.name = "Flames"
+	for i in 3:
+		var q := MeshInstance3D.new(); var m := QuadMesh.new(); var w: float = [1.05, 0.72, 0.66][i] * k; var h: float = [1.30, 1.02, 0.84][i] * k; m.size = Vector2(w, h); m.center_offset = Vector3(0, h * 0.5, [-0.10, 0.06, 0.16][i] * k); q.mesh = m
+		var s := ShaderMaterial.new(); s.shader = Mats.shader("fire"); s.set_shader_parameter("seed", 0.17 + i * 0.37 + randf() * 0.2); s.set_shader_parameter("pace", [0.95, 1.2, 1.35][i]); s.render_priority = i
+		if tint.size() == 3: s.set_shader_parameter("core", Color(tint[0])); s.set_shader_parameter("mid", Color(tint[1])); s.set_shader_parameter("edge", Color(tint[2]))
+		q.material_override = s; q.position = Vector3([0.0, -0.17, 0.19][i] * k, 0, 0); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.custom_aabb = AABB(Vector3(-1, -0.2, -1) * k, Vector3(2, 2.2, 2) * k); n.add_child(q)
+	var c: Array = tint if tint.size() == 3 else ["ffe08a", "ff7a1c", "a82008"]; var none := Color(c[2]); none.a = 0.0
+	n.add_child(parts({n = int(16 * k) + 4, life = 2.6, box = Vector3(0.22, 0.05, 0.22) * k, dir = Vector3.UP, spread = 14.0, vel = [0.7, 1.7], grav = Vector3(0, 0.25, 0), size = [0.012, 0.032], turb = 1.4, tex = "dot", cols = [Color(c[0]) * 1.6, Color(c[1]) * 1.6, none], reach = 5.0, soft = 0.0}))
+	n.add_child(parts({n = 7, life = 3.4, box = Vector3(0.12, 0.05, 0.12) * k, dir = Vector3.UP, spread = 9.0, vel = [0.35, 0.7], size = [0.35 * k, 0.75 * k], spin = 14.0, tex = "smoke2", mode = "mix", grow = [0.4, 1.0, 1.7], cols = [Color(0.32, 0.27, 0.26, 0.0), Color(0.32, 0.27, 0.26, 0.10), Color(0.36, 0.32, 0.32, 0.0)], reach = 5.0})); n.get_child(-1).position.y = 0.9 * k
+	for q: GeometryInstance3D in n.get_children(): q.visibility_range_end = 90.0 if q is MeshInstance3D else 45.0
+	return n
 
 static func weather(k: String) -> GPUParticles3D:
 	var p: GPUParticles3D

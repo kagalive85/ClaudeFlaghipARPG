@@ -15,6 +15,21 @@ def make__campfire():
     for i in range(5): c, s = cs(i * 72 + 10); m.tube(WD, [(c * 0.5, 0.05, s * 0.5), (c * 0.2, 0.30, s * 0.2), (-c * 0.08, 0.52, -s * 0.08)], [0.07, 0.06, 0.045], 7, 0.3, wob=0.3, seed=i)
     m.lathe("glow:ff7a22:glow=2.5", [(0.0, 0.10), (0.30, 0.07), (0.42, 0.02)], n=14, wob=0.1); return m
 @model
+def make__log_seat():
+    """A fallen trunk by the fire, its top hewn flat to sit on (0.40 high). Lies along x."""
+    m = M(6); r = np.random.default_rng(6); w = 1.86
+    def trunk(u, v):
+        x = (u - 0.5) * w; a = v * TAU; k = 1.0 + 0.05 * np.sin(x * 2.3 + 1) + 0.045 * np.abs(np.sin(a * 9 + np.sin(x * 3.1) * 1.4)); y = 0.20 + 0.205 * k * np.sin(a); z = 0.215 * k * np.cos(a) + 0.03 * np.sin(x * 1.7)
+        return np.stack([x, np.minimum(y, 0.392 + 0.004 * np.sin(x * 9 + z * 30)), z], -1)
+    m.sheet(WD, trunk, 40, 44, 0.0, 0.45, None, 0.3)
+    m.sheet("wood:9a7650", lambda u, v: np.stack([(v - 0.5) * (w - 0.10) + 0.02 * np.sin(u * 40), 0.402 + 0.005 * np.sin(v * 31 + u * 5) - 0.02 * np.abs(u - 0.5) ** 2 * 4, (u - 0.5) * 0.19 * (1 + 0.12 * np.sin(v * 17)) + 0.03 * np.sin((v - 0.5) * w * 1.7)], -1), 8, 40, 0.0, 0.62)
+    for sx in (-1, 1):   # sawn ends with their rings
+        for k, (rr, c) in enumerate(((0.200, "wood:a47e56"), (0.150, "wood:8e6a44"), (0.100, "wood:a98459"), (0.050, "wood:86623e"))): m.lathe(c, [(0, 0.004 + k * 0.004), (rr * 0.95, 0.004 + k * 0.004), (rr, -0.004)], (sx * w / 2, 0.198, 0.03 * math.sin(sx * w / 2 * 1.7)), (0, 0, -90 * sx), n=18, tone=0.6)
+    m.tube(WD, [(0.42, 0.24, -0.14), (0.47, 0.36, -0.30), (0.45, 0.47, -0.36)], [0.055, 0.042, 0.036], 8, 0.4); m.lathe("wood:a47e56", [(0, 0.0), (0.034, 0.0), (0.036, -0.01)], (0.448, 0.474, -0.363), (-28, 0, 4), n=10)
+    for i in range(9): x = (r.random() - 0.5) * w * 0.9; m.rock(MO, (0.20 + 0.16 * r.random(), 0.035, 0.12), (x, 0.245 + 0.05 * r.random(), -0.19 - 0.02 * r.random()), (72, r.random() * 40, 0), seed=i, n=6)
+    for x, z in ((-0.62, 0.20), (0.60, 0.21), (-0.55, -0.20), (0.66, -0.19)): m.rock(ST, (0.20, 0.15, 0.17), (x, 0.045, z), (0, x * 90, 0), seed=int(x * 100) + 200, n=6)
+    m.hit((w, 0.40, 0.42), (0, 0.20, 0)); return m
+@model
 def make__tent():
     m = M(2)
     for x in (-1.1, 1.1): m.tube(WM, [(x * 1.05, 0, 1.6), (0, 2.35, 1.45)], 0.045); m.tube(WM, [(x * 1.05, 0, -1.6), (0, 2.35, -1.45)], 0.045)

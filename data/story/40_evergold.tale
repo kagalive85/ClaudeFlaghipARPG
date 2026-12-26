@@ -20,60 +20,78 @@ death [amused]: Put your hand on it, and push. It's a wheel. We didn't want to m
 @cam 0 1.6 5 0 1.6 0 44 3 0 1.6 3.6 0 1.6 0 40
 @wait 3.2
 @sfx wheel_stop
+@anim hollis stand
 @shot close wren
-@anim wren collapse
-@wait 0.8
+@anim wren sink
+@wait 1.7
 wren [soft]: That's... hm. That's *different*.
-@wait 0.8
+@wait 0.5
 @shot close hollis
 hollis [fear]: *Wren*!
-@walk hollis 1.3 2.2 90 run
-@anim hollis kneel
-@fx gold_leaves 3.5 2 -1.5
+@walk hollis 1.3 2.5 80 run
+@wait 0.35
+@put hollis 1.5 2.3 10
+@pose hollis cradle
+@put wren 1.852 2.572 100
+@pose wren cradled
+@look wren hollis
+@look hollis wren
+@sfx land
 @music ysmere_grief
-@put ysmere 3.5 -1.5 -20
-@shot low ysmere
+@cam 0.7 1.5 6.6 1.65 0.6 2.4 34 7 1.1 1.15 5.4 1.65 0.6 2.4 32
+@wait 2.2
+@fx gold_leaves 4.6 2 0.4
+@put ysmere 4.6 0.4 -70
+@cam 1.0 0.95 3.7 4.5 1.5 0.5 31 5 1.1 0.95 3.6 4.4 1.55 0.6 29
 ysmere [angry]: Get *away* from her.
-@walk ysmere 2.2 1.4 -40
-@wait 1.2
+@look hollis ysmere
+@look wren ysmere
+@walk ysmere 3.1 1.9 -95
+@cam 1.0 0.95 3.7 3.3 1.6 1.75 40 4 1.1 0.95 3.6 3.1 1.7 1.9 38
+@wait 1.6
 @shot close ysmere
 ysmere [soft]: Elspeth. Elspeth, look at me. Count with me, my darling. One.
-@shot close wren
+@cam 2.78 0.95 3.38 1.50 0.68 2.55 26 9 2.62 0.90 3.22 1.50 0.68 2.55 24
 wren [weary]: That isn't my... 
 @sfx wren_hum
 @wait 1.6
 wren [soft]: Mother?
-@shot push hollis
+@cam 1.95 0.42 3.80 1.52 0.80 2.42 28 7 1.86 0.48 3.60 1.52 0.82 2.42 25
 @wait 0.8
 hollis: What did you call her?
-@shot low ysmere
+@cam 1.0 0.95 3.7 3.1 1.75 1.9 42 9 1.1 0.95 3.6 3.0 1.75 1.9 38
 ysmere [cold]: By her *name*. Did he not tell you? No. Look at him. He's forgotten how to look guilty, behind that mask.
+@shot close ysmere
 ysmere [angry]: Every Hour you took, she coughed. Did you think it was the *cold*?
-@shot close hollis
-@wait 1
-@shot low ysmere
+@cam 1.95 0.42 3.80 1.52 0.80 2.42 27 7 1.86 0.48 3.60 1.52 0.82 2.42 24
+@look hollis wren
+@wait 1.4
+@cam 1.0 0.95 3.7 3.1 1.75 1.9 40 7 1.1 0.95 3.6 3.0 1.75 1.9 38
 ysmere [cold]: I am taking my daughter home. Go back to your holes.
-@fx gold_leaves 1.8 1 2.4
+@cam 0.9 1.3 5.6 1.75 0.6 2.4 34 6 0.5 1.7 6.8 1.7 0.6 2.4 34
+@fx gold_leaves 1.85 1 2.5
+@fx gold_leaves 3.1 1.4 1.9
 @sfx leaves_vanish
 @hide ysmere
 @hide wren
 @leave wren
-@wait 2
+@wait 3
 -> death.confession
 
 === death.confession | scene
 @stage ashgrove_wheel
-@put hollis 1.3 2.2 180
-@pose hollis kneel
+@put hollis 1.5 2.3 10
+@pose hollis cradle
 @put death -2.4 0.6 60
 @pose death idle_death
 @music none 1
-@shot wide hollis 6
-@wait 2.2
+@cam 3.6 1.0 5.6 0.3 0.9 1.6 36 8 3.0 0.9 5.0 0.3 0.9 1.6 34
+@wait 2.6
 hollis [cold]: You knew.
 @shot close death
 death [soft]: Yes.
 @pose hollis idle
+@put hollis 1.3 2.2 -113
 @shot over death hollis
 hollis [angry]: You knew who she was the day she hit me with a shovel.
 @shot close death
@@ -212,8 +230,9 @@ lucan [soft]: They'll stand down. They'll do it for me. It'll be the last order 
 @put hollis 0 12 180
 @put wren 0 -6.5 0 -0.10
 @pose wren lie_bed
-@put ysmere 1.4 -5.2 -60
+@put ysmere 1.12 -5.7 -78
 @pose ysmere sit_beside
+@look ysmere hollis
 @fx gold_leaves_slow 0 6 0
 @cam 0 5 16 0 1.6 -5 34 9 0 1.8 11 0 1.4 -5 30
 @wait 2.4
@@ -318,31 +337,35 @@ wren [soft]: It's all right, Mum. You can stop counting.
 === end.turning2 | scene
 @stage ashgrove_wren
 @season ashgrove 0.5 0.1
-@put hollis -1.5 1.4 120
-@put wren 0 0 0
-@pose wren sit_weak
-@put ysmere 1.2 0.2 -70
-@pose ysmere kneel
+@put hollis 2.05 -0.35 -70
+@pose hollis kneel
+@put ysmere 0.1 0 15
+@pose ysmere cradle
+@put wren 0.52 0.24 105 0.05
+@pose wren cradled
+@look wren hollis
+@look hollis wren
 @put death -5 -3 60
 @pose death idle_death
 @fx snow_start 0 6 0
 @music wren_farewell
 @fade in 3
-@cam 5 1.6 6 0 0.8 0 36 12 3.4 1.3 4 0 0.8 0 32
+@cam 4.4 1.5 6.0 0.7 0.75 0 36 12 2.7 1.15 4.3 0.75 0.7 0 32
 @wait 2.5
 wren [soft]: I had forty-one drafts, you know.
 @shot close hollis
 hollis [soft]: I know.
-@shot close wren
+@cam 1.46 0.98 1.30 0.18 0.70 0.33 27 9 1.36 0.94 1.18 0.18 0.70 0.33 25
 wren [amused]: They were all rubbish.
 @wait 1.2
-@anim wren reach
-@prop book -0.6 0.7 20
+@anim wren cradled_offer
+@prop book 1.42 0.42 -60
+@wait 0.5
 wren: Keep the book. There's plenty of room in it.
 @shot close hollis
 @wait 0.8
 hollis [soft]: What shall I put on your page?
-@shot push wren
+@cam 1.46 0.98 1.30 0.18 0.72 0.33 26 12 1.24 0.90 1.06 0.16 0.70 0.33 23
 @wait 1.8
 wren [warm]: Thank you for the walk.
 @wait 3
@@ -355,10 +378,14 @@ hollis [grief]: Here is the earth that fed you. Here is the hand that knew you.
 hollis [grief]: Nothing is owed. Nothing... nothing is left undone.
 @wait 1.4
 hollis [soft]: Go on ahead. I'll keep the lantern lit.
-@fx soul_leaves 0 1 0
+@cam 1.0 1.05 3.9 0.35 0.78 0.1 32 9 0.8 1.2 4.6 0.3 0.95 0.1 34
+@pose ysmere open_hands
+@wait 2.3
+@fx soul_leaves 0.4 0.8 0.3
 @hide wren
 @sfx soul_rise
-@cam 0 1.2 5 0 6 0 50 7 0 1.6 6 0 16 0 50
+@wait 4
+@cam 0.4 1.2 5 0.3 6 0 50 7 0.4 1.6 6 0.3 16 0 50
 @wait 4
 @sfx passing_bell
 @fade out 3

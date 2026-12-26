@@ -262,7 +262,7 @@ func on_zone(id: String) -> void:
 
 # ------------------------------------------------------------------ Amberwold pieces
 func ward(t: Thing) -> void:
-	t._done(); Vfx.puff("shards", t.global_position + Vector3(0, 1.2, 0), "sun", {k = 2.0, more = 2.0}); Vfx.leaves(t.global_position + Vector3(0, 1.5, 0), "gold", 60, Vector3.UP, 2.0); Vfx.shock(t.global_position, 7.0, "sun", true); G.cam.shake(0.8); Snd.at("amber_shatter", t.global_position, 3.0); t.visible = false; if t.parts_.has("body"): t.parts_.body.queue_free(); t.parts_.erase("body")
+	t._done(); Vfx.puff("shards", t.global_position + Vector3(0, 1.2, 0), "amber", {k = 1.5, more = 3.0}); Vfx.leaves(t.global_position + Vector3(0, 1.5, 0), "gold", 60, Vector3.UP, 2.0); Vfx.shock(t.global_position, 7.0, "sun", true); G.cam.shake(0.8); Snd.at("amber_shatter", t.global_position, 3.0); t.visible = false; if t.parts_.has("body"): t.parts_.body.queue_free(); t.parts_.erase("body")
 	G.ui.track(); var L := _kind("ward"); if L.all(func(q): return q[1]) and G.q("first_funeral") == 2: await get_tree().create_timer(1.6, false).timeout; G.quest("first_funeral", 3); await G.dir.play("amber.brannoc_free"); lesson("shrines")
 
 func shrine(_id: String) -> void:

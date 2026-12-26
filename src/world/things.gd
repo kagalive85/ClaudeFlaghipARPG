@@ -183,8 +183,8 @@ func _light_way() -> void:
 	_orb(Vector3(0, 1.75, 0), Color("ffc76a"), 1.5); var p := Fx.parts({tex = "dot", n = 14, life = 2.4, size = [0.03, 0.07], cols = [Color("fff0c0"), Color(1.0, 0.7, 0.3, 0.0)], vel = [0.2, 0.6], mode = "add", box = Vector3(0.5, 0.1, 0.5)}); if p: p.position.y = 0.6; add_child(p)
 func _light_shrine(h := 2.2) -> void: _orb(Vector3(0, h, 0), Color("ffb84a"), 2.6); if parts_.has("orb_l"): parts_.orb_l.omni_range = 14.0; parts_.orb_l.light_energy = 3.0
 func _fire() -> void:
-	var p := Fx.parts({tex = "flame", n = 22, life = 0.75, size = [0.4, 0.7], cols = [Color(1.0, 0.8, 0.35, 0.9), Color(1.0, 0.3, 0.05, 0.0)], vel = [0.8, 1.6], mode = "add", box = Vector3(0.18, 0.04, 0.18)}); if p: p.position.y = 0.25; add_child(p)
-	var l := OmniLight3D.new(); l.light_color = Color("ff9a4a"); l.light_energy = 1.7; l.omni_attenuation = 0.5; l.omni_range = 10.0; l.position.y = 0.9; l.shadow_enabled = it.get("id", "") == "ash_fire"; l.distance_fade_enabled = true; l.distance_fade_begin = 55.0; add_child(l); parts_.fire = l; Snd.loop("fire_loop", self, -8.0, 14.0)
+	var p := Fx.fire(0.95); p.position.y = 0.10; add_child(p)
+	var l := OmniLight3D.new(); l.light_color = Color("ff9a4a"); l.light_energy = 1.7; l.omni_attenuation = 0.5; l.omni_range = 10.0; l.position.y = 0.9; l.shadow_enabled = it.get("id", "") == "ash_fire"; l.distance_fade_enabled = true; l.distance_fade_begin = 55.0; add_child(l); parts_.fire = l; (get_meta("region") as Region).flick.append([l, 1.7, 0.32, randf() * 50.0]); Snd.loop("fire_loop", self, -8.0, 14.0)
 func _veil(c: Color) -> void:
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(it.get("vw", 3.4), it.get("vh", 4.4)); q.mesh = m; var s := ShaderMaterial.new(); s.shader = Mats.shader("veil"); s.set_shader_parameter("col", c); q.material_override = s; q.position = Vector3(0, m.size.y * 0.5 + 0.1, 0); add_child(q); var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 2.0; l.omni_range = 9.0; l.position = Vector3(0, 2, 1.2); l.distance_fade_enabled = true; add_child(l)
 func _wither(t := 0.0) -> void:
@@ -218,7 +218,9 @@ func _npc() -> void:
 ## Sanctuary buildings: a ruin until they are rebuilt.
 func _sanct() -> void:
 	var k := skey(); var on := int(G.s.sanct.get(k, 0)) > 0; if model: model.queue_free(); model = null
-	var p := "sanct/%s%s" % [k, "" if on else "_ruin"]; model = add(p); solid(p); if on and G.main and G.main.quests: G.main.quests.settle_sanct(self, k)
+	var p := "sanct/%s%s" % [k, "" if on else "_ruin"]; model = add(p); solid(p)
+	if on and k == "forge" and model: var fl := Fx.fire(0.58); fl.position = Vector3(-1.3, 1.19, -1.30); model.add_child(fl)
+	if on and G.main and G.main.quests: G.main.quests.settle_sanct(self, k)
 
 ## Gravesight: hidden things burn through the dark.
 func glow(on: bool) -> void:

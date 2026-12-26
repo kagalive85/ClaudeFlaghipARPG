@@ -196,6 +196,32 @@ move("propped_talk", [(0, dict(PB)), (0.7, dict(R=(0.17, -0.20, 0.36), ch=(10, 2
 HH = dict(PB, L=(-0.36, -0.17, 0.30), WL=(0.55, 0.05, 0.75, -0.15, 0.95, 0.2), ch=(9, -5, 0), hd=(1, -10, 3))   # somebody has got hold of her hand
 move("propped_hand", [(0, dict(HH)), (1.8, dict(L=(-0.36, -0.155, 0.305), ch=(8, -5, 0))), (3.6, dict(HH))], HH, {}, loop=True)
 move("propped_rest", [(0, dict(HH)), (0.9, dict(ch=(4, -4, 0), hd=(-2, -6, 4), sh=(5, 5))), (2.4, dict(ch=(13, -3, 3), hd=(20, -6, 12), sh=(-3, -3), L=(-0.30, -0.30, 0.26))), (3.3, dict(ch=(14, -3, 3), hd=(26, -6, 15), L=(-0.20, -0.36, 0.30))), (4.0, dict(hd=(25, -6, 15)))], HH, {})
+# ---- by the fire. On a log (seat 0.40 high) with the elbows on the knees, and on the ground with the arms about the knees
+SL = dict(hip=(0, -0.505, 0), hrot=(8, 0, 0), ch=(25, 0, 0), hd=(4, 0, 0), lf=(-0.17, 0, 0.40, -10), rf=(0.18, 0, 0.47, 12), toe=(0, 0), R=(0.055, -0.365, 0.265), L=(-0.045, -0.345, 0.29), W=None, polR=(0.95, -0.35, -0.25), polL=(-0.95, -0.35, -0.25))
+move("sit_log", [(0, dict(SL)), (1.7, dict(ch=(23.2, 1, 0), hd=(2, 3, 0), sh=(1.5, 1.5))), (3.3, dict(ch=(25, 0, 0), hd=(5, 1, 1), sh=(0, 0), R=(0.05, -0.355, 0.275))), (4.8, dict(ch=(23.4, -1, 0), hd=(3, -4, 0), sh=(1.5, 1.5))), (6.4, dict(SL, sh=(0, 0)))], SL, {}, loop=True)
+move("sit_log_talk", [(0, dict(SL)), (0.7, dict(R=(0.17, -0.25, 0.36), ch=(19, 3, 0), hd=(0, -3, 1))), (1.4, dict(R=(0.20, -0.23, 0.35), hd=(-1, -4, 0))), (2.3, dict(R=(0.07, -0.34, 0.29), ch=(23, 0, 0), hd=(2, 1, 0))), (3.1, dict(L=(-0.16, -0.27, 0.34), ch=(20, -3, 0), hd=(0, 4, -1))), (3.9, dict(L=(-0.14, -0.29, 0.34))), (5.2, dict(SL))], SL, {}, loop=True)
+SGR = dict(hip=(0, -0.905, 0), hrot=(-14, 0, 0), ch=(30, 0, 0), hd=(7, 0, 0), lf=(-0.10, 0, 0.45, -6), rf=(0.11, 0, 0.41, 8), toe=(0, 0), R=(0.06, -0.235, 0.40), L=(-0.055, -0.215, 0.42), W=None, polR=(1.0, -0.25, 0.10), polL=(-1.0, -0.25, 0.10))
+move("sit_ground", [(0, dict(SGR)), (1.8, dict(ch=(28.4, 1, 0), hd=(5, 3, 0), sh=(1.5, 1.5))), (3.5, dict(ch=(30, 0, 0), hd=(8, 0, 1), sh=(0, 0))), (5.0, dict(ch=(28.6, -1, 0), hd=(6, -4, 0), sh=(1.5, 1.5))), (6.6, dict(SGR, sh=(0, 0)))], SGR, {}, loop=True)
+move("sit_ground_talk", [(0, dict(SGR)), (0.7, dict(R=(0.22, -0.14, 0.38), ch=(25, 3, 0), hd=(1, -3, 1))), (1.5, dict(R=(0.25, -0.11, 0.36), hd=(0, -4, 1))), (2.4, dict(R=(0.10, -0.21, 0.40), ch=(28, 0, 0), hd=(5, 1, 0))), (3.2, dict(R=(0.18, -0.17, 0.40), ch=(26, 2, 0), hd=(2, 3, -2))), (4.0, dict(R=(0.17, -0.18, 0.40))), (5.2, dict(SGR))], SGR, {}, loop=True)
+# ---- the year wheel: Wren's knees give way, and Hollis holds her. He sits on his heels, she lies across his lap with her head on his right arm.
+# In his frame her hips are 0.30 to his left and 0.28 in front of him, and she faces his left.
+CR = dict(hip=(0, -0.735, -0.18), hrot=(10, 0, 0), ch=(24, 5, 3), hd=(33, 14, 7), lf=(-0.14, 0.02, -0.40, -8), rf=(0.14, 0.02, -0.42, 8), toe=(62, 64), R=(0.04, -0.305, 0.42), L=(-0.17, -0.325, 0.36), W=None, polR=(1.0, -0.45, 0.25), polL=(-1.0, -0.35, 0.0))
+move("cradle", [(0, dict(CR)), (2.1, dict(ch=(26, 5, 3), hd=(36, 14, 8), sh=(1.5, 1.5))), (4.2, dict(CR, sh=(0, 0)))], CR, {}, loop=True)
+OH = dict(CR, ch=(18, 0, 0), hd=(30, 4, 2), R=(0.19, -0.40, 0.33), L=(-0.19, -0.40, 0.33), WL=None, polR=(1.0, -0.4, -0.2), polL=(-1.0, -0.4, -0.2))   # the arms she lay in, open
+move("open_hands", [(0, dict(CR)), (1.5, dict(CR, hd=(34, 13, 7))), (3.4, dict(OH, ch=(20, 2, 1), hd=(32, 6, 3))), (5.0, dict(OH, ch=(22, 0, 0), hd=(20, 0, 0), sh=(4, 4))), (7.5, dict(OH, ch=(24, 0, 0), hd=(28, 0, 0), sh=(0, 0)))], CR, {})
+CD = dict(hip=(0, -0.873, 0), hrot=(-50, 0, 0), ch=(14, 0, 0), hd=(-24, -10, -5), lf=(-0.10, 0, 0.80, -10), rf=(0.11, 0, 0.66, 12), toe=(0, 0), R=(0.05, -0.10, 0.22), L=(-0.17, -0.26, 0.06), W=None, polR=(0.9, -0.5, -0.2), polL=(-0.9, -0.5, -0.4))
+move("cradled", [(0, dict(CD)), (1.9, dict(ch=(12.4, 0, 0), hd=(-25, -9, -5), sh=(2, 2))), (4.2, dict(CD, sh=(0, 0)))], CD, {}, loop=True)
+move("cradled_offer", [(0, dict(CD)), (1.1, dict(R=(0.14, 0.0, 0.42), ch=(20, 4, 0), hd=(-14, 6, 0), ten=0.7)), (3.4, dict(R=(0.15, -0.01, 0.43), hd=(-14, 8, 0))), (4.8, dict(CD))], CD, {})
+# ---- the queen on the floor beside her daughter's bed, one hand on the coverlet
+BE = dict(CR, ch=(12, 0, 0), hd=(6, 10, 0), R=(0.20, -0.44, 0.24), L=(-0.24, -0.20, 0.42), polL=(-1.0, -0.5, -0.2))
+move("bedside", [(0, dict(BE)), (2.0, dict(ch=(13.5, 0, 0), hd=(8, 8, 0), sh=(1.5, 1.5))), (4.4, dict(BE, sh=(0, 0)))], BE, {}, loop=True)
+move("sink", [(0, dict(CAST, hrot=(0, 0, 0), ch=(2, 0, 0), hd=(0, 0, 0), hip=(0, -0.03, 0), lf=(-0.13, 0, 0.05, -8), rf=(0.13, 0, -0.03, 8), polR=(0.9, -0.6, -0.2))),
+    (0.35, dict(R=(0.05, -0.13, 0.17), L=(-0.30, -0.34, 0.10), ch=(12, 4, 0), hd=(12, 0, 0), hrot=(3, 0, 0), hip=(0, -0.05, -0.02))),
+    (0.95, dict(R=(0.04, -0.13, 0.17), L=(-0.32, -0.30, 0.16), ch=(16, 6, 2), hd=(18, 3, 2), hrot=(8, 0, 0), hip=(0.02, -0.17, -0.03), rf=(0.14, 0.02, -0.16, 10))),
+    (1.45, dict(L=(-0.28, -0.40, 0.18), ch=(14, 3, 0), hd=(16, 0, 0), hrot=(8, 0, 0), hip=(0.01, -0.505, -0.03), lf=(-0.14, 0.02, -0.41, -6), rf=(0.14, 0.02, -0.43, 8), toe=(62, 66))),
+    (1.62, dict(hip=(0, -0.495, -0.03))),
+    (2.15, dict(R=(0.04, -0.15, 0.18), L=(-0.24, -0.44, 0.20), ch=(20, 0, 2), hd=(14, 0, 3), hrot=(8, 0, 0), hip=(0, -0.725, -0.17), toe=(62, 64))),
+    (3.2, dict(ch=(17, 0, 2), hd=(10, 0, 3))), (4.4, dict(ch=(20, 0, 2), hd=(13, 0, 3))), (6.0, dict(ch=(21, 0, 3), hd=(16, 0, 4)))], CAST, {})
 # A tall friend bends down to take an old hand, the other arm behind his back
 BH = dict(hip=(0, -0.08, -0.05), hrot=(22, 0, 0), ch=(24, 4, 0), hd=(30, 0, 0), lf=(-0.12, 0, 0.10, -6), rf=(0.13, 0, -0.10, 10), R=(0.02, -0.30, 0.285), L=(-0.20, -0.34, -0.16), W=None)
 move("hand_hold", [(0, dict(BH)), (1.9, dict(R=(0.02, -0.29, 0.288), ch=(23, 4, 0))), (3.8, dict(BH))], BH, {}, loop=True)

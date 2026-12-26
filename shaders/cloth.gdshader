@@ -39,7 +39,7 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159;
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR / 3.14159; L *= ATTENUATION / (1.0 + 0.42 * smoothstep(0.22, 0.60, lum(ALBEDO)) * max(max(L.r, max(L.g, L.b)) - 1.2, 0.0));   // white linen keeps its folds in strong sun
 	DIFFUSE_LIGHT += paint_diffuse(ndl, wrap, shade_tint.rgb) * L;
 	if (sheen > 0.0) { float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); DIFFUSE_LIGHT += f * sheen * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L; }
 	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
