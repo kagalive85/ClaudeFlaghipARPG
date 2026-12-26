@@ -39,7 +39,7 @@ static func foe_burst(p: Vector3, r: float, dmg: float, kind: String, src: Actor
 const WARN := {"phys": "ff5a24", "fire": "ff6a18", "ice": "5ab8ff", "rot": "9ad03a", "sun": "ffc030", "storm": "a07aff", "shade": "8a4ae0", "soul": "ff9a30"}
 ## A warned blow: a filling shape on the ground, then the blast.
 static func slam(p: Vector3, r: float, delay: float, dmg: float, kind: String, src: Actor, o := {}) -> void:
-	Vfx.mark(p, "circle", r, Color(WARN.get(kind, "ff5a24")), {t = delay / Actor.rate, out = 0.12}); later(delay / Actor.rate, func(): if is_instance_valid(src) and not src.dead: foe_burst(p, r, dmg, kind, src, o))
+	Vfx.mark(p, "circle", r, Color(WARN.get(kind, "ff5a24")), {t = delay / Actor.rate, out = 0.12}); var none := src == null; later(delay / Actor.rate, func(): if none or is_instance_valid(src) and not src.dead: foe_burst(p, r, dmg, kind, null if none else src, o))
 
 static func cone(src: Actor, r: float, half: float, delay: float, dmg: float, kind: String, o := {}) -> void:
 	var p := src.global_position; var y := src.facing; Vfx.mark(p, "cone", r, Color(WARN.get(kind, "ff5a24")), {t = delay / Actor.rate, half = half, yaw = y, out = 0.15}); later(delay / Actor.rate, func():

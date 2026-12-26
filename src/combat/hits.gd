@@ -21,6 +21,7 @@ static func strike(src: Actor, t: Actor, o: Dictionary) -> Dictionary:
 		if h.uniq("first_nail") and h.hp < h.max_hp / 3.0: d *= 1.4
 		d *= 1.0 + 0.01 * h.honed
 	if crit: d *= cd
+	if Arena.now: d *= Arena.has("dmg", 1.0) * (Arena.has("ab", 1.0) if not o.get("weapon", false) else 1.0) * (0.0 if Arena.has("near") and t.dist(h) > Arena.has("near") else 1.0)
 	d *= randf_range(0.94, 1.06); var stat := {}
 	if o.has("status"): stat = o.status.duplicate()
 	if mine and o.get("weapon", false):

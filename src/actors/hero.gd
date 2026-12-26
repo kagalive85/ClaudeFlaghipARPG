@@ -96,7 +96,7 @@ func fighting() -> bool: return fight_t < 6.0
 
 func give_toll(n: float) -> void:
 	if reap_t > 0.0 or not G.s.scythe: return
-	var was := toll; toll = clampf(toll + n * (1.0 + stat("toll") / 100.0), 0.0, 100.0)
+	var was := toll; toll = clampf(toll + n * (1.0 + stat("toll") / 100.0) * Arena.has("toll", 1.0), 0.0, 100.0)
 	if was < 100.0 and toll >= 100.0: Snd.ui("toll_full"); G.bus.lesson.emit("reap")
 func spend(n: float) -> bool:
 	if has_buff("still"): return true
@@ -200,7 +200,7 @@ func _timers(dt: float) -> void:
 	for k in cds.keys(): cds[k] -= dt; if cds[k] <= 0.0: cds.erase(k); Snd.ui("ready", -10.0)
 	for k in haste.keys(): haste[k][0] -= dt; if haste[k][0] <= 0.0: haste.erase(k)
 	for k in G.s.buffs.keys(): G.s.buffs[k] -= dt; if G.s.buffs[k] <= 0.0: G.s.buffs.erase(k); refresh()
-	regen_wait -= dt; if regen_wait <= 0.0: breath = minf(max_breath, breath + dt * (7.0 * (1.0 + 0.1 * Skills.rank("flow")) + stat("regen")) * (1.0 if fighting() else 3.0) * (0.35 if guarding else 1.0))
+	regen_wait -= dt; if regen_wait <= 0.0: breath = minf(max_breath, breath + dt * Arena.has("breath", 1.0) * (7.0 * (1.0 + 0.1 * Skills.rank("flow")) + stat("regen")) * (1.0 if fighting() else 3.0) * (0.35 if guarding else 1.0))
 	if not fighting() and hp < max_hp: hp = minf(max_hp, hp + dt * max_hp * 0.012)
 	if heal_over > 0.0: heal_over -= dt; hp = minf(max_hp, hp + dt * max_hp * 0.02)
 	if shell > 0.0 and not has_tmp("shell"): break_shell()
@@ -502,7 +502,7 @@ func _guard(dt: float) -> void:
 # ------------------------------------------------------------------ being struck
 func take(h: Dictionary) -> void:
 	if dead or busy_scene or G.busy > 0: return
-	var src = h.get("src"); fight_t = 0.0
+	var src = h.get("src"); fight_t = 0.0; h.dmg *= Arena.has("take", 1.0)
 	if inv > 0.0:
 		if st == "dodge" and st_t < 0.26 and h.get("tag", "") != "tick": perfect_dodge(src if is_instance_valid(src) else null)
 		return
@@ -577,6 +577,7 @@ func _cast(dt: float) -> void:
 func break_shell() -> void: shell = 0.0; haste.erase("shell"); body.fx_set("rimglow", Color(0, 0, 0, 0)); Hazards.burst(global_position, 4.0, 1.4 * clampf(shell_top / max_hp * 3.0, 0.6, 2.0), "ice" if Skills.rank("ward") >= 2 else "soul", self, {path = "sorcery", launch = 3.0, poise = 40.0})
 
 func drink(k: String) -> void:
+	if Arena.has("dry"): Snd.ui("deny"); G.toast("No draughts, says the Thirst", "info"); return
 	var n: int = G.s.potions.get(k, 0); if n <= 0: Snd.ui("deny"); G.toast("No %s left" % Items.POTIONS[k].name.to_lower(), "info"); return
 	if k == "heal" and hp >= max_hp or k == "breath" and breath >= max_breath: return
 	G.s.potions[k] = n - 1; apply_potion(k); body.play_upper("drink", {speed = 1.7}); Snd.at("drink", head(), -6.0)

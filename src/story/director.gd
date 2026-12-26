@@ -1,0 +1,331 @@
+class_name Director
+extends Node
+## Plays the script: staged scenes with a moving camera, storybook pages, conversations and one-line barks.
+
+signal over(node: String)
+const MODELS := {"enchanter": "enchanter", "gilded1": "sentinel", "gilded2": "duellist", "marshal": "courtier_m", "cupbearer": "courtier_m", "chamberlain": "courtier_m", "corvane": "legionary", "marga": "folk_f1", "tobin": "folk_m1", "cass": "duellist", "edric": "sentinel", "ines": "folk_f2", "mistress": "courtier_f", "gardener": "folk_m2", "tibb": "folk_m3", "sabbas": "folk_m2", "spearman": "linger_soldier", "watchman": "linger", "beekeeper": "linger_f", "private": "legionary", "lover": "linger_f", "midwife": "linger_f", "footman": "courtier_m", "trader": "folk_m2", "villager_m": "folk_m1", "villager_f": "folk_f3"}
+const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "sit_ground", "lean_sword": "lean_rail", "idle_sword": "sword_idle", "idle_read": "idle_lantern", "idle_proud": "fold_arms"}
+const ANIM := {"dying": "death_b", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "page": "interact", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_c", "collapse": "death_b", "climb_out": "awaken", "kneel": "kneel_down"}
+const HOLD := ["dying", "kneel_fall", "kneel", "fall_back", "collapse", "lie"]
+var on := false                 # a scene or conversation has the floor
+var node := ""
+var kind := ""
+var skip := false
+var hurry := false
+var slow_walk := false
+var frame := Transform3D()
+var acts := {}                  # name -> Actor in this scene
+var temp := []                  # actors, props and lights to remove afterwards
+var props := {}
+var cam_a := {}                 # current shot {p0,l0,f0,p1,l1,f1,t,len}
+var shot := {}
+var line_t := 0.0
+var speaker := ""
+var talk_to: Actor
+var hold_skip := 0.0
+var choice := -1
+var chose := false
+var bark_q := []
+var bark_t := 0.0
+var bark_cd := {}
+var said_at := 0.0
+var nightly := ""
+var beat := 0
+
+func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 30; Tale.boot()
+
+func secs(t: float) -> void:
+	var left := t
+	while left > 0.0 and not skip and not hurry: await get_tree().process_frame; left -= get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+func pace() -> float: return 0.02 if G.bot else 1.0
+
+# ------------------------------------------------------------------ running a node
+## Plays a node and everything it leads to. Barks return at once.
+func play(n: String, with: Actor = null) -> void:
+	if not Tale.has(n): push_warning("no story node " + n); return
+	if Tale.kind(n) == "bark": bark(n); return
+	while on: await get_tree().process_frame
+	on = true; skip = false; hurry = false; talk_to = with; G.busy += 1; node = n; kind = Tale.kind(n); beat = 0; if G.ui: G.ui.scene_on(kind)
+	Keys.clear(); if G.hero and G.hero.is_inside_tree(): G.hero.lock = null
+	if kind == "talk": _open_talk()
+	elif kind == "scene": Engine.time_scale = 1.0
+	while n != "" and n != "END":
+		node = n; kind = Tale.kind(n); n = await _run(n)
+	await _close(); on = false; G.busy -= 1; if G.ui: G.ui.scene_off()
+	Keys.clear(); over.emit(node)
+
+func _run(n: String) -> String:
+	var L: Array = Tale.nodes[n].lines; var i := 0; G.s.seen["node:" + n] = 1
+	while i < L.size():
+		var l: Dictionary = L[i]
+		match l.t:
+			"say": if l.cond == "" or G.test(l.cond): await _say(l)
+			"cmd": await _cmd(l.c, l.a, l.raw)
+			"go": return l.to
+			"choice":
+				var C := []; while i < L.size() and L[i].t == "choice": C.append(L[i]); i += 1
+				C = C.filter(func(c): return c.cond == "" or G.test(c.cond)); return await _choose(C)
+		i += 1
+	return "END"
+
+func _choose(C: Array) -> String:
+	skip = false; hurry = false; if C.is_empty(): return "END"
+	if kind == "talk" or kind == "scene": if acts.has("hollis"): _auto_shot("hollis", true)
+	chose = false; choice = 0; if G.ui: G.ui.choices(C.map(func(c): return c.text), func(k: int): choice = k; chose = true)
+	if G.bot: choice = int(G.bot_pick.call(C)) if G.bot_pick.is_valid() else 0; chose = true
+	while not chose: await get_tree().process_frame
+	if G.ui: G.ui.choices([], Callable())
+	return C[choice].to
+
+# ------------------------------------------------------------------ speaking
+func _say(l: Dictionary) -> void:
+	if skip: return
+	hurry = false; speaker = l.who; var a: Actor = _find(l.who); var t := Snd.say(l.who, l.id) if not G.bot else 0.0; var len := maxf(t + 0.22, 1.5 + l.text.split(" ").size() * 0.31) if t <= 0.0 else t + 0.22; line_t = 0.0
+	if kind == "talk": _auto_shot(l.who)
+	if a: _gesture(a, l); a.body.fx.look_to = _facing(l.who)
+	for k in acts: if k != l.who and a and is_instance_valid(acts[k]) and acts[k].body: acts[k].body.fx.look_to = a
+	if a: lips(a, l.who, l.id, len)
+	if G.ui: G.ui.line(Tale.who(l.who), Tale.rich(l.text), len, kind)
+	await secs(len * pace()); if a and is_instance_valid(a) and a.body: hush(a)
+	if hurry: Snd.hush_voice()
+	speaker = ""; if G.ui: G.ui.line("", "", 0.0, kind)
+	await secs(0.16 * pace())
+
+func _facing(who: String) -> Actor:
+	if who == "hollis":
+		if talk_to: return talk_to
+		for k in acts: if k != "hollis" and k != "wren": return acts[k]
+		return acts.get("wren")
+	return acts.get("hollis", G.hero)
+
+const FEEL := {"warm": {"mouthSmileLeft": 0.45, "mouthSmileRight": 0.45, "cheekSquintLeft": 0.3, "cheekSquintRight": 0.3}, "amused": {"mouthSmileLeft": 0.55, "mouthSmileRight": 0.35, "browOuterUpLeft": 0.5, "cheekSquintLeft": 0.35}, "soft": {"browInnerUp": 0.45, "eyeBlink": 0.12, "mouthFrownLeft": 0.12, "mouthFrownRight": 0.12}, "weary": {"eyeBlink": 0.28, "browInnerUp": 0.25, "mouthFrownLeft": 0.25, "mouthFrownRight": 0.25}, "urgent": {"browDownLeft": 0.45, "browDownRight": 0.45, "eyeWideLeft": 0.35, "eyeWideRight": 0.35}, "fear": {"browInnerUp": 0.8, "eyeWideLeft": 0.7, "eyeWideRight": 0.7}, "cold": {"browDownLeft": 0.35, "browDownRight": 0.35, "eyeBlink": 0.12, "mouthPressLeft": 0.3, "mouthPressRight": 0.3}, "angry": {"browDownLeft": 0.9, "browDownRight": 0.9, "noseSneerLeft": 0.5, "noseSneerRight": 0.5}, "grand": {"browOuterUpLeft": 0.35, "browOuterUpRight": 0.35}, "grief": {"browInnerUp": 1.0, "eyeBlink": 0.3, "mouthFrownLeft": 0.6, "mouthFrownRight": 0.6}}
+func _gesture(a: Actor, l: Dictionary) -> void:
+	var m := {}; for k in ["mouthSmileLeft", "mouthSmileRight", "browInnerUp", "browDownLeft", "browDownRight", "eyeWideLeft", "eyeWideRight", "mouthFrownLeft", "mouthFrownRight", "browOuterUpLeft", "browOuterUpRight", "noseSneerLeft", "noseSneerRight", "eyeBlink", "cheekSquintLeft", "cheekSquintRight", "mouthPressLeft", "mouthPressRight"]: m[k] = 0.0
+	a.body.feel(m.merged(FEEL.get(l.tone, {}), true)); beat += 1
+	if a.body.family != "human" or a.body.cur != "" and a.body.hold or not a.body.graph.has_node("up"): return
+	var g := {"angry": ["call_out", "shake_head"], "amused": ["talk", "nod"], "warm": ["nod", "talk"], "grand": ["call_out"], "urgent": ["call_out", "talk"], "grief": ["shake_head"], "cold": ["fold_arms"], "weary": ["shake_head"]}.get(l.tone, ["talk", "nod"]) as Array
+	if beat % 2 == 0 or l.tone in ["angry", "grand", "urgent"]: a.body.play_upper(g[randi() % g.size()], {speed = 0.9})
+
+## Mouth shapes: from the tables made with the recordings, or a plain flap when there are none.
+static var lip := {}
+static func lip_data(who: String) -> Dictionary:
+	if not lip.has(who): var p := "res://assets/voice/%s/lips.json" % who; lip[who] = JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else {}
+	return lip[who]
+var talking := []               # [Actor, table, clock]
+func lips(a: Actor, who: String, id: String, len: float) -> void: hush(a); talking.append([a, lip_data(who).get(id, ""), 0.0, len])
+func hush(a: Actor) -> void:
+	talking = talking.filter(func(q): return q[0] != a); if is_instance_valid(a) and a.body: for k in ["jawOpen", "mouthFunnel", "mouthPucker", "mouthClose", "mouthLowerDownLeft", "mouthLowerDownRight"]: a.body.mouth_to[k] = 0.0
+func _lips(dt: float) -> void:
+	for q in talking:
+		if not is_instance_valid(q[0]) or q[0].body == null: continue
+		q[2] += dt; var T: String = q[1]; var o := 0.0; var r := 0.0
+		if T != "": var pos := Snd.said(); var i := int((pos if pos >= 0.0 else q[2]) * 25.0) * 2; if i + 1 < T.length(): o = (T.unicode_at(i) - 48) / 9.0; r = (T.unicode_at(i + 1) - 48) / 9.0
+		if T == "": o = maxf(0.0, sin(q[2] * 17.0)) * maxf(0.2, sin(q[2] * 5.3)) if q[2] < q[3] - 0.3 else 0.0; r = 0.5 + 0.5 * sin(q[2] * 7.1)
+		var m: Dictionary = q[0].body.mouth_to; m["jawOpen"] = o * 0.62; m["mouthFunnel"] = o * r * 0.55; m["mouthPucker"] = r * 0.25 * (1.0 if o > 0.05 else 0.0); m["mouthLowerDownLeft"] = o * (1.0 - r) * 0.45; m["mouthLowerDownRight"] = m["mouthLowerDownLeft"]
+
+# ------------------------------------------------------------------ barks: remarks that do not stop play
+func bark(n: String, cd := 0.0, who: Actor = null) -> bool:
+	if on or G.bot and not n.begins_with("lesson"): return false
+	if cd > 0.0 and Time.get_ticks_msec() < bark_cd.get(n, 0): return false
+	var l := Tale.pick(n); if l.is_empty(): return false
+	if bark_t > 0.0 or bark_q.size() > 0: if cd > 0.0: return false
+	if cd > 0.0: bark_cd[n] = Time.get_ticks_msec() + int(cd * 1000.0)
+	bark_q.append([l, who]); return true
+
+func _barks(dt: float) -> void:
+	bark_t -= dt; if on: bark_q.clear(); return
+	if bark_t > 0.0 or bark_q.is_empty(): return
+	var q: Array = bark_q.pop_front(); var l: Dictionary = q[0]; var t := Snd.say(l.who, l.id); var len = t + 0.3 if t > 0.0 else 1.4 + l.text.split(" ").size() * 0.3; bark_t = len + 0.35
+	var a: Actor = q[1] if is_instance_valid(q[1]) else _find(l.who); if a and a.body: lips(a, l.who, l.id, len); get_tree().create_timer(len).timeout.connect(func(): if is_instance_valid(a): hush(a))
+	if G.ui: G.ui.line(Tale.who(l.who), Tale.rich(l.text), len, "bark")
+
+# ------------------------------------------------------------------ people on stage
+func _find(who: String) -> Actor:
+	if acts.has(who) and is_instance_valid(acts[who]): return acts[who]
+	match who:
+		"hollis": return G.hero
+		"wren": return G.wren
+	for n in Npc.list: if n.who == who: return n
+	for f in Foe.list: if f.kind_id == who and not f.dead: return f
+	if talk_to and is_instance_valid(talk_to) and kind == "talk" and who != "hollis" and who != "wren": return talk_to
+	return null
+
+func _bring(who: String) -> Actor:
+	var a := _find(who)
+	if a == null:
+		var mo: String = MODELS.get(who, who); if not ResourceLoader.exists("res://assets/characters/%s.glb" % mo): mo = "folk_m1"
+		a = Npc.make(who, mo, {still = true}); G.main.stage.add_child(a); temp.append(a)
+	if not acts.has(who): acts[who] = a; a.lend(true) if a.has_method("lend") else _lend_foe(a, true)
+	return a
+func _lend_foe(a: Actor, k: bool) -> void:
+	if a is Foe: a.scene_only = k; a.hold_ai = k; a.velocity = Vector3.ZERO; if k: a.go("scene"); a.body.stop(0.2)
+	if a is Foe and not k: a.go("rest" if not a.awake else "fight"); a.body.stop(0.25)
+
+func _open_talk() -> void:
+	acts.hollis = G.hero; G.hero.lend(true); if G.wren and is_instance_valid(G.wren) and G.wren.dist(G.hero) < 9.0: acts.wren = G.wren
+	if talk_to: acts[talk_to.get("who") if talk_to is Npc else talk_to.name] = talk_to; talk_to.go("scene"); if talk_to is Npc: talk_to.held = true; talk_to.speed = 0.0; talk_to.body.move_blend(Vector2.ZERO)
+	if talk_to: var a := G.hero as Hero; var to := talk_to.global_position; var gap := a.flat_to(to); a.facing = Actor.yaw_of(gap); if gap.length() < 1.25: a.global_position -= gap.normalized() * (1.35 - gap.length())
+	if talk_to and talk_to is Npc and not talk_to.seat: var y := Actor.yaw_of(talk_to.flat_to(G.hero.global_position)); create_tween().tween_method(func(x: float): if is_instance_valid(talk_to): talk_to.facing = lerp_angle(talk_to.facing, y, x), 0.0, 1.0, 0.5)
+	G.cam.scene = true; _auto_shot("hollis")
+
+func _close() -> void:
+	var cut := kind != "talk"; if cut and G.ui and nightly == "": await G.ui.black(1.0, 0.25 * pace())
+	for k in acts:
+		var a = acts[k]; if not is_instance_valid(a) or a in temp: continue
+		if a.body: a.body.fx.look_to = null; a.body.feel({}); hush(a)
+		if a is Npc: a.held = false; a.settle(); a.go("idle")
+		elif a is Foe: _lend_foe(a, false)
+		elif a.has_method("lend") and (kind != "talk" or a == G.hero): a.lend(false)
+	for t in temp: if is_instance_valid(t): t.queue_free()
+	temp.clear(); acts.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
+	if G.cam: G.cam.scene = false; G.cam.focus(0.0); if cut: G.cam.snap()
+	if nightly != "": G.atmos.mood(nightly, 0.0); nightly = ""
+	Engine.time_scale = 1.0; if cut and G.ui: G.ui.black(0.0, 0.5 * pace())
+	Snd.hush(1.0)
+
+func at(x: float, z: float, y := 0.0) -> Vector3:
+	var p := frame * Vector3(x, 0, z); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)) + y; return p
+
+# ------------------------------------------------------------------ stage directions
+func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
+	match c:
+		"stage": frame = G.main.stage_mark(a[0]); G.cam.scene = true; shot = {}
+		"put":
+			var w := _bring(a[0]); var p := at(float(a[1]), float(a[2])); w.velocity = Vector3.ZERO; w.global_position = p + Vector3(0, 0.02, 0); w.facing = frame.basis.get_euler().y + deg_to_rad(float(a[3]) if a.size() > 3 else 0.0); w.reset_physics_interpolation(); w.visible = true; w.body.visible = true; w.body.fx_set("dissolve", 0.0); w.body.rotation.y = w.facing
+			if w.has_method("rescue_marks"): w.rescue_marks()
+		"pose":
+			var w := _bring(a[0]); var k: String = POSE.get(a[1], a[1]); if k == "idle": w.body.stop(0.3)
+			else: w.body.play(k, {hold = true, blend = 0.35})
+		"anim":
+			var w := _bring(a[0]); var k: String = ANIM.get(a[1], a[1]); if a[1] == "stand": w.body.stop(0.6); w.body.stop_upper(); return
+			if not w.body.clips.has(k): k = {"roar": "roar", "death_b": "die"}.get(k, "idle")
+			w.body.play(k, {hold = a[1] in HOLD, blend = 0.2, speed = 0.8 if a[1] == "dying" else 1.0}); if a[1] == "cough": Snd.at("cough_wren", w.head(), -2.0)
+		"walk": _walk(_bring(a[0]), at(float(a[1]), float(a[2])), frame.basis.get_euler().y + deg_to_rad(float(a[3])), a.size() > 4)
+		"look": _bring(a[0]).body.fx.look_to = _bring(a[1])
+		"hide": var w := _find(a[0]); if w: Vfx.puff("motes", w.chest(), "gold"); w.body.visible = false
+		"show": _bring(a[0]).body.visible = true
+		"cam":
+			var f: Array = Array(a).map(func(x): return float(x)); shot = {p0 = _pt(f, 0), l0 = _pt(f, 3), f0 = f[6], t = 0.0, len = 1.0, p1 = _pt(f, 0), l1 = _pt(f, 3), f1 = f[6]}
+			if f.size() > 13: shot.len = f[7]; shot.p1 = _pt(f, 8); shot.l1 = _pt(f, 11); shot.f1 = f[14] if f.size() > 14 else f[6]
+		"shot": _shot(a[0], a.slice(1))
+		"fade":
+			if G.ui:
+				if skip: G.ui.black(0.0 if a[0] == "in" else 1.0, 0.0)
+				else: G.ui.black(0.0 if a[0] == "in" else 1.0, float(a[1]) * pace()); await secs(float(a[1]) * 0.8 * pace())
+		"wait": await secs(float(a[0]) * pace())
+		"music": Snd.music("" if a[0] == "none" else a[0], 1.6)
+		"sfx": Snd.ui(a[0], 0.0, 0.0)
+		"fx": _fx(a[0], at(float(a[1]) if a.size() > 1 else 0.0, float(a[3]) if a.size() > 3 else 0.0, float(a[2]) if a.size() > 2 else 0.0))
+		"paint": if G.ui: G.ui.painting(a[0])
+		"title": if G.ui and not skip: G.ui.title_card(raw.get_slice("|", 0).strip_edges(), raw.get_slice("|", 1).strip_edges() if raw.contains("|") else ""); await secs(3.6 * pace())
+		"bosstitle": if G.ui and not skip: G.ui.boss_card(raw.get_slice("|", 0).strip_edges(), raw.get_slice("|", 1).strip_edges()); await secs(2.6 * pace())
+		"prop": _prop(a[0], at(float(a[1]), float(a[2])), deg_to_rad(float(a[3]) if a.size() > 3 else 0.0))
+		"unprop": if props.has(a[0]) and is_instance_valid(props[a[0]]): props[a[0]].queue_free(); props.erase(a[0])
+		"show_part": if a[1] == "candles": _candles()
+		"place_grave": G.set_flag("hollis_grave"); if G.main: G.main.refresh_things()
+		"shake": G.cam.shake(float(a[0])); var n := int(float(a[1]) * 6.0); for i in n: Hazards.later(i / 6.0, func(): if G.cam: G.cam.shake(float(a[0]) * 0.35))
+		"slow": G.main.slow(float(a[0]), float(a[1]))
+		"season": G.main.season(a[0], float(a[1]), float(a[2]) if not skip else 0.1)
+		"night":
+			if a[0] == "on": nightly = G.main.mood_now(); G.atmos.mood("night", 0.0)
+			elif nightly != "": G.atmos.mood(nightly, 0.0 if skip else 2.0); nightly = ""
+		"join": G.set_flag("wren_with", 1); G.main.bring_wren()
+		"leave": G.set_flag("wren_with", 0); if G.wren and is_instance_valid(G.wren): var w = G.wren; G.wren = null; acts.erase("wren"); w.queue_free()
+		"item": G.set_flag("item_" + a[0], 1); G.main.give(a[0])
+		"quest": G.quest(a[0], int(a[1]))
+		"set": G.set_flag(a[0], int(a[1]))
+		"rite": await G.main.last_rite(a[0], talk_to)
+		"fight": G.main.scene_fight(a[0], talk_to)
+		"unlock": if a[0] == "scythe": G.s.scythe = true; _fx("scythe_appear", G.hero.chest()); G.hero.take_scythe(true)
+		"open": G.main.after_talk = a[0]
+		"credits": G.main.after_talk = "credits"
+		_: push_warning("director: unknown @" + c)
+
+func _pt(f: Array, i: int) -> Vector3: var p := frame * Vector3(f[i], 0, f[i + 2]); p.y = frame.origin.y + f[i + 1]; return p
+
+func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
+	w.body.stop(0.2); var v := 4.6 if run else 1.35; var p0 := w.global_position; var d := to - p0; d.y = 0.0; var T := maxf(d.length() / v, 0.05); if skip: w.global_position = to; w.facing = yaw; return
+	var t := 0.0; var dir := Actor.yaw_of(d)
+	while t < T and is_instance_valid(w) and on and not skip:
+		await get_tree().process_frame; var dt := get_process_delta_time(); t += dt; var u := clampf(t / T, 0.0, 1.0); var p := p0.lerp(to, u); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)); w.global_position = p; w.facing = lerp_angle(w.facing, dir if u < 0.92 else yaw, 1.0 - exp(-dt * 9.0)); w.body.move_blend(Vector2(0, v * smoothstep(0.0, 0.25, minf(t, T - t))))
+	if is_instance_valid(w): w.body.move_blend(Vector2.ZERO); w.global_position = to; if skip: w.facing = yaw
+	var k := 0.0; while k < 0.5 and is_instance_valid(w) and on and not skip: await get_tree().process_frame; k += get_process_delta_time(); w.facing = lerp_angle(w.facing, yaw, 0.15)
+
+func _prop(n: String, p: Vector3, yaw: float) -> void:
+	var m: Node3D = null
+	match n:
+		"bucket": m = Kit.spawn("props/Bucket_Wooden_1")
+		"book": m = Kit.spawn("props/Book_Stack_1") if Kit.has("props/Book_Stack_1") else Node3D.new()
+		"arm_from_grave": m = Node3D.new(); var b := Body.create("hollis"); m.add_child(b); b.wear("chest", "gravedigger"); b.wear("hands", "gravedigger"); b.position = Vector3(0, -1.62, 0.1); b.play("cheer", {hold = true}); b.cur_speed = 0.4; Vfx.dust(p, 1.4)
+	if m == null: return
+	m.position = p; m.rotation.y = frame.basis.get_euler().y + yaw; G.main.stage.add_child(m); props[n] = m; temp.append(m)
+
+func _candles() -> void:
+	for i in 26: var a := i * 0.61; var r := 1.2 + 0.16 * i; var l := OmniLight3D.new(); l.light_color = Color("ffb45a"); l.light_energy = 0.5; l.omni_range = 2.6; G.main.stage.add_child(l); l.global_position = G.hero.global_position + Vector3(sin(a) * r, 0.5 + 0.05 * i, cos(a) * r); temp.append(l); Vfx.puff("motes", l.global_position, "gold", {k = 0.5})
+
+func _fx(n: String, p: Vector3) -> void:
+	match n:
+		"gold_leaves", "leaves_wound", "antler_fall": Vfx.leaves(p, "gold", 40, Vector3.UP, 1.5); Vfx.puff("motes", p, "gold", {more = 2.0})
+		"gold_leaves_slow": for i in 6: Hazards.later(i * 0.5, func(): Vfx.leaves(p + Vector3(randf_range(-1, 1), 1.5, randf_range(-1, 1)), "gold", 12, Vector3.DOWN, 0.4))
+		"soul_leaves": for i in 4: Hazards.later(i * 0.25, func(): Vfx.leaves(p, "gold", 16, Vector3.UP, 1.8); Vfx.puff("motes", p, "soul", {more = 2.0}))
+		"steam": Vfx.puff("smoke", p, "phys", {k = 0.5, a = Color(1, 1, 1, 0.5), b = Color(0.9, 0.9, 0.9, 0.3)})
+		"snow_start": G.atmos._drift("snow", 1.0)
+		"ice_shatter": Vfx.ice(p, 3.0); G.cam.shake(0.5)
+		"wheel_glow", "sun_flare", "dawn_light", "gold_flash_hill", "crown_release", "candles_pass": Vfx.light(p, Color("ffd890"), 14.0, 16.0, 2.4); Vfx.puff("bigstar", p, "sun", {k = 2.4}); Vfx.puff("motes", p, "gold", {more = 3.0})
+		"seasons_burst": for k in ["ice", "rot", "sun", "soul"]: Vfx.puff("motes", p, k, {more = 2.0}); Vfx.shock(p, 7.0, k)
+		"scythe_appear": Vfx.pillar(p - Vector3(0, 1.2, 0), "soul", 9.0, 1.2, 1.4); Vfx.puff("motes", p, "soul", {more = 2.5}); Vfx.light(p, Color("ffcf80"), 8.0, 9.0, 1.2)
+		"roots_open": G.cam.shake(0.5); Vfx.dust(p, 3.0); for t in Thing.list: if t.kind == "hollow_oak": t.open()
+		"earth_burst": Vfx.dust(p, 2.0); Vfx.shock(p, 2.0); G.cam.shake(0.4)
+		"dust": Vfx.dust(p, 1.4)
+		"amber_shatter": Vfx.puff("shards", p, "sun", {k = 1.6}); Vfx.leaves(p, "gold", 30); G.cam.shake(0.4); Vfx.light(p, Color("ffb040"), 9.0, 9.0, 0.6)
+		_: Vfx.puff("motes", p, "gold")
+
+# ------------------------------------------------------------------ the camera
+func _head(who: String) -> Vector3:
+	var a := _find(who); if a == null: return frame.origin + Vector3(0, 1.5, 0)
+	return a.head() - Vector3(0, 0.10, 0)
+
+func _shot(k: String, a: PackedStringArray) -> void:
+	var w := _bring(a[0]) if a.size() else null; if w == null: return
+	var h := _head(a[0]); var tall: float = w.tall; var big := clampf(tall / 1.8, 0.85, 2.4); var f := w.dir(); var mate := _facing(a[0]); if a.size() > 1 and not a[1].is_valid_float(): mate = _bring(a[1])
+	var to := (mate.global_position - w.global_position) if mate and mate != w else f; to.y = 0.0; to = to.normalized() if to.length() > 0.1 else f; if f.dot(to) > 0.0: f = (f + to * 0.6).normalized()
+	var side := 1.0 if hash(a[0]) % 2 else -1.0; if mate: var ax := frame.basis.x; side = 1.0 if ax.dot(f.cross(Vector3.UP)) > 0.0 else -1.0
+	var r := f.cross(Vector3.UP) * side; var s := {t = 0.0, len = 9.0, f0 = 30.0, f1 = 30.0}; var lie := h.y - w.global_position.y < 0.7 * big
+	match k:
+		"close": s.p0 = h + (f * 1.45 + r * 0.62) * big + Vector3(0, 0.03, 0); s.p1 = s.p0 - f * 0.10 * big; s.l0 = h + r * 0.10 * big; s.l1 = s.l0; s.f0 = 29.0; s.f1 = 28.0
+		"push": s.p0 = h + (f * 2.5 + r * 0.8) * big + Vector3(0, 0.05, 0); s.p1 = h + (f * 1.15 + r * 0.38) * big; s.l0 = h - Vector3(0, 0.06, 0); s.l1 = h; s.f0 = 33.0; s.f1 = 28.0; s.len = 7.0
+		"low": s.p0 = w.global_position + (f * 2.9 + r * 1.0) * big + Vector3(0, 0.45, 0); s.p1 = s.p0 - f * 0.3; s.l0 = h - Vector3(0, 0.25 * big, 0); s.l1 = h - Vector3(0, 0.18 * big, 0); s.f0 = 38.0; s.f1 = 36.0
+		"wide": var d := float(a[1]) if a.size() > 1 and a[1].is_valid_float() else 5.0; d *= sqrt(big); s.p0 = w.global_position + (f * 0.82 + r * 0.62).normalized() * d + Vector3(0, 1.75 * sqrt(big), 0); s.p1 = s.p0 + r * -0.6 + f * -0.3; s.l0 = w.global_position + Vector3(0, tall * 0.55, 0); s.l1 = s.l0; s.f0 = 42.0; s.f1 = 40.0
+		"two":
+			var b := mate if mate else w; var mid := (h + _head_of(b)) * 0.5; var gap := maxf(w.dist(b), 0.8); var n := to.cross(Vector3.UP); if n.dot(frame.basis.z) < 0.0 and absf(n.dot(frame.basis.z)) > 0.2: n = -n
+			var d := clampf(gap * 1.15 + 1.6, 2.6, 7.5); s.p0 = mid + n * d + to * 0.5 + Vector3(0, 0.05, 0); s.p1 = s.p0 - n * 0.35; s.l0 = mid - Vector3(0, 0.12, 0); s.l1 = s.l0; s.f0 = 36.0; s.f1 = 35.0
+		"over":
+			var b := mate if mate else w; var hb := _head_of(b); var d := hb - h; d.y = 0; d = d.normalized(); var q := d.cross(Vector3.UP) * side; s.p0 = h - d * 0.95 * big + q * 0.46 * big + Vector3(0, 0.12, 0); s.p1 = s.p0 + d * 0.06; s.l0 = hb - q * 0.05; s.l1 = s.l0; s.f0 = 34.0; s.f1 = 33.0
+	if lie and k in ["close", "push"]: s.p0.y = maxf(s.p0.y, h.y + 0.55); s.p1.y = maxf(s.p1.y, h.y + 0.45)
+	s.dof = k in ["close", "push", "over"]; for q in ["p0", "p1"]: s[q] = _clear(s.l0, s[q])
+	shot = s
+
+func _head_of(a: Actor) -> Vector3: return a.head() - Vector3(0, 0.10, 0)
+
+## Keep the lens out of walls and the ground.
+func _clear(from: Vector3, p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(from, p, 64); var r := G.cam.get_world_3d().direct_space_state.intersect_ray(q) as Dictionary; if r: p = from.lerp(r.position, 0.88)
+	p.y = maxf(p.y, G.main.floor_at(p + Vector3(0, 0.6, 0)) + 0.22); return p
+
+## Conversations frame themselves.
+func _auto_shot(who: String, wait := false) -> void:
+	if kind != "talk" and not wait: return
+	var o := "hollis" if who != "hollis" else ""; if o == "": for k in acts: if k != "hollis" and (k != "wren" or acts.size() == 2): o = k
+	if not acts.has(who) and who != "hollis" and not (talk_to and who != "wren"): return
+	if o == "" or not acts.has(o) and _find(o) == null: _shot("close", PackedStringArray([who])); return
+	_shot("over" if beat % 3 != 2 or wait else "close", PackedStringArray([o, who] if beat % 3 != 2 or wait else [who]))
+
+func _process(dt0: float) -> void:
+	var dt := dt0 / maxf(Engine.time_scale, 0.01); _lips(dt); _barks(dt); if not on: return
+	if kind != "talk" or true:
+		if Keys.tap("jump") or Keys.tap("use") or Keys.tap("attack1"): if line_t > 0.25: hurry = true
+		hold_skip = hold_skip + dt if Keys.down("pause") or Input.is_key_pressed(KEY_TAB) else 0.0; if hold_skip > 0.7 and not skip: skip = true; Snd.hush_voice()
+		if G.ui: G.ui.skip_ring(hold_skip / 0.7)
+	line_t += dt; if shot.is_empty() or not G.cam or not G.cam.scene: return
+	shot.t += dt; var u := smoothstep(0.0, 1.0, clampf(shot.t / shot.len, 0.0, 1.0)); var p: Vector3 = shot.p0.lerp(shot.p1, u); var l: Vector3 = shot.l0.lerp(shot.l1, u); if p.distance_to(l) < 0.05: return
+	var b := Vector3(sin(shot.t * 0.7) * 0.006, sin(shot.t * 0.9 + 1.0) * 0.005, 0.0); G.cam.global_transform = Transform3D(Basis.looking_at(l - p, Vector3.UP), p + b); G.cam.fov = lerpf(shot.f0, shot.f1, u); G.cam._shake_only(); G.cam.focus(p.distance_to(l) if shot.get("dof", false) else 0.0, 0.9)

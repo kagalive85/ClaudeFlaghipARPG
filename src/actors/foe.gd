@@ -56,6 +56,13 @@ func _exit_tree() -> void: super(); list.erase(self)
 static func spawn(id: String, at: Vector3, level: int, o := {}) -> Foe:
 	var f := Foe.new(); f.kind_id = id; f.def = Bestiary.get_def(id); f.lvl = level; f.name = id; f.elite = o.get("elite", false); f.zone = o.get("zone", ""); Vfx.root.get_parent().add_child(f); f.global_position = at; f.home = at; f.home_yaw = o.get("yaw", randf() * TAU); f.facing = f.home_yaw; f._build(o); f.reset_physics_interpolation(); return f
 
+## A still figure for the codex: [body, height, how far back to stand].
+static func portrait(id: String) -> Array:
+	var D: Dictionary = Bestiary.get_def(id); var o := {family = D.get("family", "human"), motion = D.get("motion", 1.0)}; if D.has("gait"): o.gait = D.gait
+	var b := Body.create(D.model, o); for s in ["r", "l"]: if D.has(s): var w := Arms.model(D[s]); if w: b.hold_in(s, w); b.hand(s, "grip")
+	if D.has("glow"): b.fx_set("rimglow", Color(D.glow))
+	var h: float = D.get("tall", 1.8); return [b, h, maxf(1.0, D.get("radius", 0.4) * 2.6 / h)]
+
 static func dmg_at(l: float) -> float: return 1.0 + 0.20 * (l - 1.0) + 0.004 * (l - 1.0) * (l - 1.0)
 
 func _build(o: Dictionary) -> void:
@@ -290,7 +297,7 @@ func take(h: Dictionary) -> void:
 
 func _break() -> void:
 	poise = 0.0; go("stagger"); flying = 0.0; for q in trails: q.on = false
-	body.play("stagger" if body.family != "human" else "kneel_down" if boss else "taunt" if false else "hit_heavy", {blend = 0.1, hold = body.family == "human", speed = 1.0}); Snd.at("poise_break", chest(), 0.0); Vfx.puff("bigstar", chest(), "gold", {k = 1.4}); say("stagger", -3.0); if G.cam: G.cam.shake(0.3); if boss: G.toast("%s falters" % title, "combat"); G.bus.lesson.emit("reckon")
+	body.play("stagger" if body.family != "human" else "kneel_down" if boss else "hit_heavy", {blend = 0.1, hold = body.family == "human", speed = 1.0}); Snd.at("poise_break", chest(), 0.0); Vfx.puff("bigstar", chest(), "gold", {k = 1.4}); say("stagger", -3.0); if G.cam: G.cam.shake(0.3); if boss: G.toast("%s falters" % title, "combat"); G.bus.lesson.emit("reckon")
 
 func _launch(L: float, away: Vector3) -> void:
 	for q in trails: q.on = false

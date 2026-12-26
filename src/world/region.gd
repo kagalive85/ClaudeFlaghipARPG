@@ -47,14 +47,16 @@ func build(which: String) -> void:
 	tex.height = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, F.to_byte_array())); cover = Image.new(); cover.load_png_from_buffer(raw("cover.dat")); tex.cover = ImageTexture.create_from_image(cover); var gi := Image.new(); gi.load_png_from_buffer(raw("growth.dat")); tex.growth = ImageTexture.create_from_image(gi)
 	await breathe(); _terrain(); await breathe(); say("Letting the water in", 0.15); _water(); await breathe(); say("Planting the woods", 0.2); await _plants(); say("Raising roofs", 0.5); await _houses(); say("Setting things in their places", 0.75); await _items(); say("", 1.0); built.emit()
 
+## Ground height. Indoors there is no height field, only the lowest floor.
 func h(x: float, z: float) -> float:
+	if H.is_empty(): return data.get("floor", 0.0)
 	var a := clampf(x + size * 0.5, 0.0, size - 0.001); var b := clampf(z + size * 0.5, 0.0, size - 0.001); var i := int(a); var k := int(b); var u := a - i; var v := b - k; var o := k * n + i; return lerpf(lerpf(H[o], H[o + 1], u), lerpf(H[o + n], H[o + n + 1], u), v)
 
 func at(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
 
 func normal(x: float, z: float) -> Vector3: return Vector3(h(x - 0.7, z) - h(x + 0.7, z), 1.4, h(x, z - 0.7) - h(x, z + 0.7)).normalized()
 
-func cover_at(x: float, z: float) -> Color: return cover.get_pixel(clampi(int(x + size * 0.5), 0, cover.get_width() - 1), clampi(int(z + size * 0.5), 0, cover.get_height() - 1))
+func cover_at(x: float, z: float) -> Color: return Color(0, 0, 0, 0) if cover == null else cover.get_pixel(clampi(int(x + size * 0.5), 0, cover.get_width() - 1), clampi(int(z + size * 0.5), 0, cover.get_height() - 1))
 
 func mark(m: String) -> Transform3D:
 	var d: Dictionary = data.marks.get(m, {}); if not d.has("x"): return Transform3D(Basis(), at(0, 0))
@@ -116,6 +118,7 @@ func _water() -> void:
 
 ## Height of the water surface at a point, or -INF on dry land.
 func water_at(x: float, z: float) -> float:
+	if H.is_empty() and not data.has("water"): return -INF
 	var y := h(x, z); var best := -INF
 	if data.get("sea") != null and y < data.sea: best = data.sea
 	for w in data.water:

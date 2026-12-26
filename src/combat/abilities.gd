@@ -92,7 +92,7 @@ static func cast(h: Hero, id: String, r: int, boost := 1.0) -> void:
 		"ward":
 			at(h, "cast_ward", "cast", func(): var k: float = [0.33, 0.5, 0.66][r - 1]; h.shell = h.max_hp * k * boost; h.shell_top = h.shell; h.tmp("shell", 9.0, 1.0); h.body.fx_set("rimglow", Color(0.45, 0.75, 1.0, 2.2)); Vfx.puff("rise", h.global_position, "breath"); Vfx.mark(h.global_position, "rune2", 2.2, Color("6ab8ff"), {t = 0.2, stay = 0.8}); Snd.at("ward", h.chest()))
 		"star":
-			at(h, "spell_raise" if false else "cast_raise", "cast", func():
+			at(h, "cast_raise", "cast", func():
 				var g := h.global_position + h.dir() * 8.0; if T: g = T.global_position
 				_star(h, g, [7.0, 8.8, 11.0][r - 1] * boost, r, path); if r >= 3: Hazards.later(1.2, func(): _star(h, T.global_position if T and is_instance_valid(T) and T.alive() else g, 4.0 * boost, 1, path)), 0.9)
 

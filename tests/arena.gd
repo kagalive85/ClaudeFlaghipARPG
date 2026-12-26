@@ -28,8 +28,8 @@ func _ready() -> void:
 		elif a[i].begins_with("--"): o[a[i].substr(2)] = a[i + 1]; i += 2
 		else: foes.append(a[i]); i += 1
 	G.s.lvl = int(o.lvl); G.s.scythe = true; G.s.ranks = {}; for k in Skills.AB: G.s.ranks[k] = int(o.get("rank", "1"))
-	for q in ["main", "off"]: for b in Items.BASE: if Items.BASE[b][3] == o[q] and Items.BASE[b][0] in Items.FAM: G.s.worn[q] = Items.roll(G.s.lvl, {base = b, rarity = "rare"})
-	for p in ["head", "chest", "hands", "legs", "feet"]: for b in Items.BASE: if Items.BASE[b][3] == "gravedigger" and Items.BASE[b][0] == p: G.s.worn[p] = Items.roll(G.s.lvl, {base = b})
+	for q in ["main", "off"]: for b in Items.BASE: if Items.BASE[b][3] == o[q] and Items.BASE[b][1] == "weapon": G.s.worn[q] = Items.roll(G.s.lvl, {base = b, rarity = "rare"})
+	for p in ["head", "chest", "hands", "legs", "feet"]: G.s.worn[p] = Items.roll(G.s.lvl, {base = p + "_" + o.get("armour", "grave")})
 	if o.has("slots"): G.s.slots = Array(o.slots.split(","))
 	add_child(world); Vfx.root = Node3D.new(); world.add_child(Vfx.root); Vfx.root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var fl := StaticBody3D.new(); fl.collision_layer = 1 | 64; var c := CollisionShape3D.new(); var w := WorldBoundaryShape3D.new(); c.shape = w; fl.add_child(c); var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); m.mesh = pm; m.material_override = Kit.solid("stone:9a8468"); fl.add_child(m); world.add_child(fl)

@@ -83,7 +83,8 @@ static func solid(n: String) -> Material:
 		s.set_shader_parameter("scale", {"stone": 0.35, "wood": 0.8, "iron": 1.2, "gold": 1.4, "bronze": 1.4, "leaf": 1.0, "ice": 0.5}.get(k, 1.5)); s.set_shader_parameter("brush", 0.55); var w: float = q.worn; s.set_shader_parameter("worn", Color(minf(c.r * w + 0.03, 1.0), minf(c.g * w + 0.03, 1.0), minf(c.b * w + 0.03, 1.0)))
 		if k in ["cloth", "wool", "silk", "velvet", "linen"]: s.set_shader_parameter("sway", 0.35)
 		if k == "stone" or k == "wood": s.set_shader_parameter("moss", 0.4)
-		if p.size() > 2: # extra switches: moss=0.8, glow=2 ...
+		if p.size() > 2:
+			# extra switches: moss=0.8, glow=2 ...
 			for e in p[2].split(","): var kv := e.split("="); s.set_shader_parameter(kv[0], float(kv[1]))
 	s.resource_name = n; mats[n] = s; return s
 

@@ -258,3 +258,13 @@ death [amused]: If in doubt, be somewhere else.
 death: The Toll fills as you work. When it's full, ring it. Time will take its hat off to you.
 === lesson.rite | bark
 death [soft]: There are some who don't need fighting. They only need somebody to sit down with them first.
+
+# ---- the rite, a line at a time, for the ones spoken at Ashgrove and on the road
+=== rite.1 | bark
+hollis [soft]: Here is the earth that fed you.
+=== rite.2 | bark
+hollis [soft]: Here is the hand that knew you.
+=== rite.3 | bark
+hollis [soft]: Nothing is owed. Nothing is left undone.
+=== rite.4 | bark
+hollis [soft]: Go on ahead. I'll keep the lantern lit.

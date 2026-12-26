@@ -58,7 +58,8 @@ static func get_mat(name: String) -> Material:
 				if k.has(q): m.set_shader_parameter(q, k[q])
 			var w: float = k.worn; m.set_shader_parameter("worn", Color(minf(c.r * w + 0.04 * (w - 1.0), 1.0), minf(c.g * w + 0.035 * (w - 1.0), 1.0), minf(c.b * w + 0.03 * (w - 1.0), 1.0)))
 			if kind == "glow": m.set_shader_parameter("grime", 0.0)
-			if p.size() > 2: # extra switches: glow=5, moss=0.4 ...
+			if p.size() > 2:
+				# extra switches: glow=5, moss=0.4 ...
 				for e in p[2].split(","): var kv := e.split("="); if kv.size() == 2: m.set_shader_parameter(kv[0], float(kv[1]))
 	cache[name] = m; return m
 

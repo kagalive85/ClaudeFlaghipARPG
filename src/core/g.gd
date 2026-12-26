@@ -27,6 +27,7 @@ static var s := {}            # everything that is saved
 static var opt := {}          # settings
 static var busy := 0          # above zero while a scene or menu holds the world
 static var bot := false       # automatic playthrough
+static var bot_pick := Callable()
 
 const DIFF := {"storybook": {name = "Storybook", dmg = 0.45, hp = 0.75, token = 1, note = "Follow the tale. Foes are gentle."}, "wayfarer": {name = "Wayfarer", dmg = 1.0, hp = 1.0, token = 2, note = "The way it is meant to be walked."}, "harrowed": {name = "Harrowed", dmg = 1.5, hp = 1.3, token = 3, note = "Foes hit hard and press together."}, "unburied": {name = "Unburied", dmg = 2.2, hp = 1.65, token = 4, note = "For those who have done this before, and did not learn."}}
 const OPT := {"quality": 3, "scale": 1.0, "fps": 60, "vsync": true, "full": true, "vol_master": 0.9, "vol_music": 0.75, "vol_sfx": 0.9, "vol_voice": 1.0, "vol_amb": 0.8, "mouse": 1.0, "inv_y": false, "shake": 1.0, "hitstop": 1.0, "sub": true, "sub_size": 1, "numbers": true, "filter": 0, "bright": 1.0, "paint": 1.0, "fov": 62.0, "hold_sprint": true, "keys": {}, "picked": false}

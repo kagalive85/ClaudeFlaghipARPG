@@ -1,3 +1,292 @@
+class_name Main
 extends Node3D
+## Runs the game: loading places, spawning foes, loot, hidden things, death, resting and saving.
+
+const PLACES := {
+	"amberwold": {title = "The Amberwold", sub = "Where it is always about to be evening", mood = "golden", after = "firstsnow", hour = "hern", music = "amberwold", amb = "amb_forest", court = "gilded", base = 1, paint = "gravedigger"},
+	"hollow_oak": {title = "The Hollow Oak", sub = "Under the oldest roots", mood = "indoors", music = "dungeon_oak", amb = "amb_cave", court = "gilded", base = 5, paint = "wheel_of_year", from = "amberwold", back = "oak_gate"},
+	"barrow": {title = "The Quiet Barrow", sub = "Somebody wanted this left alone", mood = "indoors", music = "dungeon_barrow", amb = "amb_cave", court = "", base = 6, paint = "gravedigger", from = "amberwold", back = "barrow_door"},
+	"stillwater": {title = "The Stillwater", sub = "A harbour with nobody to ferry", mood = "grey", after = "dawn", hour = "all", music = "stillwater", amb = "amb_shore", court = "", base = 2, paint = "empty_harbour"},
+	"waiting": {title = "The Waiting", sub = "The hour before a dawn that never comes", mood = "bluehour", after = "dawn", hour = "orrin", music = "waiting", amb = "amb_snow", court = "winter", base = 9, paint = "the_waiting"},
+	"gallery": {title = "The Long Gallery", sub = "All rise", mood = "indoors", music = "dungeon_ice", amb = "amb_ice", court = "winter", base = 11, paint = "the_waiting", from = "waiting", back = "gallery_door"},
+	"overbloom": {title = "The Overbloom", sub = "Everything grows. Nothing ends", mood = "greenrain", after = "clearspring", hour = "maelis", music = "overbloom", amb = "amb_jungle", court = "bloom", base = 9, paint = "the_overbloom"},
+	"cradle": {title = "The Cradle", sub = "Where May was meant to be brief", mood = "indoors", music = "dungeon_bloom", amb = "amb_cave", court = "bloom", base = 11, paint = "the_overbloom", from = "overbloom", back = "cradle_door"},
+	"glassnoon": {title = "The Glassnoon", sub = "Three hundred years of midday", mood = "noon", after = "sunset", hour = "halcyon", music = "glassnoon", amb = "amb_desert", court = "noon", base = 9, paint = "the_glassnoon"},
+	"mirrors": {title = "The Hall of Mirrors", sub = "The Prince receives at noon", mood = "indoors", music = "dungeon_sun", amb = "amb_cave", court = "noon", base = 11, paint = "the_glassnoon", from = "glassnoon", back = "mirror_door"},
+	"evergold": {title = "The Evergold", sub = "One perfect afternoon, kept", mood = "afternoon", after = "clearspring", hour = "end", music = "evergold", amb = "amb_palace", court = "gilded", base = 20, paint = "the_evergold"},
+	"throne": {title = "The Autumn Throne", sub = "", mood = "afternoon", music = "evergold", amb = "amb_palace", court = "gilded", base = 24, paint = "queen_and_foundling", from = "evergold", back = "throne_door"}}
+
+var stage: Node3D
+var quests: Quests
+var war := false
+var zones := []                 # {d, foes, on, done, t}
+var near_t := 0.0
+var zone_t := 0.0
+var save_t := 0.0
+var sight_t := 0.0
+var slow_s := 1.0
+var slow_t := 0.0
+var after_talk := ""
+var loading := false
+var playing := false
+var mood_name := ""
+var rng := RandomNumberGenerator.new()
+var fight_on := false
+var boss_foe: Foe
+var combat_was := false
+var title_node: Node3D
+var fell_at := Transform3D()
+
 func _ready() -> void:
-	pass
+	process_mode = Node.PROCESS_MODE_ALWAYS; G.main = self; Boot.read(); Engine.max_fps = 60; G.load_opt(); G.fresh(); Body.boot(); Tale.boot(); Skills.rank(""); var ui := Ui.new(); ui.name = "Ui"; add_child(ui); G.ui = ui; G.dir = Director.new(); G.dir.name = "Director"; add_child(G.dir); quests = Quests.new(); quests.name = "Quests"; add_child(quests); Snd.setup(self); apply_opt()
+	G.bus.died.connect(func(who): if who is Foe: quests.on_kill(who)); G.bus.level.connect(_leveled)
+	if Boot.args.has("test"): return
+	ui.show_title()
+
+func apply_opt() -> void:
+	Engine.max_fps = int(G.opt.fps); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if G.opt.vsync else DisplayServer.VSYNC_DISABLED); if not OS.has_feature("editor") and DisplayServer.get_name() != "headless": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if G.opt.full else DisplayServer.WINDOW_MODE_WINDOWED)
+	Fx.level = int(G.opt.quality); get_viewport().scaling_3d_scale = clampf(G.opt.scale, 0.5, 1.0); Snd.levels(); if G.atmos: Fx.quality(G.atmos); G.atmos.pp("paint", G.opt.paint); G.atmos.pp("gamma", G.opt.bright); G.atmos.pp("vision", int(G.opt.filter))
+
+func _input(e: InputEvent) -> void: Keys.feed(e)
+
+# ------------------------------------------------------------------ time
+func slow(s: float, secs: float) -> void:
+	if slow_t > 0.0 and slow_s <= s and slow_t > secs: return
+	slow_s = s; slow_t = secs
+
+func _process(dt0: float) -> void:
+	var dt := dt0 / maxf(Engine.time_scale, 0.01); Keys.tick(dt0); Snd.tick(dt)
+	if slow_t > 0.0:
+		slow_t -= dt; Engine.time_scale = lerpf(Engine.time_scale, slow_s, 1.0 - exp(-dt * 30.0))
+		if slow_t <= 0.0: Engine.time_scale = 1.0
+	elif Engine.time_scale < 1.0 and not get_tree().paused: Engine.time_scale = minf(1.0, Engine.time_scale + dt * 5.0)
+	if not playing or loading or G.hero == null: return
+	if Keys.tap("pause", 0.2) and not G.dir.on and G.busy == 0: G.ui.open("pause"); return
+	for k in {"bag": "bag", "skills": "skills", "journal": "journal", "map": "map", "codex": "codex"}: if Keys.tap(k, 0.2) and G.busy == 0 and not G.dir.on: G.ui.open(k); return
+	if sight_t > 0.0: sight_t -= dt; if sight_t <= 0.0: _sight(false)
+	near_t -= dt; if near_t <= 0.0: near_t = 0.08; _nearest()
+	zone_t -= dt; if zone_t <= 0.0: zone_t = 0.3; _zones(); quests.tick()
+	save_t += dt; if save_t > 150.0 and calm(): save_t = 0.0; G.save()
+	_mood_music()
+
+func calm() -> bool: return playing and not loading and not G.dir.on and G.busy == 0 and G.hero and not G.hero.dead and G.hero.fight_t > 12.0 and G.hero.is_on_floor() and not PLACES.get(G.s.region, {}).has("from")
+
+# ------------------------------------------------------------------ starting and travelling
+func new_game(diff: String) -> void:
+	G.fresh(diff); playing = false; await G.ui.black(1.0, 0.8); G.ui.hide_title(); await G.dir.play("intro"); G.quest("prologue", 1); start_kit(); await travel("amberwold", "ashgrove_plot", {quiet = true}); await quests.after_travel(); G.save()
+
+func start_kit() -> void:
+	for p in ["head", "chest", "hands", "legs", "feet"]: G.s.worn[p] = Items.roll(1, {base = p + "_grave", rarity = "common"})
+	G.s.worn["main"] = Items.roll(1, {base = "great_iron", rarity = "common"}); G.s.worn.main.name = "Ashgrove Spade"
+
+func continue_game(slot: String) -> void:
+	if not G.restore(slot): G.toast("That tale could not be opened.", "bad"); return
+	await G.ui.black(1.0, 0.5); G.ui.hide_title(); var a: Array = G.s.at; await travel(G.s.region, "", {at = a, quiet = true}); await quests.after_travel()
+
+## From the grey harbour back up into the world, three hundred leaves later.
+func start_after_shore() -> void: await travel("amberwold", "ashgrove_plot", {quiet = true}); await quests.after_travel(); G.save()
+
+## A new year: keep what you have learned and carry; the tale begins again, harder.
+func new_year() -> void:
+	var keep := {}; for k in ["lvl", "xp", "points", "trade_pts", "ranks", "trades", "calling", "callings", "pennies", "bag", "worn", "stash", "mats", "herbs", "potions", "gems", "known", "slots", "lore", "lessons", "trophies", "arena", "ending", "uid", "stat", "sanct", "diff"]: keep[k] = G.s[k]
+	var n: int = int(G.s.ng) + 1; G.fresh(keep.diff); for k in keep: G.s[k] = keep[k]
+	G.s.ng = n; G.s.scythe = true; playing = false; await G.ui.black(1.0, 0.8); G.ui.hide_title(); await G.dir.play("intro"); G.quest("prologue", 1); await travel("amberwold", "ashgrove_plot", {quiet = true}); await quests.after_travel(); G.save()
+
+func to_title() -> void:
+	playing = false; await G.ui.black(1.0, 0.5); clear_stage(); G.ui.show_title()
+
+func clear_stage() -> void:
+	G.hero = null; G.wren = null; G.region = null; zones.clear(); boss_foe = null; war = false; Actor.rate = 1.0; Engine.time_scale = 1.0; slow_t = 0.0
+	if stage: stage.queue_free(); stage = null; Vfx.root = null; await get_tree().process_frame
+
+func travel(region: String, mark := "", o := {}) -> void:
+	loading = true; playing = false; var P: Dictionary = PLACES[region]; G.busy += 1; Snd.hush_voice()
+	if G.hero and is_instance_valid(G.hero): G.s.hp = G.hero.hp; G.s.breath = G.hero.breath; G.s.toll = G.hero.toll
+	await G.ui.loading(true, P); await clear_stage(); G.s.region = region; if not region in G.s.places: G.s.places.append(region)
+	stage = Node3D.new(); stage.name = "Stage"; stage.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(stage); if G.atmos == null: G.atmos = Atmos.new(); G.atmos.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(G.atmos); apply_opt()
+	mood_name = mood_now(); G.atmos.mood(mood_name); Vfx.root = Node3D.new(); Vfx.root.name = "Vfx"; Vfx.root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; stage.add_child(Vfx.root)
+	var r := Region.new(); G.region = r; stage.add_child(r); r.step_ms = 28.0; await r.build(region)
+	var h := Hero.new(); stage.add_child(h); G.hero = h; h.build(); var xf := Transform3D(); if o.has("at") and o.at.size() >= 4: xf = Transform3D(Basis(Vector3.UP, o.at[3]), Vector3(o.at[0], o.at[1], o.at[2]))
+	else: xf = stage_mark(mark if mark != "" else r.data.get("start", "start"))
+	put_hero(xf); G.atmos.follow = h; var c: Cam = G.cam; if c == null or not is_instance_valid(c): c = Cam.new(); c.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(c); G.cam = c
+	c.hero = h; c.scene = false; c.still = false; c.make_current(); c.snap(); _load_zones(); bring_wren(); refresh_things(); G.ui.track(); Vfx.warm(); Snd.room(1.0 if P.mood == "indoors" else 0.0)
+	for i in 8: await get_tree().process_frame
+	Snd.music(tune_for()); Snd.amb(P.amb); G.busy -= 1; loading = false; playing = true; Keys.clear(); near_t = 0.5; zone_t = 0.2; save_t = 0.0
+	if not o.get("quiet", false): G.save()
+	await G.ui.loading(false, P); if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, P.sub)
+
+func put_hero(xf: Transform3D) -> void:
+	var h: Hero = G.hero; var p := xf.origin; p.y = maxf(floor_at(p + Vector3(0, 1.5, 0)), p.y - 3.0); h.global_position = p + Vector3(0, 0.05, 0); h.facing = xf.basis.get_euler().y; h.velocity = Vector3.ZERO; h.fall_from = p.y; h.reset_physics_interpolation(); if G.cam: G.cam.snap()
+
+func floor_at(p: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 12.0, 0), 1); var r := get_world_3d().direct_space_state.intersect_ray(q); if r: return r.position.y
+	return G.region.h(p.x, p.z) if G.region else 0.0
+
+func stage_mark(n: String) -> Transform3D:
+	if n == "here" and G.hero: return Transform3D(Basis(Vector3.UP, G.hero.facing + PI), G.hero.global_position - G.hero.dir() * -2.4)
+	if G.region and not G.region.data.marks.has(n): push_warning("no mark %s in %s" % [n, G.s.region])
+	return G.region.mark(n)
+
+func mood_now() -> String:
+	var P: Dictionary = PLACES[G.s.region]; if not P.has("after"): return P.mood
+	var done: bool = P.hour in G.s.hours or (P.hour == "all" and G.q("the_long_autumn") >= 9) or (P.hour == "end" and int(G.s.ending) > 0); return P.after if done else P.mood
+func season(place: String, k: float, over: float) -> void:
+	if place == "evergold": G.atmos.mood(["afternoon", "sunset", "clearspring"][int(k * 2.0)], over); return
+	if PLACES.has(place) and PLACES[place].has("after") and k >= 1.0: mood_name = PLACES[place].after; G.atmos.mood(mood_name, over)
+
+func tune_for() -> String:
+	var P: Dictionary = PLACES[G.s.region]; if G.s.region == "amberwold" and G.hero and is_ash(G.hero.global_position): return "ashgrove"
+	return P.music
+func is_ash(p: Vector3) -> bool: return G.s.region == "amberwold" and Vector2(p.x + 235, p.z - 285).length() < 62.0
+
+func _mood_music() -> void:
+	if G.dir.on or boss_foe: return
+	var h: Hero = G.hero; var f := false; for e in Foe.list: if e.awake and e.alive() and e.st != "hidden" and h.dist(e) < 34.0: f = true; break
+	if f != combat_was:
+		combat_was = f; if not f and h.fight_t < 20.0 and with_wren(): G.dir.bark("wren.fight_end", 45.0)
+	if Engine.get_process_frames() % 90 == 0: var t := tune_for(); if t != Snd.tune and Snd.tune != "" and not war: Snd.music(t, 4.0)
+
+func with_wren() -> bool: return G.wren != null and is_instance_valid(G.wren)
+func bring_wren() -> void:
+	if not G.flag("wren_with") or stage == null: return
+	if not with_wren(): var w := Wren.new(); stage.add_child(w); w.build(); G.wren = w; var h: Hero = G.hero; var p := h.global_position - h.dir() * 1.4 + h.dir().cross(Vector3.UP) * 1.2; w.global_position = Vector3(p.x, floor_at(p + Vector3(0, 1.5, 0)) + 0.05, p.z); w.facing = h.facing; w.reset_physics_interpolation()
+
+# ------------------------------------------------------------------ foes
+func level_for(base: int) -> int:
+	var P: Dictionary = PLACES[G.s.region]; var l := base; if G.s.region in ["waiting", "overbloom", "glassnoon", "gallery", "cradle", "mirrors"]: l = base + 4 * maxi(0, G.hours() - 1 - (1 if P.get("hour", "") in G.s.hours else 0))
+	return l + (28 if G.s.ng > 0 else 0)
+
+func _load_zones() -> void:
+	zones.clear(); for z in G.region.data.get("zones", []): zones.append({d = z, foes = [], on = false, done = G.done("zone_" + z.id), t = 0.0})
+
+func _zones() -> void:
+	var p: Vector3 = G.hero.global_position
+	for z in zones:
+		if z.d.get("tier", "") == "story" or z.done: continue
+		var d := Vector2(p.x - z.d.x, p.z - z.d.z).length()
+		if not z.on and d < z.d.r + (62.0 if PLACES[G.s.region].mood != "indoors" else 26.0) and G.test(z.d.get("g", "")): open_zone(z)
+		elif z.on:
+			z.foes = z.foes.filter(func(f): return is_instance_valid(f) and f.alive()); if z.foes.is_empty(): _zone_done(z)
+			elif d > z.d.r + 120.0 and not z.foes.any(func(f): return f.awake): for f in z.foes: f.queue_free()
+			if z.on and z.foes.size() and d > z.d.r + 120.0: z.on = false; z.foes = []
+
+func open_zone(z: Dictionary, o := {}) -> Array:
+	z.on = true; var r := RandomNumberGenerator.new(); r.seed = hash(z.d.id); var i := 0; var L: Array = z.d.foes; var yaw0 := r.randf() * TAU
+	for k in L:
+		var a := yaw0 + i * TAU / L.size() + r.randf_range(-0.3, 0.3); var rad: float = z.d.r * (0.25 + 0.45 * r.randf()); var x: float = z.d.x + sin(a) * rad; var y: float = z.d.z + cos(a) * rad; var g := floor_at(Vector3(x, G.region.h(x, y) + 1.6 if G.region.H.size() else z.d.get("y", 0.0) + 1.6, y)); var el: bool = i == 0 and z.d.get("tier", "") in ["great", "elite"] or (L.size() >= 4 and r.randf() < 0.08 and lvl_ok()); var f := Foe.spawn(k, Vector3(x, g + 0.05, y), level_for(int(z.d.lv)), {zone = z.d.id, elite = el, yaw = a + PI}.merged(o, true)); z.foes.append(f); i += 1
+	return z.foes
+func lvl_ok() -> bool: return G.s.lvl >= 4
+
+func _zone_done(z: Dictionary) -> void:
+	z.done = true; z.on = false; G.mark("zone_" + z.d.id); var n := "cleared_" + String(z.d.id); if not G.s.seen.has(n) and z.d.foes.size() >= 3: G.s.seen[n] = 1; Skills.gain(Skills.xp_for(G.s.lvl) * 0.05); G.toast("Cleared", "good"); Snd.ui("cleared")
+	quests.on_zone(z.d.id)
+
+## After a rest the world fills up again.
+func respawn() -> void:
+	for z in zones:
+		if z.d.get("tier", "") in ["story", "great"]: continue
+		G.s.done.erase("zone_" + z.d.id); if z.done or z.on: for f in z.foes: if is_instance_valid(f): f.queue_free()
+		z.foes = []; z.done = false; z.on = false
+
+func boss_phase(f: Foe, n: int, p: Dictionary) -> void:
+	if p.has("say"): G.dir.bark(p.say)
+	if p.has("mood"): G.atmos.mood(p.mood, 3.0)
+	if n > 0: slow(0.35, 0.8); G.cam.shake(0.8)
+	quests.on_phase(f, n)
+
+func boss_start(f: Foe, tune := "") -> void:
+	boss_foe = f; G.ui.boss(f); Snd.music(tune if tune != "" else f.def.get("music", "boss_beast"), 1.0)
+func boss_over() -> void: boss_foe = null; G.ui.boss(null); Snd.music(tune_for(), 3.0)
+
+func felled(f: Foe, h := {}) -> void:
+	var d := f.def; G.s.stat.kills += 1; G.s.seen[f.kind_id] = int(G.s.seen.get(f.kind_id, 0)) + 1; var tier: String = d.get("tier", "common"); if f.elite: tier = "great" if tier in ["good", "great"] else "good"
+	if f.boss: tier = "boss"
+	var xp: float = d.get("xp", 10) * (1.0 + 0.13 * (f.lvl - 1)) * (2.4 if f.elite else 1.0) * (1.0 + G.hero.stat("xp") / 100.0) * f.rite_bonus * (1.0 + 0.4 * G.s.ng); Skills.gain(xp); G.ui.number(f.head(), xp, "xp"); G.hero.give_toll(6.0 if not f.boss else 40.0); if G.hero.uniq("unfinished"): G.hero.honed = mini(G.hero.honed + 1, 30)
+	if Arena.now and is_instance_valid(Arena.now): Arena.now.fell(f)
+	if f.scene_only or f.has_meta("noloot"): return
+	var p: int = int(Items.pennies(tier, f.lvl) * (1.0 + G.hero.stat("gold") / 100.0)); Drop.pennies(f.global_position, p); for it in Items.drop(tier, f.lvl, PLACES[G.s.region].court): Drop.item(f.global_position, it)
+	if randf() < {"scrap": 0.05, "common": 0.12, "good": 0.4, "great": 0.9, "boss": 1.0}.get(tier, 0.1): Drop.gem(f.global_position, Items.gem_drop(f.lvl))
+	if randf() < 0.30 or f.big:
+		var m: String = {"metal": "scrap", "wood": "hardwood", "body": "leather", "ice": "filigree", "stone": "stone", "glass": "glass", "magic": "soulamber"}.get(d.get("flesh", "body"), "leather"); if m == "soulamber" and randf() < 0.7: m = "linen"
+		give_mat(m, 1 + int(f.big))
+	if with_wren() and randf() < 0.06: G.dir.bark("wren.combo", 60.0)
+	quests.on_fell(f)
+
+func give_mat(m: String, n := 1) -> void: G.s.mats[m] = int(G.s.mats.get(m, 0)) + n; G.ui.loot_line("%s ×%d" % [Items.MATS[m][0], n], Color(Items.MATS[m][1]), "mat")
+func give_herb(k: String, n := 1) -> void: G.s.herbs[k] = int(G.s.herbs.get(k, 0)) + n; G.ui.loot_line("%s ×%d" % [Items.HERBS[k][0], n], Color(Items.HERBS[k][1]), "herb")
+func give_pennies(n: int) -> void: G.s.pennies += n; G.ui.loot_line("%d pennies" % n, Color("ffd76a"), "coin"); G.bus.stats.emit()
+func give_gem(g: String) -> void: G.s.gems[g] = int(G.s.gems.get(g, 0)) + 1; G.ui.loot_line(Items.gem_name(g), Color(Items.GEMS[g.get_slice(":", 0)].col), "gem")
+func give_item(it: Dictionary) -> void:
+	G.s.bag.append(it); G.ui.loot_line(it.name, Items.col(it), it.fam if it.fam != "" else it.slot); G.bus.loot.emit(it); if it.rarity in ["storied", "regalia"]: Snd.ui("loot_rare"); G.ui.found(it)
+	else: Snd.ui("loot")
+func give(id: String) -> void:
+	if Items.UNIQUE.has(id): give_item(Items.unique(id, G.s.lvl)); return
+	G.toast({"seal_marshal": "The Marshal's seal", "seal_cupbearer": "The Cupbearer's seal", "seal_chamberlain": "The Chamberlain's seal", "late_letter": "A letter, three hundred years late"}.get(id, id.capitalize()), "item")
+
+func _leveled(n: int) -> void:
+	var h: Hero = G.hero; if h == null: return
+	h.refresh(); h.hp = h.max_hp; h.breath = h.max_breath; Vfx.pillar(h.global_position, "soul", 10.0, 1.2, 1.4); Vfx.shock(h.global_position, 4.0, "soul"); Vfx.puff("rise", h.global_position, "gold", {more = 2.0}); Snd.ui("level"); G.ui.level_up(n); G.bus.lesson.emit("skills"); G.dir.bark("hollis.level", 90.0)
+
+# ------------------------------------------------------------------ things to use
+func refresh_things() -> void: for t in Thing.list: t.check()
+
+func _nearest() -> void:
+	var h: Hero = G.hero; var best = null; var bs := 1e9
+	if h.dead or G.busy > 0 or G.dir.on or loading: G.ui.prompt(""); h.use_thing = null; return
+	for f in Foe.list: if f.executable() and h.dist(f) < f.radius + 3.0: var s := h.dist(f) - 4.0; if s < bs: bs = s; best = Rite.new(f)
+	if best == null:
+		for t in Thing.list: if t.can(): var d: float = h.global_position.distance_to(t.global_position + t.spot); if d < t.reach: var w := absf(h.dir().angle_to(h.flat_to(t.global_position))) if h.flat_to(t.global_position).length() > 0.4 else 0.0; var s := d + w * 0.6; if s < bs: bs = s; best = t
+		for n in Npc.list: if n.node != "" and not n.held and n.visible: var d := h.dist(n); if d < 2.6 and absf(h.global_position.y - n.global_position.y) < 2.0 and d < bs: bs = d; best = Talk.new(n)
+	h.use_thing = best; G.ui.prompt(best.label() if best else "")
+
+class Rite extends RefCounted:
+	var f: Foe
+	func _init(x: Foe) -> void: f = x
+	func label() -> String: return "Final Rite"
+	func use(h: Hero) -> void: if is_instance_valid(f) and f.executable(): h.final_rite(f)
+class Talk extends RefCounted:
+	var n: Npc
+	func _init(x: Npc) -> void: n = x
+	func label() -> String: return ("Talk to " if not n.has_meta("verb") else String(n.get_meta("verb")) + " ") + n.title
+	func use(_h: Hero) -> void: G.main.quests.talk(n)
+
+func gravesight() -> void:
+	if sight_t > 0.0: return
+	sight_t = 8.0; Snd.ui("sight"); var h: Hero = G.hero; Vfx.mark(h.global_position, "wave", 26.0, Color("ffc36a"), {t = 0.9, out = 0.7}); G.atmos.ease_to("mono", 0.55, 0.4); h.body.play_upper("interact", {speed = 1.4}); _sight(true)
+func _sight(on: bool) -> void:
+	if not on: G.atmos.ease_to("mono", 0.0, 0.8)
+	var r: float = 34.0 + 10.0 * int(G.s.trades.grave); var h: Hero = G.hero; var n := 0
+	for t in Thing.list: var k: bool = on and t.secret() and t.global_position.distance_to(h.global_position) < r; t.glow(k); n += int(k)
+	G.ui.sight(on); if on and n == 0: G.dir.bark("hollis.nothing", 25.0)
+
+# ------------------------------------------------------------------ rest, death
+func rest(at_mark := "") -> void:
+	var h: Hero = G.hero; h.hp = h.max_hp; h.breath = h.max_breath; G.s.potions.heal = maxi(int(G.s.potions.get("heal", 0)), 3 + int(G.s.trades.still)); G.s.potions.breath = maxi(int(G.s.potions.get("breath", 0)), 1 + int(G.s.trades.still) / 2); h.honed = 0; if at_mark != "": G.s.way_at = [G.s.region, at_mark]
+	if with_wren(): G.wren.used_rescue = false
+	respawn(); G.save(); G.bus.stats.emit()
+
+func fallen() -> void:
+	fell_at = G.hero.global_transform; G.dir.bark("hollis.die"); slow(0.3, 1.4)
+	if with_wren() and G.wren.can_rescue() and not war_only(): return
+	await get_tree().create_timer(2.6, true, false, true).timeout; G.ui.death()
+func war_only() -> bool: return false
+func rescued() -> void: var h: Hero = G.hero; if h.dead: h.revive(0.45); h.body.play("ground_up", {speed = 1.4}); G.toast("Wren pulls you up", "good"); G.dir.bark("wren.revive")
+
+## Back to the last place of rest, a little poorer.
+func rise_again() -> void:
+	var lost := int(G.s.pennies * 0.08); G.s.pennies -= lost; await G.ui.black(1.0, 0.6); var w: Array = G.s.get("way_at", []); quests.on_death()
+	var P: Dictionary = PLACES[G.s.region]
+	if G.s.region == "stillwater" or w.is_empty() or w[0] == G.s.region or P.has("from"):
+		var m: String = w[1] if w.size() and w[0] == G.s.region else G.region.data.get("start", "start"); for f in Foe.list: f.queue_free()
+		await get_tree().process_frame; _load_zones(); G.hero.revive(1.0); put_hero(stage_mark(m)); boss_over() if boss_foe else null; war = false; bring_wren(); if with_wren(): G.wren.global_position = G.hero.global_position + Vector3(1.2, 0.1, 0); G.wren.used_rescue = false
+		await quests.after_travel()
+	else: G.s.hp = -1.0; G.hero.hp = 999.0; await travel(w[0], w[1])
+	G.ui.black(0.0, 0.8); if lost > 0: G.toast("Death kept %d pennies for the ferry" % lost, "info")
+
+## Rites for the ones who asked. The stone goes up at Ashgrove.
+func last_rite(id: String, who: Actor) -> void:
+	if G.s.rites.has(id): return
+	var good: int = await G.ui.rite_words() if not G.bot else 3; G.s.rites[id] = {n = G.s.rites.size(), good = good}; if who and is_instance_valid(who): Vfx.pillar(who.global_position, "soul", 12.0, 1.2, 2.0); Vfx.leaves(who.chest(), "gold", 50, Vector3.UP, 1.4); Vfx.dissolve(who.body, "gold", 2.2); who.set_meta("gone", true); if who is Npc: who.node = ""; Hazards.later(2.6, func(): if is_instance_valid(who): who.queue_free())
+	Snd.ui("rite_done"); G.mark("npc_" + id); Skills.gain(Skills.xp_for(G.s.lvl) * (0.10 + 0.05 * good + 0.02 * int(G.s.trades.grave))); G.toast("Last Rite spoken. A stone has gone up at Ashgrove.", "rite"); G.dir.bark("hollis.rite", 5.0); G.bus.stats.emit()
+
+func scene_fight(id: String, who: Actor) -> void: quests.scene_fight(id, who)
