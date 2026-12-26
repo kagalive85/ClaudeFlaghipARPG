@@ -28,7 +28,7 @@ func build() -> void:
 func _stow() -> void:
 	if bow == null: return
 	if bow.get_parent(): bow.get_parent().remove_child(bow)
-	var R: Array = Arms.REST.bow; body.anchor(R[0]).add_child(bow); var rest := body.skel.get_bone_global_rest(body.bones[R[0]]); var pos: Vector3 = R[1]; var rot: Vector3 = R[2]; bow.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO) * Transform3D(Basis.from_euler(rot * PI / 180.0), pos); body.hand("l", "relax"); held_bow = false
+	Arms.hang(bow, body, "bow", false, 8.0); body.hand("l", "relax"); held_bow = false
 var held_bow := false
 func _draw_bow() -> void: if not held_bow and bow: held_bow = true; body.hold_in("l", bow); body.hand("l", "grip")
 

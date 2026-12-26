@@ -139,6 +139,7 @@ def add_skin(b, h, pieces, mat, always=(), loose=False):
             if any(seen[i] for i in p): wide[list(p)] = True
         gone = through | (cov & ~wide); cov = through | (cov & ~seen); first = next(iter(pieces))
         for k in [k for k in reg if k != "head" and k not in pieces]: reg.setdefault(first, []).extend(reg.pop(k))
+    if b.__dict__.get("shod"): inside = b.region(("foot_l", "ball_l", "foot_r", "ball_r"), 0.6); gone = gone | inside; cov = cov | inside   # no toe through a boot
     for slot, pc in pieces.items():
         if slot not in reg or slot == "head": continue
         fs = [f for f in reg[slot] if not all(gone[i] for i in f)]; old = pc.ob; name = old.name; bpy.data.objects.remove(old, do_unlink=True); skin_part(pc, b, h, fs, mat, sink=cov.astype(float)); pc.build().name = name

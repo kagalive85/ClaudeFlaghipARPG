@@ -169,6 +169,7 @@ lucan [grief]: I didn't know who else to write to.
 @wait 0.8
 lucan [cold]: I am to stop anyone who comes through this gate. I'd take it as a kindness if you would be better than me this time.
 @pose lucan idle
+@hold lucan sword
 @anim lucan salute
 @sfx sword_draw
 @bosstitle Ser Lucan Vey | The First Murderer
@@ -183,6 +184,7 @@ lucan [angry]: Don't you hold back! Don't you *dare* hold back!
 @music none 1
 @put lucan 0 0 0
 @anim lucan kneel
+@prop fallen_sword 0.62 0.95 118
 @put hollis 0 2.6 180
 @shot over hollis lucan
 @wait 1

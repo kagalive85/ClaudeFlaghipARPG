@@ -19,7 +19,8 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-38, 38, 0); sun.light_color = Color(1.0, 0.86, 0.66); sun.light_energy = 2.1; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 20; add_child(sun)
 	if opt.has("fine"): sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 190.0; sun.directional_shadow_split_1 = 0.07; sun.directional_shadow_split_2 = 0.19; sun.directional_shadow_split_3 = 0.45; sun.directional_shadow_blend_splits = true; sun.light_angular_distance = 0.6; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-25, 200, 0); rim.light_color = Color(0.55, 0.72, 1.0); rim.light_energy = 1.1; add_child(rim)
-	for q in String(opt.get("off", "")).split(",", false):   # --off ssao,glow,sun,rim,sunshadow : to find out who is to blame
+	for q in String(opt.get("off", "")).split(",", false):
+		# --off ssao,glow,sun,rim,sunshadow : to find out who is to blame
 		match q:
 			"ssao": env.ssao_enabled = false
 			"glow": env.glow_enabled = false
@@ -36,10 +37,13 @@ func _ready() -> void:
 		var b: Body = Body.create(s[0], {"family": fam} if fam == "human" else load("res://src/actors/bestiary.gd").rig(o.fam)); add_child(b); b.position.x = (k - (n - 1) * 0.5) * g; b.position += Vector3(float(o.get("x", 0)), float(o.get("y", 0)), float(o.get("z", 0))); b.rotation_degrees.y = float(s[3]) if s.size() > 3 else 0.0
 		if s[0] == "hollis": for w in (opt.gear if opt.gear != "" else "chest:gravedigger,legs:gravedigger,feet:gravedigger,hands:gravedigger,head:gravedigger").split(","): var q: PackedStringArray = w.split(":"); b.wear(q[0], q[1])
 		if o.has("grip"): b.hand("r", "grip"); if o.has("l"): b.hand("l", "grip")
+		if o.has("planted"): var e := String(o.planted).split(":"); var w: Node3D = load("res://src/combat/arms.gd").model(e[0]); b.add_child(w); w.transform = Transform3D(Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI * 0.5), Vector3(0, float(e[1]), float(e[2])))   # planted=sword_gilded:1.04:0.40 : a blade standing point down before them (height of its grip, distance)
 		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")
 		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh])); b.mood[String(sh).substr(2)] = float(o[sh])
 		if o.has("lit"): b.crown(int(o.lit))
-		if o.has("back"):   # back=model:px:py:pz:rx:ry:rz on spine_03
+		if o.has("carry"): var e := String(o.carry).split(":"); var A = load("res://src/combat/arms.gd"); A.hang(A.model(e[0]), b, e[1]); if e.size() > 2: A.hang(A.model(e[0]), b, e[1], true)   # carry=bow_iron:bow : as the game stows it
+		if o.has("back"):
+			# back=model:px:py:pz:rx:ry:rz on spine_03
 			var e := String(o.back).split(":"); var w: Node3D = load("res://src/combat/arms.gd").model(e[0]); b.anchor("spine_03").add_child(w); var rest := b.skel.get_bone_global_rest(b.bones.spine_03); w.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO) * Transform3D(Basis.from_euler(Vector3(float(e[4]), float(e[5]), float(e[6])) * PI / 180.0), Vector3(float(e[1]), float(e[2]), float(e[3])))
 		for h in ["r", "l"]: if o.has("hold_" + h): b.hold_in(h, Kit.spawn(o["hold_" + h]), PI if "open" in String(o["hold_" + h]) else 0.0); b.hand(h, "relax" if "open" in String(o["hold_" + h]) else "grip")
 		if o.has("look"): var e := String(o.look).split(":"); b.fx.look_at_point = Vector3(float(e[0]), float(e[1]), float(e[2]))
@@ -47,7 +51,8 @@ func _ready() -> void:
 		if o.has("take"): for q in String(o.take).split("+"): if q != "hat": b.part(q, false)
 		if s.size() > 1 and s[1] != "": b.set_meta("clip", [s[1], float(s[2])]); b.set_process(false)
 		bodies.append(b)
-		if opt.has("swap"):   # --swap cloth=res://tests/x.gdshader : look at one shader's inner values
+		if opt.has("swap"):
+			# --swap cloth=res://tests/x.gdshader : look at one shader's inner values
 			var q: PackedStringArray = String(opt.swap).split("="); var alt: Shader = load(q[1])
 			for mi in b.find_children("*", "MeshInstance3D", true, false):
 				for si in mi.mesh.get_surface_count():

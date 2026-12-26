@@ -148,6 +148,7 @@ func _springs(opts: Dictionary) -> void:
 
 # ------------------------------------------------------------------ clothes
 func wear(where: String, model: String) -> void:
+	if skirts: skirts.measure(where, where + "_" + model)
 	if slots.has(where):
 		for m in slots[where]: meshes.erase(m); m.queue_free()
 		slots.erase(where)

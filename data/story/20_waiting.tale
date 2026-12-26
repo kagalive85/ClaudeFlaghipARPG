@@ -9,17 +9,18 @@ death [amused]: Nobody in that Court would dream of making a fuss. It's a very p
 @put hollis 0.2 3.2 180
 @put wren 1.7 3.8 190
 @put finch 0 -0.6 0
-@pose finch idle_read
+@hold finch open_book l
+@hold finch quill r
+@pose finch write
 @cam -3.6 2.3 8.8 0.2 2.1 -1.2 46 8 -2.0 1.6 4.4 0 1.35 -0.6 38
 @fade in 1.2
 @wait 2.0
 finch: Appointment?
 @shot close hollis
 hollis: What?
-@shot close finch
+@cam 0.80 1.70 0.95 0.0 1.32 -0.5 36 8 0.66 1.66 0.72 0.0 1.36 -0.5 32
 finch: Do you have an *appointment*. This is the Winter Court. Nobody is seen without an appointment. The next available is...
-@anim finch page
-@wait 1.2
+@wait 1.4
 finch: When the year turns.
 @shot close hollis
 hollis: That's what I'm here about.
@@ -28,7 +29,7 @@ finch [fear]: Oh. *Oh*. You're the fellow. There was a memorandum.
 finch [warm]: Aldous Finch. Archivist. Everyone else went to sleep, you see. They sat down to wait, and the waiting froze on them. I'd only just started chapter nine.
 @shot close wren
 wren [amused]: What are you on now?
-@shot close finch
+@cam -0.74 1.62 0.74 0.02 1.25 -0.46 34 6 -0.62 1.60 0.60 0.02 1.27 -0.46 31
 finch: Volume four thousand and six. It's rather got away from me.
 @shot over finch hollis
 hollis: I need to see the King.

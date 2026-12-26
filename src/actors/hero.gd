@@ -139,13 +139,7 @@ func _arm(s: String, it) -> void:
 	gear[s] = _make(Items.BASE[it.base][3], it.fam); gear[s].item = it
 
 func _stow(g: Dictionary) -> void:
-	var R: Array = Arms.REST.get(g.fam, []); var i := 0
-	for n in g.nodes:
-		if R.is_empty(): n.visible = false; continue
-		if n.get_parent(): n.get_parent().remove_child(n)
-		var b: String = R[0]; body.anchor(b).add_child(n); var rest := body.skel.get_bone_global_rest(body.bones[b]); var pos: Vector3 = R[1]; var rot: Vector3 = R[2]
-		if i == 1: pos.x = -pos.x; rot.z = -rot.z
-		n.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO) * Transform3D(Basis.from_euler(rot * PI / 180.0), pos); n.visible = true; i += 1
+	for i in g.nodes.size(): Arms.hang(g.nodes[i], body, g.fam, i == 1)
 
 func wield(s: String, force := false) -> void:
 	if scythe.get("held", false) and not force: return

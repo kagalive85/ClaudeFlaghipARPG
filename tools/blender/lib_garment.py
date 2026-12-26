@@ -6,7 +6,7 @@ measured from the body, so every garment fits whatever body it is cut for.
   theta  angle around it, 0 = character's front, positive towards the character's left
 Vertex colour channels written for the game shader: R ambient occlusion, G edge wear, B height gradient, A sway.
 """
-import bpy, math, random
+import bpy, copy, math, random
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -142,6 +142,13 @@ class Loft:
                 if hit[0] is not None: R[i, k] = rmax - hit[3]
         self.R = self._fill(R, fallback)
         for _ in range(relax): self.R = np.maximum(self.R, self._blur(self.R)) * 0.5 + self._blur(self.R) * 0.5
+
+    def grown(self, room):
+        """The same form with an even allowance (metres) all round. Adding it to the radius alone would leave none at the flanks of an arm, where the surface runs along the radius."""
+        L = copy.copy(self); R = self.R; w = self.n // 5; best = R + room
+        for s in range(-w, w + 1):
+            a = TAU * s / self.n; q = np.roll(R, s, 1); x = room ** 2 - (q * math.sin(a)) ** 2; best = np.maximum(best, np.where(x >= 0, q * math.cos(a) + np.sqrt(np.maximum(x, 0)), 0))
+        L.R = best; return L
 
     @staticmethod
     def _fill(R, fb):
@@ -442,6 +449,7 @@ def finish(obs, ao_samples=12, ground=True):
             if a is None or a.domain != "POINT": return np.full(n, d)
             x = np.empty(n); a.data.foreach_get("value", x); return x
         sway, edge = get("sway", 0.0), get("edge", 0.0)
+        hid = edge >= 1.5; edge = np.where(hid, edge - 2.0, edge); ao = np.where(hid, np.maximum(ao, 0.80), ao)   # points marked with 2 lie under another layer; their blackness would creep out from below its edge
         co = np.empty(n * 3); me.vertices.foreach_get("co", co); z = co.reshape(-1, 3)[:, 2] / top
         C = np.stack([np.clip(ao, 0, 1), np.clip(edge, 0, 1), np.clip(z, 0, 1), np.clip(sway, 0, 1)], 1)
         li = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", li)

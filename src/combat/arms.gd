@@ -21,5 +21,12 @@ static func model(n: String) -> Node3D:
 static func court(m: String) -> String: var c := m.get_slice("_", 1); return c if HUE.has(c) else "iron"
 static func hue(m: String) -> Color: return Color(HUE[court(m)][1])
 
-## Where a sheathed weapon hangs: bone, place, and turn (degrees) relative to that bone in the bind pose.
-const REST := {"sword": ["pelvis", Vector3(0.17, 0.02, 0.02), Vector3(200, 0, 12)], "great": ["spine_03", Vector3(-0.20, 0.10, -0.24), Vector3(180, 90, -24)], "sickle": ["pelvis", Vector3(0.18, -0.05, -0.08), Vector3(170, 0, 10)], "bow": ["spine_03", Vector3(0.02, -0.06, -0.21), Vector3(0, 90, -48)], "staff": ["spine_03", Vector3(0.02, 0.05, -0.24), Vector3(0, 90, -28)], "ring": ["pelvis", Vector3(0.19, -0.02, -0.10), Vector3(0, 0, 90)]}
+## Where a sheathed weapon hangs: bone, place (from that bone, metres), and how it is turned: lean (over the back), turn (about its own shaft), tilt (to the side), in degrees.
+const REST := {"sword": ["pelvis", Vector3(0.265, 0.06, 0.13), Vector3(218, 0, -9)], "great": ["spine_03", Vector3(-0.15, 0.05, -0.175), Vector3(179, -90, -14)], "sickle": ["pelvis", Vector3(0.27, 0.03, 0.03), Vector3(196, 0, -11)], "bow": ["spine_03", Vector3(0.0, -0.06, -0.19), Vector3(-13, 90, -36)], "staff": ["spine_03", Vector3(0.0, -0.12, -0.195), Vector3(-17, 90, -33)], "ring": ["pelvis", Vector3(0.275, 0.03, -0.05), Vector3(188, 0, -13)]}
+static func hang(n: Node3D, body: Body, fam: String, second := false, lean := 0.0) -> bool:
+	if not REST.has(fam): n.visible = false; return false
+	if n.get_parent(): n.get_parent().remove_child(n)
+	var R: Array = REST[fam]; body.anchor(R[0]).add_child(n); var p: Vector3 = R[1]; var r: Vector3 = R[2] * PI / 180.0
+	p *= body.size
+	if second: p.x = -p.x; r.z = -r.z
+	n.transform = Transform3D(body.skel.get_bone_global_rest(body.bones[R[0]]).basis.inverse(), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, r.x + deg_to_rad(lean)) * Basis(Vector3.BACK, r.z) * Basis(Vector3.UP, r.y), p); n.visible = true; return true

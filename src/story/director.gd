@@ -4,8 +4,8 @@ extends Node
 
 signal over(node: String)
 const MODELS := {"enchanter": "enchanter", "gilded1": "sentinel", "gilded2": "duellist", "marshal": "courtier_m", "cupbearer": "courtier_m", "chamberlain": "courtier_m", "corvane": "legionary", "marga": "folk_f1", "tobin": "folk_m1", "cass": "duellist", "edric": "sentinel", "ines": "folk_f2", "mistress": "courtier_f", "gardener": "folk_m2", "tibb": "folk_m3", "sabbas": "folk_m2", "spearman": "linger_soldier", "watchman": "linger", "beekeeper": "linger_f", "private": "legionary", "lover": "linger_f", "midwife": "linger_f", "footman": "courtier_m", "trader": "folk_m2", "villager_m": "folk_m1", "villager_f": "folk_f3"}
-const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "bedside", "lean_sword": "lean_rail", "lean_spade": "lean_rail", "idle_sword": "sword_idle", "idle_read": "idle_lantern", "idle_proud": "fold_arms"}
-const ANIM := {"dying": "kneel_fall", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "page": "interact", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_a", "collapse": "kneel_fall", "climb_out": "lie_to_idle", "kneel": "kneel_down"}
+const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "bedside", "lean_sword": "sword_rest", "lean_spade": "lean_rail", "idle_sword": "sword_idle", "idle_proud": "fold_arms"}
+const ANIM := {"dying": "kneel_fall", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_a", "collapse": "kneel_fall", "climb_out": "lie_to_idle", "kneel": "kneel_down"}
 const SEATED := ["propped", "sit_log", "sit_ground"]   # people who talk with their hands without getting up
 const HOLD := ["dying", "kneel_fall", "kneel", "fall_back", "collapse", "lie", "propped_rest", "sink"]
 var on := false                 # a scene or conversation has the floor
@@ -202,6 +202,7 @@ func _close() -> void:
 		if a is Npc: a.held = false; a.settle(); a.go("idle")
 		elif a is Foe: _lend_foe(a, false)
 		elif a.has_method("lend") and (kind != "talk" or a == G.hero): a.lend(false)
+	_bare(null)
 	for t in temp: if is_instance_valid(t): t.queue_free()
 	temp.clear(); acts.clear(); eyes.clear(); only.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
 	if key: key.visible = false; rim.visible = false
@@ -232,6 +233,7 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			if w.has_method("rescue_marks"): w.rescue_marks()
 		"pose":
 			var w := _bring(a[0]); var k: String = POSE.get(a[1], a[1]); if a[1] == "lean_spade": _spade(w)
+			if a[1] == "lean_sword": _blade(w)
 			w.body.repose = "" if k == "idle" else k
 			if k == "idle": w.body.stop(0.3)
 			else: w.body.play(k, {hold = true, blend = 0.35})
@@ -252,7 +254,7 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 		"cam":
 			var f: Array = Array(a).map(func(x): return float(x)); shot = {p0 = _pt(f, 0), l0 = _pt(f, 3), f0 = f[6], t = 0.0, len = 1.0, p1 = _pt(f, 0), l1 = _pt(f, 3), f1 = f[6]}
 			if f.size() > 13: shot.len = f[7]; shot.p1 = _pt(f, 8); shot.l1 = _pt(f, 11); shot.f1 = f[14] if f.size() > 14 else f[6]
-			_light_shot(_subject(shot.l0))
+			_light_shot(_subject(shot.l0)); _bare(null)
 			if on_shot.is_valid(): on_shot.call("cam " + " ".join(a))
 		"shot": _shot(a[0], a.slice(1))
 		"fade":
@@ -324,15 +326,33 @@ func _spade(w: Actor) -> void:
 	m.scale = Vector3.ONE * 0.74; var b := Basis(Vector3.UP, w.facing); m.transform = Transform3D(b * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI * 0.5), w.global_position + b * Vector3(-0.07, 0.60, 0.10)).scaled_local(Vector3.ONE * 0.74); G.main.stage.add_child(m); props.spade = m; temp.append(m)
 	if w is Hero: _only_spade(m)
 
+## The captain's sword stands point down before him, both his hands on the pommel. `@hold <who> sword` puts it in his hand.
+func _blade(w: Actor) -> void:
+	var m := Arms.model("sword_gilded"); if m == null or not is_instance_valid(w): return
+	var b := Basis(Vector3.UP, w.facing); m.transform = Transform3D(b * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI * 0.5), w.global_position + b * Vector3(0, 1.04, 0.40)); G.main.stage.add_child(m); props.sword = m; temp.append(m)
+
 ## There is one spade in this story: while it is standing or held somewhere else, it is not on the gravedigger's back.
 func _only_spade(m: Node3D) -> void:
 	for q in ["main", "off"]: var g: Dictionary = G.hero.gear[q]; if String(g.get("name", "")).begins_with("spade"): for n in g.nodes: n.visible = false; m.tree_exited.connect(func(): if is_instance_valid(n): n.visible = true)
+
+## Looking over somebody's shoulder, the bow or spade on that back would stand in the middle of the picture, and in a portrait the tip of a bow looks like a twig beside the hat. They are left out for as long as the picture lasts.
+var bared: Array = []
+func _bare(who: Actor, what := ["great", "bow", "staff"]) -> void:
+	for n in bared: if is_instance_valid(n): n.visible = true
+	bared = []; var slung: Array = []
+	if who is Hero:
+		for q in ["main", "off"]:
+			var g: Dictionary = who.gear[q]
+			if g.get("fam", "") in what and not g.get("held", false): slung.append_array(g.nodes)
+	if who is Wren and who.bow != null and not who.held_bow: slung.append(who.bow)
+	for n in slung: for c in n.get_children(): if c is Node3D and c.visible: c.visible = false; bared.append(c)
 
 func _prop(n: String, p: Vector3, yaw: float) -> void:
 	var m: Node3D = null
 	match n:
 		"bucket": m = Kit.spawn("props/Bucket_Wooden_1")
 		"book": m = Node3D.new(); var b := Kit.dry(Kit.spawn("make/book_wren")); m.add_child(b); b.rotation.z = PI / 2; b.position.y = 0.026
+		"fallen_sword": m = Node3D.new(); var b := Arms.model("sword_gilded"); m.add_child(b); b.basis = Basis(Vector3.BACK, PI / 2); b.position.y = 0.03
 		"arm_from_grave": m = Node3D.new(); var b := Body.create("hollis"); m.add_child(b); b.wear("chest", "gravedigger"); b.wear("hands", "gravedigger"); b.position = Vector3(0, -1.62, 0.1); b.play("cheer", {hold = true}); b.cur_speed = 0.4; Vfx.dust(p, 1.4)
 	if m == null: return
 	m.position = p; m.rotation.y = frame.basis.get_euler().y + yaw; G.main.stage.add_child(m); props[n] = m; temp.append(m)
@@ -389,7 +409,7 @@ func _shot(k: String, a: PackedStringArray) -> void:
 	for q in ["p0", "p1"]: s[q] = _clear(s.l0, s[q])
 	# Somebody who stands up or kneels down stays in the picture.
 	if k != "two": s.who = mate if k == "over" and mate else w; s.hy = _head_of(s.who).y; s.rise = 0.0; s.lift = {"low": 0.25, "wide": 0.3, "over": 0.5}.get(k, 0.85)
-	shot = s; _light_shot(s.who if s.has("who") else w)
+	shot = s; _light_shot(s.who if s.has("who") else w); var past: bool = k == "over" and mate != null and mate != w; _bare(w if past or k in ["close", "push"] else null, ["great", "bow", "staff"] if past else ["bow"])
 	if on_shot.is_valid(): on_shot.call(k + " " + " ".join(a))
 
 ## Nobody else may stand in the lens, or between the lens and whom we are looking at: the camera changes sides then, or comes closer.
