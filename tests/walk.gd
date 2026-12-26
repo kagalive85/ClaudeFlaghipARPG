@@ -127,4 +127,4 @@ func _finish() -> void:
 	elif t - since > 60.0: _stop("no quest is open")
 
 func _stop(why: String, good := false) -> void:
-	done_ = true; note(("WALK OK  " if good else "WALK STUCK  ") + why); note("quests %s" % JSON.stringify(G.s.quests)); note("hours %s flags %s" % [G.s.hours, JSON.stringify(G.s.flags)]); note("level %d, %d pennies, %d things in the bag, %d herbs, stat %s" % [G.s.lvl, G.s.pennies, G.s.bag.size(), G.s.herbs.size(), JSON.stringify(G.s.stat)]); print("sounds missing: ", Snd.lost.keys()); print("WALKDONE"); get_tree().quit(0 if good else 1)
+	done_ = true; note(("WALK OK  " if good else "WALK STUCK  ") + why); note("quests %s" % JSON.stringify(G.s.quests)); note("hours %s flags %s" % [G.s.hours, JSON.stringify(G.s.flags)]); note("level %d, %d pennies, %d things in the bag, %d herbs, stat %s" % [G.s.lvl, G.s.pennies, G.s.bag.size(), G.s.herbs.size(), JSON.stringify(G.s.stat)]); note("on the stone: %s" % " | ".join(Epitaph.lines(true)).replace("\n", " ")); print("sounds missing: ", Snd.lost.keys()); print("WALKDONE"); get_tree().quit(0 if good else 1)

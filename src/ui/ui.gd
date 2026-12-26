@@ -204,7 +204,7 @@ class Timing extends Control:
 		len = s; t = 0.0; hit = 0; Snd.ui("rite_start"); Keys.press.erase("use"); Keys.press.erase("attack1")
 		while t < len:
 			await get_tree().process_frame; t += get_process_delta_time() / maxf(Engine.time_scale, 0.01); queue_redraw()
-			if hit == 0 and (Keys.tap("use") or Keys.tap("attack1") or G.bot and t > len * 0.86): hit = 1 if t > len * 0.68 else -1; Snd.ui("perfect" if hit == 1 else "deny")
+			if hit == 0 and (Keys.tap("use") or Keys.tap("attack1") or G.bot and t > len * 0.86): hit = 1 if t > len * 0.68 else -1; Snd.ui("perfect" if hit == 1 else "deny"); Keys.rumble(0.6 if hit == 1 else 0.12)
 		t = -1.0; queue_redraw(); return hit == 1
 	func _draw() -> void:
 		if t < 0.0: return

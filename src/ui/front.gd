@@ -110,7 +110,7 @@ func _tab(k: String) -> void:
 			_bar(v, "Mouse speed", "mouse", 0.2, 3.0, 0.1, "%d%%", 100, ""); _opt(v, "Look up and down", "inv_y", [[false, "Normal"], [true, "Inverted"]], ""); _opt(v, "Sprint", "hold_sprint", [[true, "Hold"], [false, "Press once"]], ""); _opt(v, "Damage numbers", "numbers", [[false, "Off"], [true, "On"]], ""); _opt(v, "In the background", "away", [[true, "Pause"], [false, "Carry on"]], "What happens when another window comes to the front.")
 		"comfort":
 			_opt(v, "Subtitles", "sub", [[false, "Off"], [true, "On"]], ""); _opt(v, "Subtitle size", "sub_size", [[0, "Small"], [1, "Medium"], [2, "Large"], [3, "Huge"]], ""); _opt(v, "Colour vision", "filter", [[0, "Unchanged"], [1, "Red-weak"], [2, "Green-weak"], [3, "Blue-weak"]], "Shifts colours that are easily confused apart.")
-			_bar(v, "Camera shake", "shake", 0.0, 1.5, 0.1, "%d%%", 100, ""); _bar(v, "Hit pause", "hitstop", 0.0, 1.5, 0.1, "%d%%", 100, "The tiny freeze when a blow lands.")
+			_bar(v, "Camera shake", "shake", 0.0, 1.5, 0.1, "%d%%", 100, ""); _bar(v, "Controller rumble", "rumble", 0.0, 1.5, 0.1, "%d%%", 100, ""); _bar(v, "Hit pause", "hitstop", 0.0, 1.5, 0.1, "%d%%", 100, "The tiny freeze when a blow lands.")
 		"keys":
 			var grp := ""; var L: Array = []; for g in ["move", "fight", "world", "menu"]: L += Keys.LIST.filter(func(a): return a[4] == g)
 			for a in L:

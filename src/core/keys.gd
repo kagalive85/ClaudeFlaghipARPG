@@ -20,9 +20,17 @@ static var wheel := 0
 static var now := 0.0       # milliseconds of real play, advanced by tick()
 static func tick(dt: float) -> void: now += dt * 1000.0 / maxf(Engine.time_scale, 0.01)
 static var on := true      # false while menus or scenes own the input
+static var dev := 0        # the controller in his hands
+static var buzz := Vector2.ZERO    # when the last rumble ends (msec), and how strong it was
+
+## The controller feels every shake of the camera: light blows in the small motor, heavy ones in the big one as well. A weak one never cuts a strong one short.
+static func rumble(a: float) -> void:
+	var k := minf(a * float(G.opt.get("rumble", 1.0)), 1.3); var t := float(Time.get_ticks_msec()); if not pad or k < 0.03 or (t < buzz.x and k < buzz.y): return
+	var s := clampf(0.07 + k * 0.30, 0.07, 0.42); buzz = Vector2(t + s * 1000.0, k); Input.start_joy_vibration(dev, clampf(0.12 + k * 0.8, 0.0, 1.0), clampf((k - 0.18) * 1.2, 0.0, 1.0), s)
 
 static func setup(saved := {}) -> void:
-	for q in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:      # menus answer to the pad as well
+	for q in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		# menus answer to the pad as well
 		var e := InputEventJoypadButton.new(); e.button_index = q[1]; e.device = -1; if not InputMap.action_has_event(q[0], e): InputMap.action_add_event(q[0], e)
 	for a in LIST: info[a[0]] = a; bind[a[0]] = saved.get(a[0], a[2])
 
@@ -42,9 +50,9 @@ static func feed(e: InputEvent) -> void:
 		if e is InputEventKey and e.echo: return
 		var c = code(e); for a in bind: if typeof(bind[a]) == typeof(c) and bind[a] == c: set_down(a, e.pressed)
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_XBUTTON1: set_down("guard", e.pressed)
-	elif e is InputEventJoypadButton: pad = true; _pad(e.button_index, e.pressed)
+	elif e is InputEventJoypadButton: pad = true; dev = e.device; _pad(e.button_index, e.pressed)
 	elif e is InputEventJoypadMotion:
-		if absf(e.axis_value) > 0.25: pad = true
+		if absf(e.axis_value) > 0.25: pad = true; dev = e.device
 		match e.axis:
 			JOY_AXIS_LEFT_X: stick.x = e.axis_value
 			JOY_AXIS_LEFT_Y: stick.y = e.axis_value

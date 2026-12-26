@@ -116,7 +116,7 @@ func use(h: Hero) -> void:
 		"chest": _done(); h.body.play("open_chest", {speed = 1.3}); h.face(global_position); h.go("use"); Snd.at("chest", global_position); await wait(0.55); _lid(true, 0.5); await wait(0.35); _spill(); await wait(0.4); h.go("move"); if randf() < 0.5: G.dir.bark("wren.chest", 60.0)
 		"whisperstone": _done(); G.s.stones.append(id); h.face(global_position); h.body.play_upper("interact"); _dim(); G.main.quests.whisper(id)
 		"dig":
-			h.face(global_position); h.go("use"); h.body.play("dig", {speed = 1.4}); Snd.at("dig", global_position); G.s.stat.dug += 1; for i in 3: Hazards.later(0.4 + i * 0.6, func(): Vfx.dust(global_position, 1.0); Snd.at("dig", global_position, -3.0))
+			h.face(global_position); h.go("use"); h.body.play("dig", {speed = 1.4}); Snd.at("dig", global_position); G.s.stat.dug += 1; for i in 3: Hazards.later(0.4 + i * 0.6, func(): Vfx.dust(global_position, 1.0); Snd.at("dig", global_position, -3.0); Keys.rumble(0.18))
 			await wait(1.9); _done(); _hole(); h.body.stop(0.3); h.go("move"); _treasure(); G.dir.bark("hollis.dig", 25.0)
 		"lore", "lucan_letter":
 			if kind == "lucan_letter": _done(); G.s.letters.append(id); visible = false

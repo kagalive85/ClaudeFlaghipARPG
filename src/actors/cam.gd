@@ -24,7 +24,7 @@ func _ready() -> void:
 	near = 0.08; far = 1600.0; fov = G.opt.get("fov", 62.0); attributes = attr; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 20
 
 func snap() -> void: if hero: pivot = hero.global_position + Vector3(0, 1.5, 0); yaw = hero.facing + PI; pitch = -0.16; arm = zoom
-func shake(a: float) -> void: trauma = minf(1.3, trauma + a * G.opt.get("shake", 1.0))
+func shake(a: float) -> void: trauma = minf(1.3, trauma + a * G.opt.get("shake", 1.0)); Keys.rumble(a)
 func kick(d: Vector3, p: float) -> void: kick_v += d * p * G.opt.get("shake", 1.0)
 func pulse(f: float) -> void: pulse_f += f
 func finisher(h: Hero, t: Actor) -> void: fin = {h = h, t = t, a = h.facing + PI * 0.62 * (1.0 if randf() < 0.5 else -1.0), t0 = 0.0, big = t.radius > 0.8}

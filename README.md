@@ -19,7 +19,21 @@ You need Windows 10 or 11 (64-bit) and a graphics card with Vulkan support. It w
 git clone --depth 1 --branch claude/eager-gates-886c5w https://github.com/kagalive85/ClaudeFlaghipARPG.git
 ```
 
-Open the folder that appears and double-click **`Play The Long Autumn.bat`**. The first time, it unpacks the game from the `game` folder into `TheLongAutumn` next to it (about a minute), checks every file and starts it. After that it simply starts the game.
+That is about 2 GB, because everything the game is made of comes with it. If you only want to play, these three commands fetch half of that:
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse --branch claude/eager-gates-886c5w https://github.com/kagalive85/ClaudeFlaghipARPG.git
+```
+
+```bash
+cd ClaudeFlaghipARPG
+```
+
+```bash
+git sparse-checkout set game
+```
+
+Either way, open the folder that appears and double-click **`Play The Long Autumn.bat`**. The first time, it unpacks the game from the `game` folder into `TheLongAutumn` next to it (about a minute), checks every file and starts it. After that it simply starts the game.
 
 ### Without git
 
