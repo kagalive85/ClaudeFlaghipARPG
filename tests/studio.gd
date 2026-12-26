@@ -35,7 +35,8 @@ func _ready() -> void:
 		if s.size() > 4: for kv in s[4].split(","): var q: PackedStringArray = kv.split("="); o[q[0]] = q[1]
 		if o.has("fam"): fam = o.fam
 		var b: Body = Body.create(s[0], {"family": fam} if fam == "human" else load("res://src/actors/bestiary.gd").rig(o.fam)); add_child(b); b.position.x = (k - (n - 1) * 0.5) * g; b.position += Vector3(float(o.get("x", 0)), float(o.get("y", 0)), float(o.get("z", 0))); b.rotation_degrees.y = float(s[3]) if s.size() > 3 else 0.0
-		if s[0] == "hollis": for w in (opt.gear if opt.gear != "" else "chest:gravedigger,legs:gravedigger,feet:gravedigger,hands:gravedigger,head:gravedigger").split(","): var q: PackedStringArray = w.split(":"); b.wear(q[0], q[1])
+		if s[0] == "hollis" and o.has("set"): for w in ["chest", "legs", "feet", "hands", "head"]: b.wear(w, o.set)   # set=winter : this one in that region's clothes
+		elif s[0] == "hollis": for w in (opt.gear if opt.gear != "" else "chest:gravedigger,legs:gravedigger,feet:gravedigger,hands:gravedigger,head:gravedigger").split(","): var q: PackedStringArray = w.split(":"); b.wear(q[0], q[1])
 		if o.has("grip"): b.hand("r", "grip"); if o.has("l"): b.hand("l", "grip")
 		if o.has("planted"): var e := String(o.planted).split(":"); var w: Node3D = load("res://src/combat/arms.gd").model(e[0]); b.add_child(w); w.transform = Transform3D(Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI * 0.5), Vector3(0, float(e[1]), float(e[2])))   # planted=sword_gilded:1.04:0.40 : a blade standing point down before them (height of its grip, distance)
 		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")

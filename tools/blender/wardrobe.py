@@ -388,6 +388,8 @@ def belt(pc, L, z, mat, width=0.045, off=0.02, buckle="iron:8a8378", tilt=0.0, b
 
     def tied(P, T=None, TH=None):   # only to these bones: a thigh must not drag a belt along
         W = pc.body.weights_at(P, bones); k = [pc.body.bones.index(x) for x in bones]; own = np.zeros_like(W); own[:, k] = W[:, k] + 1e-6; return own / own.sum(1, keepdims=True)
+    ring = an[:-1:2]; m = len(ring); out = np.interp(ring, an, span) + base + thick * 0.4; P = np.stack([L.pos(np.full(m, t + 0.30 * w), ring, -0.02 + (out + 0.02) * f) for f in (0.0, 0.5, 1.0)])   # closed towards the body: from above nobody looks down into it
+    e = P[1, 1] - P[1, 0]; f = P[2, 0] - P[1, 0]; pc.add(P.reshape(-1, 3), grid_faces(3, m, True, np.cross(e, f)[2] < 0), P.reshape(-1, 3)[:, :2], mat, tied(P.reshape(-1, 3)), 0, 0)
     r = patch(pc, L, mat, t_lo=lambda s: t - w / 2 + tilt * math.sin(s * TAU) / L.length, t_hi=lambda s: t + w / 2 + tilt * math.sin(s * TAU) / L.length, off=off, nu=80, nv=4, thick=thick, weights=tied, rim=0.005)
     if buckle:
         c = L.pos(np.array([t]), np.array([0.0]), base + span[0] + thick + 0.004)[0]
@@ -534,17 +536,20 @@ def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip
     return L0
 
 
-def scarf(pc, b, mat, z=None, r=0.030, turns=2, tail=0.30, seed=1, off=0.012, side=1, dip=0.0):
-    """Loose wraps round the neck with one hanging end."""
+def scarf(pc, b, mat, z=None, r=0.030, turns=2, tail=0.30, seed=1, off=0.012, side=1, dip=0.0, over=False):
+    """Loose wraps round the neck with one hanging end. over: on top of the cape that is already worn, not inside its collar."""
     L = neck_loft(b); n0 = b.head("neck_01")[2]; z = z or n0 + 0.012; m = 90
     th = np.linspace(0.5, 0.5 + TAU * turns, m); zz = z + 0.016 * np.sin(np.linspace(0, turns * TAU, m) + 1) + 0.016 * np.linspace(-1, 1, m) - dip * np.cos(th); T = np.array([L.t_at_z(q) for q in zz])
     P = L.pos(T, th, off + r * 0.55 + 0.006 * noise1(np.linspace(0, 9, m), seed)); P[:, 2] = zz
+    if over: D = L.sample(T, th)[1] * [1, 1, 0]; D = unit(D); P = P + D * clear_of(pc, P[None], D[None], gap=r * 0.45, reach=0.09, soft=4)[0][:, None]
     tube(pc, P, r * (0.85 + 0.2 * noise1(np.linspace(0, 12, m), seed + 2)), mat, lambda V: b.weights_at(V, ("neck_01", "spine_03", "clavicle_l", "clavicle_r")), n=12, flat=0.62, up=(0, 0, 1.0), uvs=1.0)
     if tail:
         TL = torso_loft(b); a = 0.33 * side; zs = np.linspace(z - 0.005, z - tail, 22); t = np.array([TL.t_at_z(min(q, n0 - 0.01)) for q in zs]); C = TL.pos(t, a + 0.10 * np.sin(np.linspace(0, 2.5, 22)), 0.066 - 0.010 * np.linspace(0, 1, 22)); C[:, 2] = zs; C[:4, 1] -= np.linspace(0.02, 0, 4)
         wd = np.linspace(0.030, 0.052, 22); W = b.weights_at(C, SPINE); V, UV, Ws, F = [], [], [], None
         for u in np.linspace(-1, 1, 7): V.append(C + np.stack([u * wd, -0.010 * np.cos(u * 5 + np.linspace(0, 3, 22)), np.zeros(22)], 1)); UV.append(np.stack([np.full(22, u * 0.05), zs], 1)); Ws.append(W)
-        V = np.array(V).reshape(-1, 3); F = grid_faces(7, 22, False); sw = np.tile(np.linspace(0, 1, 22), 7)
+        V = np.array(V)
+        if over: D = np.broadcast_to(unit(TL.sample(t, np.full(22, a))[1] * [1, 1, 0]), V.shape); V = V + D * clear_of(pc, V, D, gap=0.008, reach=0.10)[..., None]
+        V = V.reshape(-1, 3); F = grid_faces(7, 22, False); sw = np.tile(np.linspace(0, 1, 22), 7)
         pc.add(V, F, np.vstack(UV), mat, np.vstack(Ws), sw, 0); pc.add(V + [0, 0.004, 0], [f[::-1] for f in F], np.vstack(UV), mat, np.vstack(Ws), sw, 0)
 
 
@@ -609,16 +614,27 @@ def short_by(b, Q):
 
 
 def cloak(pc, b, mat, prefix, count, segs, z1=0.30, arc=(1.75, TAU - 1.75), trim=None, lining=None, off=0.045, flare=0.13, ragged=0.03, fold_amp=0.02, folds_n=8, seed=9, z0=None):
-    """Back cloak from the shoulders, skinned to its own chains."""
+    """Back cloak from the shoulders, skinned to its own chains. It hangs as cloth does: straight from the shoulder blades to the widest thing beneath it, over hollows and gaps, and from there to the hem; beside the body it keeps behind the arms."""
     n = b.head("neck_01"); z0 = z0 or n[2] - 0.02; L = shoulder_loft(b, z0=1.0); m, k = 44, 60; ths = np.linspace(arc[0], arc[1], k); zs = np.linspace(z0, z1, m); P = np.zeros((m, k, 3)); Wf = chain_weights(b, prefix, count, segs, z0 - 0.10, z1, "spine_03", arc, 0.10)
-    f = (z0 - zs) / (z0 - z1)
+    f = (z0 - zs) / (z0 - z1); hx = b.head("pelvis")[2] / 1.033; H0 = (arc[1] - arc[0]) / 2; half = H0 + (min(H0, 1.12) - H0) * smooth(1.36, 1.16, zs / hx) * smooth(0.60, 0.88, zs / hx); A = math.pi + np.linspace(-1, 1, k)[None] * half[:, None]; O = np.zeros((m, k, 3))
     for i, z in enumerate(zs):
-        t = L.t_at_z(max(z, 1.22)); C, D, r = L.sample(np.full(k, t), ths); rr = np.minimum(r, 0.26) + off + flare * f[i] ** 1.1 + fold_amp * min(f[i] * 1.6, 1) * (np.sin((ths - arc[0]) / (arc[1] - arc[0]) * TAU * folds_n / 2 + 0.6) + 0.4 * noise1(ths * 6, seed)); q = C + D * rr[:, None]; q[:, 2] = z; q = q + D * np.maximum(short_by(b, q) + 0.020, 0)[:, None]; q[:, 2] = z + (ragged * float(f[i] > 0.97) * noise1(ths * 17, seed)); P[i] = q
-    out = np.stack([L.sample(np.full(k, L.t_at_z(max(z, 1.22))), ths)[1] for z in zs]); mid = np.clip((1.45 - np.abs(ths - math.pi)) / 0.35, 0, 1); P = P + out * (clear_of(pc, P, out, gap=0.012 + 0.028 * smooth(0.02, 0.22, f), reach=0.13) * mid)[..., None]; b.__dict__["cloaked"] = True
+        C, D, r = L.sample(np.full(k, L.t_at_z(max(z, 1.22))), A[i]); q = C + D * (np.minimum(r, 0.26) + off + flare * f[i] ** 1.1)[:, None]; q[:, 2] = z; q = q + D * np.maximum(short_by(b, q) + 0.020, 0)[:, None]; q[:, 2] = z; P[i] = q; O[i] = D
+    P = P + O * (clear_of(pc, P, O, gap=0.012 + 0.028 * smooth(0.02, 0.22, f), reach=0.13) * np.clip((1.45 - np.abs(A - math.pi)) / 0.35, 0, 1))[..., None]; b.__dict__["cloaked"] = True
+    c0 = np.array([0, L.sample(np.array([L.t_at_z(1.22)]), np.array([0.0]))[0][0, 1]]); q = P[:, :, :2] - c0; R = np.linalg.norm(q, axis=2); d = q / R[..., None]
+    for _ in range(3):
+        for i in range(m): R[i] = np.maximum(taut(d[i] * R[i][:, None], d[i]), R[i])   # pulled tight round the body ...
+        for j in range(k):                                                             # ... and by its own weight from top to bottom
+            h = []
+            for i in range(m):
+                while len(h) > 1 and (R[h[-1], j] - R[h[-2], j]) * (i - h[-2]) <= (R[i, j] - R[h[-2], j]) * (h[-1] - h[-2]): h.pop()
+                h.append(i)
+            R[:, j] = np.interp(np.arange(m), h, R[h, j])
+    ph = (ths - arc[0]) / (arc[1] - arc[0]) * TAU * folds_n / 2 + 0.6; w = 0.8 * (1 + np.sin(ph)) + 0.4 * (1 + noise1(ths * 6, seed)); R = R + fold_amp * np.clip(f * 1.5, 0, 1)[:, None] ** 0.8 * (w[None] + 0.25 * np.sin(ph[None] * 2.3 + f[:, None] * 2.5))
+    P[:, :, :2] = c0 + d * R[..., None]; P[-1, :, 2] += ragged * noise1(ths * 17, seed)
     N = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))); N = N if N[m // 2, k // 2, 1] > 0 else -N
     T, TH = np.meshgrid(f, ths, indexing="ij"); W = Wf(P.reshape(-1, 3), T.ravel(), TH.ravel())
     if hasattr(b, "robe"):              # over a floor-length robe the lower part of a cloak moves with the robe, or the robe would come through it
-        w, zr = b.robe; F = P.reshape(-1, 3); g = np.clip((zr + 0.02 - F[:, 2]) / 0.26, 0, 1); g = (g * g * (3 - 2 * g))[:, None]; W = W * (1 - g) + w(F, T.ravel(), TH.ravel()) * g
+        w, zr = b.robe; F = P.reshape(-1, 3); g = np.clip((zr + 0.02 - F[:, 2]) / 0.26, 0, 1); g = (g * g * (3 - 2 * g))[:, None]; W = W * (1 - g) + w(F, T.ravel(), A.ravel()) * g
     uv = np.stack([TH * 0.35, T * (z0 - z1)], -1).reshape(-1, 2); sw = T.ravel(); fl = np.dot(np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0]), N[0, 0]) < 0
     pc.add((P + N * 0.004).reshape(-1, 3), grid_faces(m, k, False, fl), uv, mat, W, sw, 0); pc.add(P.reshape(-1, 3), grid_faces(m, k, False, not fl), uv, lining or mat, W, sw, 0)
     if trim:

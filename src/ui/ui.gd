@@ -85,7 +85,7 @@ func black(k: float, secs: float) -> void:
 	if fade_tw == w: w.kill(); fade.color.a = k      # the clock and the fade may end a frame apart: whoever comes next must find the fade finished
 
 func _build_loading() -> void:
-	load_box = _full(); load_box.visible = false; load_paint = ColorRect.new(); load_paint.mouse_filter = Control.MOUSE_FILTER_IGNORE; load_paint.material = Pen.sm("ui_paint", {"edge": 1.0}); load_box.add_child(load_paint); Pen.full(load_paint); var sw = Pen.Swash.new({"left": 1.0, "soft": 0.0}); load_box.add_child(sw); Pen.pin(sw, Control.PRESET_BOTTOM_LEFT, 0, -330); sw.size = Vector2(1500, 330)
+	load_box = _full(); load_box.visible = false; load_paint = ColorRect.new(); load_paint.mouse_filter = Control.MOUSE_FILTER_IGNORE; load_paint.material = Pen.sm("ui_paint", {"edge": 1.0, "foot": 1.0}); load_box.add_child(load_paint); Pen.full(load_paint)
 	load_l.title = Pen.text("", 74, Pen.PAPER, "title", {shade = true}); load_l.sub = Pen.text("", 28, Pen.GOLD, "fell_it", {shade = true}); load_l.tip = Pen.rich("", 24, Pen.PAPER, {shade = true, w = 980}); var v = Pen.vbox(4); v.add_child(load_l.title); v.add_child(load_l.sub); v.add_child(Pen.gap(10)); v.add_child(load_l.tip); load_box.add_child(v); Pen.pin(v, Control.PRESET_BOTTOM_LEFT, 90, -262); v.size = Vector2(1000, 200); load_l.bar = LoadLeaf.new(); load_box.add_child(load_l.bar); Pen.pin(load_l.bar, Control.PRESET_BOTTOM_RIGHT, -170, -170)
 
 func loading(on: bool, P: Dictionary) -> void:

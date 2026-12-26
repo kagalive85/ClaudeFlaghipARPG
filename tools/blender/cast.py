@@ -66,6 +66,9 @@ def make(name):
     if hair is not None and (sp.get("hairtop") or "hairend" in sp):  # cut off what a hat or a scarf hides
         import bmesh
         hi = b.height + sp["hairtop"] if sp.get("hairtop") else 9.0; lo = b.head("neck_01")[2] + sp["hairend"] if "hairend" in sp else -9.0; bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not lo < (hair.matrix_world @ v.co).z < hi], context="VERTS"); bm.to_mesh(hair.data); bm.free()
+    if hair is not None and "hairfront" in sp:   # no lock of hair farther forward than this: under a hood it would hang in the air
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if -(hair.matrix_world @ v.co).y > sp["hairfront"]], context="VERTS"); bm.to_mesh(hair.data); bm.free()
     if hair is not None and not modular and b.__dict__.get("worn_hat"): W.tuck(hair, b, [p.ob for k, p in cx.p.items() if k != "head"])
     head = A.build_head(b, h, parts, shapes, skinmat, cov, name="face", masked=sp.get("masked", "head" in cx.p and not modular))
     h.hide_set(True); h.hide_render = True
@@ -118,7 +121,7 @@ def look(allobs, name, shots, h):
 
 
 # ---------------------------------------------------------------- the hero
-@person("hollis", modular=True, set="gravedigger", skin="middleage_caucasian_male", eyes="grey", brows="eyebrow009", hair="culturalibre_hair_05", haircol="3a2a1e", beard="grinsegold_full_beard", hairtop=-0.078,
+@person("hollis", modular=True, set="gravedigger", skin="middleage_caucasian_male", eyes="grey", brows="eyebrow009", hair="culturalibre_hair_05", haircol="3a2a1e", beard="grinsegold_full_beard", hairtop=-0.078, hairfront=0.118,
         macro=dict(gender=0.98, age=0.72, muscle=0.70, weight=0.60, height=0.62, proportions=0.72, race=dict(caucasian=1.0)),
         face={"head-square": 0.35, "chin-width-incr": 0.30, "chin-prominent-incr": 0.35, "nose-hump-incr": 0.40, "nose-scale-vert-incr": 0.2, "eyebrows-trans-down": 0.35, "forehead-nubian-incr": 0.25,
               "l-cheek-bones-incr": 0.4, "r-cheek-bones-incr": 0.4, "l-hand-scale-incr": 0.4, "r-hand-scale-incr": 0.4, "mouth-scale-horiz-incr": 0.12},
