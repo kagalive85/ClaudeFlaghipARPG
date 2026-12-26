@@ -17,7 +17,7 @@ global uniform sampler2D paint_noise;
 void fragment() {
 	float d = texture(depth_tex, SCREEN_UV).r; vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); v.xyz /= v.w; vec3 w = (INV_VIEW_MATRIX * vec4(v.xyz, 1.0)).xyz; vec3 l = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz * 2.0;
 	if (any(greaterThan(abs(l), vec3(1.0)))) discard;
-	vec3 nn = normalize(cross(dFdy(w), dFdx(w))); if (abs(nn.y) < 0.42) discard;
+	vec3 nn = normalize(cross(dFdy(w), dFdx(w)) + vec3(0.0, 1e-9, 0.0)); float lying = smoothstep(0.64, 0.78, abs(nn.y)); if (lying <= 0.0) discard;   // the ground, not the rocks and people on it
 	vec2 p = l.xz; float r = length(p); vec4 nz = texture(paint_noise, w.xz * 0.22 + TIME * 0.03); vec4 n2 = texture(paint_noise, w.xz * 0.7 - TIME * 0.05); vec3 c = col; float a = 0.0; float e = 1.0;
 	if (shape == 0) {
 		if (r > 1.0) discard; float rim = smoothstep(0.90, 0.97, r) * smoothstep(1.0, 0.985, r); float f = smoothstep(fill, fill - 0.05, r); float front = smoothstep(0.07, 0.0, abs(r - fill)); a = rim * 0.95 + f * (0.24 + 0.22 * nz.r) + front * 0.7 + 0.10; c = mix(col, hot, clamp(front + rim * 0.4, 0.0, 1.0)); if (r < inner) a *= 0.0;
@@ -34,5 +34,5 @@ void fragment() {
 	} else {
 		float edge = r + (nz.r - 0.5) * 0.35; if (edge > 0.92 * fill) discard; float b = smoothstep(0.55, 0.75, n2.r + 0.25 * sin(TIME * 2.0 + nz.g * 20.0)); a = 0.62 + 0.3 * b; float rim = smoothstep(0.92 * fill - 0.14, 0.92 * fill, edge); c = mix(col * (0.45 + 0.6 * nz.b), hot, max(b * 0.5, rim * 0.7));
 	}
-	ALBEDO = c * e * mix(1.0, gain, shape == 4 ? 0.0 : 1.0); ALPHA = clamp(a, 0.0, 1.0) * fade;
+	ALBEDO = c * e * mix(1.0, gain, shape == 4 ? 0.0 : 1.0); ALPHA = clamp(a, 0.0, 1.0) * fade * lying;
 }
