@@ -1,0 +1,13 @@
+# Godot
+.godot/
+.import/
+*.tmp
+export_credentials.cfg
+# Python and tools
+__pycache__/
+*.pyc
+/tools/cache/
+# Local captures and scratch
+/captures/
+/build/
+*.blend1
