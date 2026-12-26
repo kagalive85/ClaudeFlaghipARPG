@@ -73,7 +73,7 @@ static func paint(root: Node) -> void:
 	if root is MeshInstance3D and root.mesh: paint_mesh(root)
 	for c in root.get_children(): paint(c)
 
-static func paint_mesh(mi: MeshInstance3D) -> void:
+static func paint_mesh(mi: MeshInstance3D, dye := {}) -> void:
 	for i in mi.mesh.get_surface_count():
 		var s := mi.mesh.surface_get_material(i)
-		if s and s.resource_name != "": mi.set_surface_override_material(i, get_mat(s.resource_name))
+		if s and s.resource_name != "": mi.set_surface_override_material(i, get_mat(dye.get(s.resource_name, s.resource_name)))

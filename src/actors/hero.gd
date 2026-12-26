@@ -39,6 +39,9 @@ var aim_w := 0.0
 var charge := 0.0
 var stepped := 0.0
 var fall_from := 0.0
+var safe_at := Vector3.ZERO     # the last bit of ground worth trusting, and the bit before that
+var safe_next := Vector3.ZERO
+var safe_t := 0.0
 var use_thing = null
 var fight_t := 0.0                       # seconds since anything hostile happened
 var spell_n := 0
@@ -192,7 +195,14 @@ func _physics_process(dt: float) -> void:
 		"use": move(Vector3.ZERO, dt); body.move_blend(Vector2.ZERO)
 		"swim": _swim(dt)
 		"hold": move(slide_v, dt)
-	_ground_fx(dt)
+	_ground_fx(dt); _footing(dt)
+
+## Remember where the ground was firm; a very long drop brings us back there instead of ending the tale.
+func _footing(dt: float) -> void:
+	if safe_at == Vector3.ZERO or global_position.distance_to(safe_at) > 400.0: safe_at = global_position; safe_next = global_position
+	if st in ["idle", "move"] and is_on_floor() and get_floor_normal().y > 0.8:
+		safe_t += dt; if safe_t > 0.8: safe_t = 0.0; safe_at = safe_next; safe_next = global_position
+	elif st in ["air", "airatk"] and velocity.y < -14.0 and global_position.y < safe_at.y - 26.0 and G.main: G.main.fell_off()
 
 func _timers(dt: float) -> void:
 	inv = maxf(0.0, inv - dt); perfect = maxf(0.0, perfect - dt); riposte = maxf(0.0, riposte - dt); dash_cd = maxf(0.0, dash_cd - dt); fight_t += dt; unburied_cd = maxf(0.0, unburied_cd - dt); G.s.time += dt; chain_t -= dt; if chain_t <= 0.0: chain = 0

@@ -13,6 +13,7 @@ static var hands := {}
 static var grip := {}
 static var packed := {}
 
+var dye := {}                   # which painted material replaces which (see Looks)
 var clips := {}             # this family's table
 var skel: Skeleton3D
 var player: AnimationPlayer
@@ -83,7 +84,7 @@ static func create(model: String, opts := {}) -> Body:
 	boot(); var b := Body.new(); b.name = model; b.family = opts.get("family", "human"); b.clips = tables[b.family]; b.size = opts.get("motion", 1.0); b._build("res://assets/characters/%s.glb" % model if not model.begins_with("res://") else model, opts); return b
 
 func _build(path: String, opts: Dictionary) -> void:
-	var s: Node = load(path).instantiate(); skel = s.find_child("Skeleton3D", true, false); if skel == null: skel = _find_skel(s)
+	dye = opts.get("dye", {}); var s: Node = load(path).instantiate(); skel = s.find_child("Skeleton3D", true, false); if skel == null: skel = _find_skel(s)
 	var holder := skel.get_parent(); skel.owner = null; holder.remove_child(skel); add_child(skel); skel.name = "Skeleton3D"; skel.motion_scale = size; s.queue_free()
 	for c in skel.get_children(): if c is MeshInstance3D: _adopt(c)
 	for i in skel.get_bone_count(): bones[skel.get_bone_name(i)] = i
@@ -101,7 +102,7 @@ func _find_skel(n: Node) -> Skeleton3D:
 	return null
 
 func _adopt(mi: MeshInstance3D) -> void:
-	Mats.paint_mesh(mi); meshes.append(mi); mi.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; mi.extra_cull_margin = 0.6
+	Mats.paint_mesh(mi, dye); meshes.append(mi); mi.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; mi.extra_cull_margin = 0.6
 	if mi.mesh.get_blend_shape_count() > 0:
 		faces.append(mi); for i in mi.mesh.get_blend_shape_count(): shape_ix[mi.mesh.get_blend_shape_name(i)] = i
 	if mi.name.begins_with("lashes") or mi.name.begins_with("brows") or mi.name.begins_with("eye") or mi.name.begins_with("teeth"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

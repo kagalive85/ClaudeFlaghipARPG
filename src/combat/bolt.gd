@@ -40,8 +40,8 @@ func _point() -> void:
 
 func _physics_process(dt: float) -> void:
 	if gone: return
-	if team == 1: dt *= Actor.rate
-	age += dt; ang += o.get("spin", 0.0) * dt; if src == null or not is_instance_valid(src): if team == 1 and not o.get("free", false): pop(); return
+	if team != 0: dt *= Actor.rate
+	age += dt; ang += o.get("spin", 0.0) * dt; if src == null or not is_instance_valid(src): if team != 0 and not o.get("free", false): pop(); return
 	if o.has("orbit"): var q: Array = o.orbit; var a: float = q[1] + age * q[2]; var r: float = q[0] * minf(1.0, age * 3.0); global_position = src.chest() + Vector3(sin(a) * r, 0, cos(a) * r); _point(); _touch(0.75); if age > o.get("life", 3.0): pop()
 	if o.has("orbit"): if o.has("rehit"): for k in struck.keys(): if age - struck[k] > o.rehit: struck.erase(k)
 	if o.has("orbit"): return

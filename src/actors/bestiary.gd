@@ -114,4 +114,9 @@ static func get_def(id: String) -> Dictionary:
 	if not D.has(id): push_warning("no foe " + id); return D.linger
 	return D[id]
 static func elite_name(n: String) -> String: return n + " " + ELITE[randi() % ELITE.size()]
+## The skeleton family of any model, asked by its file name or its creature name.
+static func rig_of(m: String) -> Dictionary:
+	if D.has(m): return rig(m).duplicate()
+	for k in D: if D[k].get("model", "") == m: return rig(k).duplicate()
+	return {}
 static func rig(id: String) -> Dictionary: var d := get_def(id); return {model = d.model, family = d.get("family", "human"), motion = d.get("motion", 1.0)}

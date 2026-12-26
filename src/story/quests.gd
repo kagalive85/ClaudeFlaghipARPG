@@ -72,10 +72,16 @@ func _reward(id: String) -> void:
 	if u != "" and Items.UNIQUE.has(u): G.main.give(u)
 	elif id in ["unanswered", "kept_ground"]: G.main.give_item(Items.roll(G.s.lvl + 1, {rarity = "rare"}))
 
+## Where a step means something nearer once you have arrived, and who waits at the bottom of each dungeon.
+const LOCAL := {"the_patient_king:1": ["waiting", "Somebody has lit a lamp in the gatehouse", "m:waiting_gatehouse"], "mother_of_may:1": ["overbloom", "Follow the pot-smoke to the camp", "m:bloom_camp"], "the_noon_prince:1": ["glassnoon", "Find somebody in charge, in the trenches", "m:noon_trench"]}
+const DEN := {"hollow_oak": ["first_funeral", "hern_arena"], "gallery": ["the_patient_king", "orrin_hall"], "cradle": ["mother_of_may", "maelis_cradle"], "mirrors": ["the_noon_prince", "halcyon_court"], "throne": ["the_long_autumn", "throne_hall"]}
+
 ## The current objective: [text, world position or null, region]
 func goal(id: String) -> Array:
 	var b: Dictionary = BOOK.get(id, {}); var n := G.q(id); if b.is_empty() or not b.steps.has(n): return ["", null, ""]
-	var st: Array = b.steps[n]; var txt: String = st[0]; var k: String = st[1].get_slice(":", 0); var v: String = st[1].get_slice(":", 1); var p = null; var reg := G.region; if reg == null: return [txt, null, ""]
+	var st: Array = b.steps[n]; var alt: Array = LOCAL.get("%s:%d" % [id, n], []); if alt.size() and alt[0] == G.s.region and (alt.size() < 4 or G.test(alt[3])): st = [alt[1], alt[2]]
+	if id == "first_funeral" and n == 3 and _lit() >= 3: st = ["Climb to the Hollow Oak", "m:oak_gate"]
+	var txt: String = st[0]; var k: String = st[1].get_slice(":", 0); var v: String = st[1].get_slice(":", 1); var p = null; var reg := G.region; if reg == null: return [txt, null, ""]
 	match k:
 		"m": if reg.data.marks.has(v): p = reg.mark(v).origin
 		"t": if reg.things.has(v) and is_instance_valid(reg.things[v]): p = reg.things[v].global_position
@@ -84,16 +90,23 @@ func goal(id: String) -> Array:
 		"k":
 			var L := _kind(v); var left := L.filter(func(t): return not t[1]); txt += "  %d/%d" % [L.size() - left.size(), L.size()] if L.size() else ""; var best := INF
 			for t in left: var d: float = G.hero.global_position.distance_to(t[0]) if G.hero else 0.0; if d < best: best = d; p = t[0]
-	if p == null and v != "": p = _way_out(v, id)
+	if p == null: p = _way_out(v, id)
 	return [txt, p, ""]
 
 func _kind(v: String) -> Array:
-	if v == "seal": return [["marshal", "frozen_lake"], ["cupbearer", "ice_kitchen"], ["chamberlain", "long_bridge"]].filter(func(q): return G.region.data.marks.has(q[1])).map(func(q): return [G.region.mark(q[1]).origin, bool(G.flag("item_seal_" + q[0]))])
+	if v == "seal":
+		var S := [["marshal", "frozen_lake"], ["cupbearer", "ice_kitchen"], ["chamberlain", "long_bridge"]].filter(func(q): return G.region.data.marks.has(q[1])).map(func(q): return [G.region.mark(q[1]).origin, bool(G.flag("item_seal_" + q[0]))])
+		if S.size() == 3 and G.flag("braziers") and not S[1][1]:       # the kitchen's own fires, once we know about them
+			for t in Thing.list: if t.it.get("group", "") == "brazier" and not t.used: S[1][0] = t.global_position; break
+		return S
 	return Thing.list.filter(func(t): return t.kind == v or t.it.get("group", "") == v).map(func(t): return [t.global_position, t.used])
 
 ## If the goal is in another place, point at the door that leads there.
 func _way_out(v: String, id: String):
-	var T := G.region.things; var here: String = G.s.region; if Main.PLACES[here].has("from"): return T["way_out"].global_position if T.has("way_out") else null
+	var T := G.region.things; var here: String = G.s.region
+	if DEN.has(here) and DEN[here][0] == id and G.q(id) < 6 and G.region.data.marks.has(DEN[here][1]): return G.region.mark(DEN[here][1]).origin
+	if Main.PLACES[here].has("from"): return T["way_out"].global_position if T.has("way_out") else null
+	if v == "": return null
 	var to: String = {"the_patient_king": "waiting", "mother_of_may": "overbloom", "the_noon_prince": "glassnoon", "choir_under_ice": "waiting", "gardeners_apology": "overbloom", "tea_at_battle": "glassnoon"}.get(id, "amberwold"); if v == "mercy_shrine": to = "overbloom"
 	elif v == "isaura" and G.q("the_noon_prince") < 9: to = "glassnoon"
 	if to == here: return null
@@ -116,7 +129,7 @@ func tick() -> void:
 		"glassnoon": _noon()
 		"mirrors": _boss_room("halcyon", "halcyon_court", "halcyon.intro", G.q("the_noon_prince") in [3, 5])
 		"evergold": _gold()
-		"throne": if near("throne_hall", 15.0) and G.q("the_long_autumn") == 4: _throne()
+		"throne": if near("throne_hall", 15.0) and G.q("the_long_autumn") in [4, 5]: _throne()
 	_chatter()
 
 func after_travel() -> void:

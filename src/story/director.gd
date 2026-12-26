@@ -186,10 +186,18 @@ func _close() -> void:
 func at(x: float, z: float, y := 0.0) -> Vector3:
 	var p := frame * Vector3(x, 0, z); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)) + y; return p
 
+## A story that ends somewhere other than where it began: change places in the dark and take nobody along.
+const AWAY := {"ashgrove_wren": "amberwold"}
+func _journey(region: String, mark: String) -> void:
+	await G.ui.black(1.0, 0.3 * pace()); for t in temp: if is_instance_valid(t): t.queue_free()
+	temp.clear(); acts.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null; await G.main.travel(region, mark, {quiet = true, dark = true}); G.hero.lend(true); G.hero.busy_scene = true; Keys.clear()
+
 # ------------------------------------------------------------------ stage directions
 func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 	match c:
-		"stage": frame = G.main.stage_mark(a[0]); G.cam.scene = true; shot = {}
+		"stage":
+			if AWAY.has(a[0]) and G.s.region != AWAY[a[0]]: await _journey(AWAY[a[0]], a[0])
+			frame = G.main.stage_mark(a[0]); G.cam.scene = true; shot = {}
 		"put":
 			var w := _bring(a[0]); var p := at(float(a[1]), float(a[2])); w.velocity = Vector3.ZERO; w.global_position = p + Vector3(0, 0.02, 0); w.facing = frame.basis.get_euler().y + deg_to_rad(float(a[3]) if a.size() > 3 else 0.0); w.reset_physics_interpolation(); w.visible = true; w.body.visible = true; w.body.fx_set("dissolve", 0.0); w.body.rotation.y = w.facing
 			if w.has_method("rescue_marks"): w.rescue_marks()
@@ -247,9 +255,11 @@ func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
 	w.body.stop(0.2); var v := 4.6 if run else 1.35; var p0 := w.global_position; var d := to - p0; d.y = 0.0; var T := maxf(d.length() / v, 0.05); if skip: w.global_position = to; w.facing = yaw; return
 	var t := 0.0; var dir := Actor.yaw_of(d)
 	while t < T and is_instance_valid(w) and on and not skip:
-		await get_tree().process_frame; var dt := get_process_delta_time(); t += dt; var u := clampf(t / T, 0.0, 1.0); var p := p0.lerp(to, u); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)); w.global_position = p; w.facing = lerp_angle(w.facing, dir if u < 0.92 else yaw, 1.0 - exp(-dt * 9.0)); w.body.move_blend(Vector2(0, v * smoothstep(0.0, 0.25, minf(t, T - t))))
+		await get_tree().process_frame; if not is_instance_valid(w): return
+		var dt := get_process_delta_time(); t += dt; var u := clampf(t / T, 0.0, 1.0); var p := p0.lerp(to, u); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)); w.global_position = p; w.facing = lerp_angle(w.facing, dir if u < 0.92 else yaw, 1.0 - exp(-dt * 9.0)); w.body.move_blend(Vector2(0, v * smoothstep(0.0, 0.25, minf(t, T - t))))
 	if is_instance_valid(w): w.body.move_blend(Vector2.ZERO); w.global_position = to; if skip: w.facing = yaw
-	var k := 0.0; while k < 0.5 and is_instance_valid(w) and on and not skip: await get_tree().process_frame; k += get_process_delta_time(); w.facing = lerp_angle(w.facing, yaw, 0.15)
+	var k := 0.0; while k < 0.5 and is_instance_valid(w) and on and not skip:
+		await get_tree().process_frame; k += get_process_delta_time(); if is_instance_valid(w): w.facing = lerp_angle(w.facing, yaw, 0.15)
 
 func _prop(n: String, p: Vector3, yaw: float) -> void:
 	var m: Node3D = null

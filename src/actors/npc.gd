@@ -21,11 +21,12 @@ func _enter_tree() -> void: super(); list.append(self)
 func _exit_tree() -> void: super(); list.erase(self)
 
 static func make(w: String, model: String, o := {}) -> Npc:
-	var n := Npc.new(); n.who = w; n.iced = o.get("freeze", 0.0); n.name = w; n.title = o.get("title", w.capitalize()); n.pose = o.get("pose", "idle"); n.node = o.get("node", ""); n.walk_to = o.get("path", []); n.set_meta("model", model); n.still = o.get("still", false); return n
+	var n := Npc.new(); n.who = w; n.iced = o.get("freeze", 0.0); n.name = w; n.title = o.get("title", w.capitalize()); n.pose = o.get("pose", "idle"); n.node = o.get("node", ""); n.walk_to = o.get("path", []); n.still = o.get("still", false)
+	n.set_meta("model", model); n.set_meta("salt", o.get("salt", 0)); n.set_meta("dye", o.get("dye", w)); return n
 
 func _ready() -> void:
 	if body: return
-	var mo: String = get_meta("model"); setup(0.30, 1.75, 0 if still else 8, 1); body = Body.create(mo, {} if not Bestiary.D.has(mo) else Bestiary.rig(mo)); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.fx.plant = not still
+	var mo: String = get_meta("model"); setup(0.30, 1.75, 0 if still else 8, 1); var bo := Bestiary.rig_of(mo); bo.dye = Looks.of(get_meta("dye", who), mo, get_meta("salt", 0)); body = Body.create(mo, bo); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.fx.plant = not still and body.family == "human"
 	settle()
 
 func settle() -> void:

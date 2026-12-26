@@ -14,7 +14,7 @@ func _ready() -> void:
 	if n != "": L.append(["Continue", func(): G.main.continue_game(n)])
 	L.append(["A new tale", func(): G.ui.open("new")]); if n != "": L.append(["Open a tale", func(): G.ui.open("saves", "load")])
 	var meta := ConfigFile.new(); if meta.load("user://endings.cfg") == OK and n != "" and int(G.peek(n).get("s", {}).get("ending", 0)) > 0: L.append(["A new year", func(): _year(n)])
-	L.append(["Settings", func(): G.ui.open("settings")]); L.append(["Thanks", func(): G.ui.open("about")]); L.append(["Leave", func(): get_tree().quit()]); var first: Control = null; for q in L: var b = Pen.Btn.new(q[0], q[1], {size = 40, w = 460, grow = false, h = 62}); v.add_child(b); if first == null: first = b
+	L.append(["Settings", func(): G.ui.open("settings")]); L.append(["Thanks", func(): G.ui.open("about")]); L.append(["Leave", func(): G.main.leave()]); var first: Control = null; for q in L: var b = Pen.Btn.new(q[0], q[1], {size = 40, w = 460, grow = false, h = 62}); v.add_child(b); if first == null: first = b
 	first.grab_focus.call_deferred(); Pen.enter(v, 0.3, Vector2(-40, 0), 1.0); var ver = Pen.text("%s" % ProjectSettings.get_setting("application/config/version", "1.0"), 18, Pen.FAINT, "sc"); add_child(ver); ver.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT); ver.offset_left = -90; ver.offset_top = -40
 
 func _year(n: String) -> void: if G.restore(n): G.main.new_year()

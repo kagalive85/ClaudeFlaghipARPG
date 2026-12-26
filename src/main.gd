@@ -38,7 +38,7 @@ var title_node: Node3D
 var fell_at := Transform3D()
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS; G.main = self; Boot.read(); Engine.max_fps = 60; G.load_opt(); G.fresh(); Body.boot(); Tale.boot(); Skills.rank(""); var ui := Ui.new(); ui.name = "Ui"; add_child(ui); G.ui = ui; G.dir = Director.new(); G.dir.name = "Director"; add_child(G.dir); quests = Quests.new(); quests.name = "Quests"; add_child(quests); Snd.setup(self); apply_opt()
+	process_mode = Node.PROCESS_MODE_ALWAYS; G.main = self; get_tree().auto_accept_quit = false; Boot.read(); Engine.max_fps = 60; G.load_opt(); G.fresh(); Body.boot(); Tale.boot(); Skills.rank(""); var ui := Ui.new(); ui.name = "Ui"; add_child(ui); G.ui = ui; G.dir = Director.new(); G.dir.name = "Director"; add_child(G.dir); quests = Quests.new(); quests.name = "Quests"; add_child(quests); Snd.setup(self); apply_opt()
 	G.bus.died.connect(func(who): if who is Foe: quests.on_kill(who)); G.bus.level.connect(_leveled)
 	if Boot.args.has("test"): return
 	ui.show_title()
@@ -102,7 +102,9 @@ func clear_stage() -> void:
 func travel(region: String, mark := "", o := {}) -> void:
 	loading = true; playing = false; var P: Dictionary = PLACES[region]; G.busy += 1; Snd.hush_voice()
 	if G.hero and is_instance_valid(G.hero): G.s.hp = G.hero.hp; G.s.breath = G.hero.breath; G.s.toll = G.hero.toll
-	await G.ui.loading(true, P); await clear_stage(); G.s.region = region; if not region in G.s.places: G.s.places.append(region)
+	if o.get("dark", false): G.ui.fade.color.a = 1.0
+	else: await G.ui.loading(true, P)
+	await clear_stage(); G.s.region = region; if not region in G.s.places: G.s.places.append(region)
 	stage = Node3D.new(); stage.name = "Stage"; stage.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(stage); if G.atmos == null: G.atmos = Atmos.new(); G.atmos.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(G.atmos); apply_opt()
 	mood_name = mood_now(); G.atmos.mood(mood_name); Vfx.root = Node3D.new(); Vfx.root.name = "Vfx"; Vfx.root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; stage.add_child(Vfx.root)
 	var r := Region.new(); G.region = r; stage.add_child(r); r.step_ms = 28.0; await r.build(region)
@@ -111,12 +113,31 @@ func travel(region: String, mark := "", o := {}) -> void:
 	put_hero(xf); G.atmos.follow = h; var c: Cam = G.cam; if c == null or not is_instance_valid(c): c = Cam.new(); c.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(c); G.cam = c
 	c.hero = h; c.scene = false; c.still = false; c.make_current(); c.snap(); _load_zones(); bring_wren(); refresh_things(); G.ui.track(); Vfx.warm(); Snd.room(1.0 if P.mood == "indoors" else 0.0)
 	for i in 8: await get_tree().process_frame
-	Snd.music(tune_for()); Snd.amb(P.amb); G.busy -= 1; loading = false; playing = true; Keys.clear(); near_t = 0.5; zone_t = 0.2; save_t = 0.0
+	if not o.get("dark", false): Snd.music(tune_for())
+	Snd.amb(P.amb); G.busy -= 1; loading = false; playing = true; Keys.clear(); near_t = 0.5; zone_t = 0.2; save_t = 0.0
 	if not o.get("quiet", false): G.save()
-	await G.ui.loading(false, P); if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, P.sub)
+	if not o.get("dark", false): await G.ui.loading(false, P)
+	if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, P.sub)
 
 func put_hero(xf: Transform3D) -> void:
 	var h: Hero = G.hero; var p := xf.origin; p.y = maxf(floor_at(p + Vector3(0, 1.5, 0)), p.y - 3.0); h.global_position = p + Vector3(0, 0.05, 0); h.facing = xf.basis.get_euler().y; h.velocity = Vector3.ZERO; h.fall_from = p.y; h.reset_physics_interpolation(); if G.cam: G.cam.snap()
+
+## Too far down to walk away from: back to where the ground was last firm, a little the worse for it.
+var falling := false
+func fell_off() -> void:
+	if falling: return
+	falling = true; G.busy += 1; var h: Hero = G.hero; Snd.at("hero_hurt", h.head()); await G.ui.black(1.0, 0.35)
+	if is_instance_valid(h) and h == G.hero and h.is_inside_tree():
+		h.global_position = h.safe_at + Vector3(0, 0.1, 0); h.velocity = Vector3.ZERO; h.fall_from = h.global_position.y; h.hp = maxf(1.0, h.hp - h.max_hp * 0.15); h.body.stop(0.0); h.body.air_to = 0.0; h.go("move"); h.reset_physics_interpolation(); if G.cam: G.cam.snap()
+		if with_wren(): G.wren.global_position = h.global_position + Vector3(1.2, 0.1, 0)
+	G.busy -= 1; falling = false; G.ui.black(0.0, 0.7)
+
+## Close the book. The save is written first; if the graphics driver then refuses to let go, a small thread makes sure the window does not hang about.
+func leave() -> void:
+	if playing and calm(): G.save()
+	G.save_opt(); var t := Thread.new(); t.start(_shut); get_tree().quit()
+func _shut() -> void: OS.delay_msec(5000); OS.kill(OS.get_process_id())
+func _notification(w: int) -> void: if w == NOTIFICATION_WM_CLOSE_REQUEST: leave()
 
 func floor_at(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 12.0, 0), 1); var r := get_world_3d().direct_space_state.intersect_ray(q); if r: return r.position.y
@@ -133,6 +154,7 @@ func mood_now() -> String:
 func season(place: String, k: float, over: float) -> void:
 	if k >= 1.0 and G.region and G.region.data.has("indoor") and PLACES[G.s.region].get("from", "") == place: G.region.dawn(over); if G.s.region == "mirrors": G.atmos.mood("mirrors_dusk", over)
 	if place != G.s.region and PLACES[G.s.region].has("from"): return
+	if place == "ashgrove": G.atmos.mood(["golden", "firstsnow", "clearspring"][int(k * 2.0)], over); return
 	if place == "evergold": G.atmos.mood(["afternoon", "sunset", "clearspring"][int(k * 2.0)], over); return
 	if PLACES.has(place) and PLACES[place].has("after") and k >= 1.0: mood_name = PLACES[place].after; G.atmos.mood(mood_name, over)
 
@@ -175,8 +197,10 @@ func _zones() -> void:
 func open_zone(z: Dictionary, o := {}) -> Array:
 	z.on = true; var r := RandomNumberGenerator.new(); r.seed = hash(z.d.id); var i := 0; var L: Array = z.d.foes; var yaw0 := r.randf() * TAU
 	for k in L:
-		var a := yaw0 + i * TAU / L.size() + r.randf_range(-0.3, 0.3); var rad: float = z.d.r * (0.25 + 0.45 * r.randf()); var x: float = z.d.x + sin(a) * rad; var y: float = z.d.z + cos(a) * rad; var g := floor_at(Vector3(x, G.region.h(x, y) + 1.6 if G.region.H.size() else z.d.get("y", 0.0) + 1.6, y)); var el: bool = i == 0 and z.d.get("tier", "") in ["great", "elite"] or (L.size() >= 4 and r.randf() < 0.08 and lvl_ok()); var f := Foe.spawn(k, Vector3(x, g + 0.05, y), level_for(int(z.d.lv)), {zone = z.d.id, elite = el, yaw = a + PI}.merged(o, true)); z.foes.append(f); i += 1
+		var a := yaw0 + i * TAU / L.size() + r.randf_range(-0.3, 0.3); var rad: float = z.d.r * (0.25 + 0.45 * r.randf()); var x: float = z.d.x + sin(a) * rad; var y: float = z.d.z + cos(a) * rad; var g := floor_at(Vector3(x, G.region.h(x, y) + 1.6 if G.region.H.size() else z.d.get("y", 0.0) + 1.6, y)); var el: bool = i == 0 and z.d.get("tier", "") in ["great", "elite"] or (L.size() >= 4 and r.randf() < 0.08 and lvl_ok()); var f := Foe.spawn(k, Vector3(x, g + 0.05, y), level_for(int(z.d.lv)), {zone = z.d.id, elite = el, yaw = a + PI}.merged(_army(z.d, i), true).merged(o, true)); z.foes.append(f); i += 1
 	return z.foes
+## On a battlefield every second soldier belongs to the other side, in the other side's colours.
+func _army(d: Dictionary, i: int) -> Dictionary: return {} if not d.get("war", false) else {war = true, team = 3, dye = "meridian"} if i % 2 else {war = true}
 func lvl_ok() -> bool: return G.s.lvl >= 4
 
 func _zone_done(z: Dictionary) -> void:

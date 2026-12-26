@@ -40,4 +40,5 @@ static func strike(src: Actor, t: Actor, o: Dictionary) -> Dictionary:
 static func foe_hit(src: Actor, t: Actor, o: Dictionary) -> void:
 	var d: float = o.get("dmg", 10.0) * randf_range(0.93, 1.07)
 	if src and src.has("rot"): d *= 0.75
+	if src is Foe and t is Foe and src.war: d *= 0.10      # a battle that has gone on for three hundred and eleven years
 	t.take({src = src, dmg = d, kind = o.get("kind", "phys"), poise = o.get("poise", 20.0), push = o.get("push", src.dir() * 4.0 if src else Vector3.ZERO), launch = o.get("launch", 0.0), crit = false, heavy = o.get("heavy", false), at = o.get("at", t.chest()), status = o.get("status", {}), tag = o.get("tag", ""), red = o.get("red", false), shot = o.get("shot", false)})

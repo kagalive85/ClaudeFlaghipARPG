@@ -21,6 +21,7 @@ static func make(d: Dictionary, r: Region) -> Node3D:
 	var k: String = String(d.k).get_file(); var t := Thing.new(); t.it = d; t.kind = k; t.id = d.get("id", "%s_%d_%d" % [k, int(d.x), int(d.z)]); t.set_meta("region", r)
 	if d.k == "make/campfire": t.kind = "campfire"
 	elif d.k == "make/bed_square": t.kind = "tansy_bed"
+	elif k == "lantern_post": t.kind = "lantern"
 	elif not (String(d.k).begins_with("play/") or String(d.k).begins_with("sanct/") or String(d.k).begins_with("great/")): t.kind = "scenery"
 	elif String(d.k).begins_with("sanct/"): t.kind = "sanct"
 	return t
@@ -203,6 +204,7 @@ func swing(t: float) -> void:
 func _npc() -> void:
 	var w: String = it.who; if G.done("npc_" + w): reach = 0.0; return
 	var q: Dictionary = {model = it.model, title = "", pose = it.get("pose", "idle"), still = true, freeze = it.get("freeze", 0.0)} if it.has("model") else G.main.quests.npc(w) if G.main else {}; reach = 0.0; if q.is_empty(): return
+	q.salt = hash(Vector2i(int(global_position.x), int(global_position.z))); if it.has("dye"): q.dye = it.dye
 	var n := Npc.make(w, q.model, q); n.set_meta("thing", self); if q.has("verb"): n.set_meta("verb", q.verb)
 	(G.main.stage if G.main else get_parent()).add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_position + Vector3(0, 0.05, 0), global_basis.get_euler().y); n.visible = shown; parts_.npc = n
 

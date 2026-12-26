@@ -41,6 +41,7 @@ var voice_t := 0.0
 var baffle := 0.0
 var on_dead: Callable
 var hold_ai := false
+var war := false                # one of two armies who go for each other as well as for us
 var stagger_len := 2.4
 var bar := 0.0                  # how long to show the health bar
 var enraged := false
@@ -66,8 +67,9 @@ static func portrait(id: String) -> Array:
 static func dmg_at(l: float) -> float: return 1.0 + 0.20 * (l - 1.0) + 0.004 * (l - 1.0) * (l - 1.0)
 
 func _build(o: Dictionary) -> void:
-	var D := def; boss = D.get("boss", false); team = o.get("team", 1); title = o.get("title", D.name); var sz: float = 1.12 if elite else 1.0; big = D.get("big", false) or boss; setup(D.get("radius", 0.4) * sz, D.get("tall", 1.8) * sz, 4, 1 | 2 | 4); collision_mask = 1 | 2; parts = D.get("parts", []); var bo := {family = D.get("family", "human"), motion = D.get("motion", 1.0)}; if D.has("gait"): bo.gait = D.gait
-	body = Body.create(D.model, bo); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.scale = Vector3.ONE * sz; body.fx.plant = body.family == "human" and not D.has("float") and tall < 3.0; float_h = D.get("float", 0.0)
+	var D := def; boss = D.get("boss", false); team = o.get("team", D.get("team", 1)); title = o.get("title", D.name); var sz: float = 1.12 if elite else 1.0; big = D.get("big", false) or boss; setup(D.get("radius", 0.4) * sz, D.get("tall", 1.8) * sz, 4, 1 | 2 | 4); collision_mask = 1 | 2; parts = D.get("parts", []); var bo := {family = D.get("family", "human"), motion = D.get("motion", 1.0)}; if D.has("gait"): bo.gait = D.gait
+	if o.has("dye"): bo.dye = Looks.of(o.dye, D.model)
+	war = o.get("war", false); body = Body.create(D.model, bo); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.scale = Vector3.ONE * sz; body.fx.plant = body.family == "human" and not D.has("float") and tall < 3.0; float_h = D.get("float", 0.0)
 	var d: Dictionary = G.diff(); var ngp: float = 1.0 + 0.6 * G.s.ng; max_hp = 42.0 * D.get("hp", 1.0) * Items.power(lvl) * (1.0 + 0.025 * lvl) * d.hp * (2.2 if elite else 1.0) * ngp; hp = max_hp; max_poise = D.get("poise", 30.0) * (1.6 if elite else 1.0); poise = max_poise; dmg = 9.0 * D.get("dmg", 1.0) * dmg_at(lvl) * (1.25 if elite else 1.0) * (1.0 + 0.35 * G.s.ng); walk_v = D.get("walk", 1.5); run_v = D.get("run", 4.8); keep = D.get("keep", 1.9); see = D.get("see", 15.0); stagger_len = D.get("reel", 2.6 if not boss else 5.0); leash = 1e9 if boss or o.get("arena", false) else 48.0
 	for s in ["r", "l"]: if D.has(s): var w := Arms.model(D[s]); if w: body.hold_in(s, w); body.hand(s, "grip"); vis[s] = w; if not String(D[s]).begins_with("bow") and not String(D[s]).begins_with("shield"): var T: Array = D.get("tip", [0.25, 1.05]); var h: Array = Arms.HUE[Arms.court(D[s])]; var t := Vfx.Trail.new(Color(h[1]), Color(h[0]), w, T[0], T[1]); add_child(t); trails.append(t)
 	if elite: body.fx_set("rimglow", Color(D.get("elite_col", "ffb040")) * Color(1, 1, 1, 0.9)); title = o.get("title", Bestiary.elite_name(D.name))
@@ -142,7 +144,7 @@ func _rest(dt: float) -> void:
 		if h and not h.dead and team != 0 and not scene_only:
 			var d := dist(h); var f := dir().dot(flat_to(h.global_position).normalized()); var s := see * (1.0 if f > 0.2 else 0.5) * (0.6 if h.speed < 2.0 else 1.0) * (0.35 if h.uniq("shade") and h.speed < 0.2 else 1.0)
 			if d < s and absf(h.global_position.y - global_position.y) < 9.0 and (d < 5.0 or clear_line(h.chest())): wake(); return
-		if team == 3 or (team == 1 and G.main and G.main.war): pick_target(); if tgt and dist(tgt) < 22.0: wake(true)
+		if war or team == 3 or (team == 1 and G.main and G.main.war): pick_target(); if tgt and dist(tgt) < 22.0: wake(true)
 	if def.get("roam", true) and body.cur == "":
 		if steer <= 0.0: steer = randf_range(3.0, 8.0); mv["to"] = home + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)) if randf() < 0.6 else null
 		steer -= dt; var to = mv.get("to")
@@ -162,7 +164,7 @@ static func attackers() -> int:
 	for f in list: if f.st == "atk" and f.alive() and f.tgt is Hero: n += 1
 	return n
 static func attackers_near() -> bool:
-	for f in list: if f.awake and f.alive() and f.team == 1 and f.st != "rest" and G.hero and f.dist(G.hero) < 34.0: return true
+	for f in list: if f.awake and f.alive() and (f.team == 1 and not f.war or f.tgt is Hero) and f.st != "rest" and G.hero and f.dist(G.hero) < 34.0: return true
 	return false
 func can_hit() -> bool: return boss or tgt == null or not tgt is Hero or attackers() < G.diff().token
 

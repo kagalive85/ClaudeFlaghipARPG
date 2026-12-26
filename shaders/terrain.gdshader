@@ -14,6 +14,7 @@ uniform float tile = 0.22;
 uniform vec3 tone_a : source_color = vec3(0.62, 0.50, 0.22);
 uniform vec3 tone_b : source_color = vec3(0.44, 0.44, 0.18);
 uniform float tone_amt = 0.35;
+uniform float ripple = 0.0;      // wind-drawn sand
 uniform float path_layer = 2.0;
 uniform vec3 snow_col : source_color = vec3(0.86, 0.91, 0.98);
 uniform vec3 glow_col : source_color = vec3(0.0);
@@ -46,7 +47,13 @@ void fragment() {
 	if (w.w > top * 0.12) { vec3 q = wpos * tile * 0.45, qx = px * 0.45, qy = py * 0.45; n3 = vec3(0.0); if (bw.x > 0.02) { c3 += textureGrad(col_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; n3 += textureGrad(nrm_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; } if (bw.z > 0.02) { c3 += textureGrad(col_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; n3 += textureGrad(nrm_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; } if (bw.y > 0.02) { c3 += textureGrad(col_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; n3 += textureGrad(nrm_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; } float fk = smoothstep(25.0, 130.0, dist); vec4 big = texture(paint_noise, vec2((wpos.x + wpos.z) * 0.0045, wpos.y * 0.013)), str = texture(paint_noise, vec2((wpos.x - wpos.z) * 0.0016, wpos.y * 0.034)); vec3 far_c = mix(vec3(lum(c3)), c3, 0.7) * 0.0 + textureLod(col_set, vec3(uv * 0.01, 3.0), 6.0).rgb; c3 = mix(c3, far_c * (0.55 + 0.9 * (big.r * 0.55 + str.g * 0.45)), fk * 0.85); n3.rg = mix(n3.rg, vec2(0.5), fk * 0.6); c3 *= 0.80 + 0.40 * str.r; } else w.w = 0.0;
 	// Height blend: the taller surface wins where two meet.
 	w *= vec4(0.35 + n0.b, 0.35 + n1.b, 0.35 + n2.b, 0.35 + n3.b); float m = max(max(w.x, w.y), max(w.z, w.w)) * 0.62; w = max(w - m, 0.0); w /= w.x + w.y + w.z + w.w;
-	vec3 c = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w; vec3 n = n0 * w.x + n1 * w.y + n2 * w.z + n3 * w.w; float r = mix(0.95, 0.78, w.w) - n.b * 0.10;
+	vec2 rp = vec2(0.0); float rs = 0.0;
+	if (ripple > 0.0 && w.x > 0.02 && dist < 240.0) {
+		float wa = texture(paint_noise, wpos.xz * 0.011).r * 7.0 + texture(paint_noise, wpos.xz * 0.047).r * 1.5, am = smoothstep(0.30, 0.62, texture(paint_noise, wpos.xz * 0.019 + 0.4).r + 0.10) * w.x * ripple * smoothstep(0.42, 0.18, slope); vec2 rd = vec2(0.87, 0.49);
+		float f1 = dot(wpos.xz, rd) * 13.0 + wa * 7.0, f2 = dot(wpos.xz, vec2(0.95, 0.30)) * 1.7 + wa * 2.4, k1 = (1.0 - smoothstep(9.0, 34.0, dist)), k2 = 1.0 - smoothstep(110.0, 240.0, dist); f1 += 0.55 * sin(f1); f2 += 0.6 * sin(f2);
+		rp = rd * (cos(f1) * 0.30 * k1 + cos(f2) * 0.20 * k2) * am; rs = (sin(f1) * 0.055 * k1 + sin(f2) * 0.05 * k2) * am;
+	}
+	vec3 c = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w; c *= 1.0 + rs; vec3 n = n0 * w.x + n1 * w.y + n2 * w.z + n3 * w.w; n.rg += vec2(-rp.x, rp.y) * 0.5; float r = mix(0.95, 0.78, w.w) - n.b * 0.10;
 	c = stroke(c, wpos.xz * 0.035, 0.22) * mix(0.80, 1.12, gr.a); float ao = mix(0.45, 1.0, clamp(n.b * 1.5 + 0.15, 0.0, 1.0));
 	// Water's edge, rain, snow
 	float wet = clamp(cv.a * 0.85 + season.y * 0.5, 0.0, 1.0); c *= mix(1.0, 0.52, wet); r = mix(r, 0.28, wet * smoothstep(0.75, 0.2, n.b));
