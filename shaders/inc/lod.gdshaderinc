@@ -3,7 +3,7 @@ uniform float use_lod = 0.0;
 varying float lod_fade;
 varying float lod_flip;
 float lod_vis(vec3 origin, vec3 eye, vec4 cd, out float lv) {
-	lv = 0.0; if (use_lod < 0.5) return 1.0;
+	lv = 0.0; if (use_lod < 0.5 || cd.b < 0.001) return 1.0;     // things without per-plant data are always drawn
 	float d = distance(origin, eye) / max(cd.b, 0.05); float l = floor(cd.g * 3.0 + 0.5); float a = smoothstep(42.0, 50.0, d), b = smoothstep(112.0, 126.0, d); lv = l; float f = l < 0.5 ? 1.0 - a : l < 1.5 ? a * (1.0 - b) : b;
 	if (cd.a > 0.0) f *= 1.0 - smoothstep(cd.a * 880.0, cd.a * 1000.0, distance(origin, eye)); return f;
 }

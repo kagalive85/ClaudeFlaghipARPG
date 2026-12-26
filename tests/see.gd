@@ -50,7 +50,7 @@ func _key(t: float, e: PackedStringArray) -> void:
 func frames(k: int) -> void: for i in k: await get_tree().process_frame
 func beat() -> void:
 	seen_ += 1; if seen_ <= int(A.get("skip", 0)) or (seen_ - 1) % maxi(1, int(A.get("every", 1))) != 0: return
-	if n >= int(A.get("most", 99)): G.dir.skip = true; return
+	if n >= int(A.get("most", 99)): finish(); return
 	await shot("%d%02d" % [ni, seen_]); print("   %s | %s" % [G.dir.node, G.ui.line_text() if G.ui.has_method("line_text") else ""])
 
 func shot(name_: String) -> void:
@@ -59,3 +59,9 @@ func shot(name_: String) -> void:
 	main.process_mode = Node.PROCESS_MODE_DISABLED; for i in int(A.get("settle", 3)): await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, name_]); RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = true; main.process_mode = p; print("SHOT %s_%s.png" % [out, name_])
 func finish() -> void: print("SHOTSDONE"); get_tree().quit()
+
+## Questions are answered with the first reply after a moment.
+var ask_t := 0.0
+func _process(d: float) -> void:
+	if G.ui == null or not G.ui.choosing or G.ui.page: ask_t = 0.0; return
+	ask_t += d; if ask_t > 0.9: ask_t = 0.0; if G.ui.choice_box.get_child_count(): var B: Array = G.ui.choice_box.get_child(0).get_children().filter(func(b): return b is Button); if B.size(): (B[0] as Button).pressed.emit()

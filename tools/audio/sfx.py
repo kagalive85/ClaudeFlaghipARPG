@@ -118,13 +118,13 @@ def _(i): return lay((step("feet_dirt", i + 2, -4, -2), 0), (event("cloth", i + 
 @snd("dodge", 4, -10)
 def _(i): return lay((speed(event("cloth", i, hold=0.5), -1), 0), (whoosh(i + 2, -3), -5), (step("feet_dirt", i), -10, 0.18))
 @snd("effort", 7, -9)
-def _(i): return bell(speed(event("m_effort", i, gap=0.25, hold=0.6, clips=8), U(-2, -0.5)), 240, 2)
+def _(i): return own("hollis", "attack", i, lambda: bell(speed(event("m_effort", i, gap=0.25, hold=0.6, clips=8), U(-2, -0.5)), 240, 2))
 @snd("grunt", 6, -11)
-def _(i): return bell(speed(event("m_effort", i + 7, gap=0.25, hold=0.45, clips=8), U(-2, -0.5)), 240, 2)
+def _(i): return own("hollis", "attack", i + 2, lambda: bell(speed(event("m_effort", i + 7, gap=0.25, hold=0.45, clips=8), U(-2, -0.5)), 240, 2), -0.6)
 @snd("hero_hurt", 6, -6)
-def _(i): return lay((speed(event("m_hurt", i, gap=0.25, hold=0.7, clips=8), U(-2, -0.5)), 0), (blow(i, cut=None), -5))
+def _(i): return lay((own("hollis", "hurt", i, lambda: speed(event("m_hurt", i, gap=0.25, hold=0.7, clips=8), U(-2, -0.5))), 0), (blow(i, cut=None), -5))
 @snd("hero_die", 2, -5)
-def _(i): return verb(lay((speed(event("m_groan", i, gap=0.4, hold=1.6), -1.5), 0), (event("cloth", i, hold=0.4), -10, 0.7), (speed(event("thud", i, hold=0.5), -2), -3, 0.95)), 1.6, 0.18)
+def _(i): return verb(lay((own("hollis", "die", i, lambda: speed(event("m_groan", i, gap=0.4, hold=1.6), -1.5)), 0), (event("cloth", i, hold=0.4), -10, 0.7), (speed(event("thud", i, hold=0.5), -2), -3, 0.95)), 1.6, 0.18)
 @snd("refuse", 2, -12)
 def _(i): return lay((event("cloth", i + 3, hold=0.2), 0), (event("tap", i, hold=0.1), -6))
 @snd("drink", 2, -7)
@@ -156,7 +156,7 @@ def _(i): return lay((whoosh(i, 2, 0.4), 0), (event("cloth", i + 1, hold=0.25), 
 @snd("mark", 2, -10)
 def _(i): return lay((modal(note("e5"), 0.9, half=0.18), -4), (whoosh(i, 6, 0.25), -4), (event("twang", i, hold=0.2), -10))
 @snd("wren_hurt", 4, -8)
-def _(i): return speed(event("f_hurt", i, gap=0.3, hold=0.7), U(0, 1))
+def _(i): return own("wren", "hurt", i, lambda: speed(event("f_hurt", i, gap=0.3, hold=0.7), U(0, 1)))
 
 # ================================================================ magic
 def shimmer(ns, d=1.6, half=0.35, gap=0.03): return lay(*[(modal(note(n), d, half=half, P=((1, 1, 1), (2.01, .4, .7), (3.9, .22, .4), (6.1, .1, .25))), -i * 1.2, i * gap) for i, n in enumerate(ns)])
@@ -374,6 +374,13 @@ def _(i): return hall(mix((speed(loudest(pick("glassbreak", 0), 2.0), -4), 0), (
 def _(i): return hall(mix((back(tuned(pick("bowl", 0), "d3")[:3 * SR]), 0), (speed(loudest(pick("glassting", 0), 0.8), -7), -6, 2.8), (thump(60, 25, 1.4, 0.4), -1, 2.8), (loudest(pick("gust", 0), 3.0), -9)), 4.5, 0.45)
 
 # ================================================================ throats of the foes
+CRIES = json.load(open(B.HERE + "/cries.json")) if os.path.exists(B.HERE + "/cries.json") else {}; TAKES = os.environ.get("CRIES", "/opt/work/tts/cries/")
+def cry(who, k, i, semis=0.0):
+    """A cry in the character's own voice (tools/voice/cries.py chose the takes); None if there is none."""
+    q = {"alert": "roar", "roar": "roar", "attack": "effort", "hurt": "hurt", "stagger": "hurt", "die": "die", "idle": "die"}[k]; L = CRIES.get(who, {}).get(q) or CRIES.get(who, {}).get("hurt")
+    if not L: return None
+    y, r = sf.read(TAKES + L[(i + (3 if k == "stagger" else 0)) % len(L)], dtype="float32", always_2d=True); y = y.mean(1); y = S.resample_poly(y, SR // np.gcd(SR, r), r // np.gcd(SR, r)).astype(np.float32); y = trim(hp(y, 80), -34); return speed(fade(y, 0.004, 0.06), semis)
+def own(who, k, i, other, semis=0.0): y = cry(who, k, i, semis); return y if y is not None else other()
 KINDS = ["alert", "idle", "attack", "hurt", "stagger", "roar", "die"]
 LEN = {"alert": 0.9, "idle": 1.3, "attack": 0.6, "hurt": 0.45, "stagger": 0.9, "roar": 2.0, "die": 1.7}; VOL = {"alert": -7, "idle": -14, "attack": -8, "hurt": -9, "stagger": -6, "roar": -3, "die": -6}
 def cut_(w, i, k, semis, spread=1.0, gap=0.35):
@@ -404,12 +411,12 @@ def scarab(k, i): return lay((speed(grains(pick("insect", i % 3), LEN[k], 40, 0.
 def wyrm(k, i): return wet(k, lay((cut_("roar", i + KINDS.index(k), k, -9), 0), (cut_("hiss", i, k, -7), -5), (lp(speed(event("rubble", i, hold=LEN[k]), -6), 900), -5)), 2.0, 0.2)
 def golem(k, i): return wet(k, lay((speed(event("stonehit", i + KINDS.index(k), hold=LEN[k]), -9), 0), (speed(event("rubble", i, hold=LEN[k]), -6), -3), (cut_("growl", i, k, -11), -4), (thump(70, 30, 0.5, 0.12), -5)), 1.6, 0.15)
 def stag(k, i): return wet(k, lay((cut_("bull", i + KINDS.index(k), k, -4), 0), (speed(event("horsesnort", i, hold=0.7), -3), -5), (cut_("growl", i, k, -7), -10)), 1.8, 0.2)
-def lucan(k, i): return cut_(by(k, attack="m_effort", hurt="m_hurt", stagger="m_hurt", die="m_groan", other="m_shout"), i * 2 + KINDS.index(k) + 9, k, -1, 0.4)
-def hern(k, i): return wet(k, lay((cut_(by(k, attack="roar", roar="roar", other="bull"), i + KINDS.index(k), k, -7), 0), (cut_("m_shout", i, k, -9), -5), (speed(event("woodcrack", i, hold=0.5), -6), -10)), 2.0, 0.2)
-def orrin(k, i): return verb(lay((cut_(by(k, attack="m_effort", hurt="m_hurt", other="m_groan"), i + KINDS.index(k) + 4, k, -3, 0.4), 0), frost(i, k)), 2.2, 0.3)
-def maelis(k, i): return wet(k, lay((cut_(by(k, attack="f_effort", hurt="f_hurt", stagger="f_hurt", die="f_scream", roar="f_scream", other="f_laugh"), i + KINDS.index(k) + 3, k, -1, 0.5), 0), (event("leaves", i, hold=0.5), -13)), 1.8, 0.22)
-def halcyon(k, i): return wet(k, lay((chorus(cut_(by(k, attack="m_effort", hurt="m_hurt", stagger="m_hurt", die="m_groan", other="m_shout"), i * 3 + KINDS.index(k) + 5, k, 1, 0.4)), 0), (shimmer(["a5", "e6"], 0.6, 0.1), -20)), 1.6, 0.2)
-def ysmere(k, i): y = cut_(by(k, attack="f_effort", hurt="f_hurt", stagger="f_hurt", roar="f_scream", die="f_breath", other="f_breath"), i + KINDS.index(k) + 6, k, -2, 0.5); return verb(lay((y, 0), (back(y), -9), (event("leaves", i, hold=LEN[k]), -11)), 2.6, 0.34)
+def lucan(k, i): return own("lucan", k, i, lambda: cut_(by(k, attack="m_effort", hurt="m_hurt", stagger="m_hurt", die="m_groan", other="m_shout"), i * 2 + KINDS.index(k) + 9, k, -1, 0.4))
+def hern(k, i): return wet(k, lay((cut_(by(k, attack="roar", roar="roar", other="bull"), i + KINDS.index(k), k, -7), 0), (own("hern", k, i, lambda: cut_("m_shout", i, k, -9), -3), -3), (speed(event("woodcrack", i, hold=0.5), -6), -10)), 2.0, 0.2)
+def orrin(k, i): return verb(lay((own("orrin", k, i, lambda: cut_(by(k, attack="m_effort", hurt="m_hurt", other="m_groan"), i + KINDS.index(k) + 4, k, -3, 0.4)), 0), frost(i, k)), 2.2, 0.3)
+def maelis(k, i): return wet(k, lay((own("maelis", k, i, lambda: cut_(by(k, attack="f_effort", hurt="f_hurt", stagger="f_hurt", die="f_scream", roar="f_scream", other="f_laugh"), i + KINDS.index(k) + 3, k, -1, 0.5)), 0), (event("leaves", i, hold=0.5), -13)), 1.8, 0.22)
+def halcyon(k, i): return wet(k, lay((chorus(own("halcyon", k, i, lambda: cut_(by(k, attack="m_effort", hurt="m_hurt", stagger="m_hurt", die="m_groan", other="m_shout"), i * 3 + KINDS.index(k) + 5, k, 1, 0.4))), 0), (shimmer(["a5", "e6"], 0.6, 0.1), -20)), 1.6, 0.2)
+def ysmere(k, i): y = own("ysmere", k, i, lambda: cut_(by(k, attack="f_effort", hurt="f_hurt", stagger="f_hurt", roar="f_scream", die="f_breath", other="f_breath"), i + KINDS.index(k) + 6, k, -2, 0.5)); return verb(lay((y, 0), (back(y), -9), (event("leaves", i, hold=LEN[k]), -11)), 2.6, 0.34)
 def moth(k, i): return wet(k, lay((speed(event("wings", i, hold=LEN[k]), -5), 0), (cut_("hiss", i + KINDS.index(k), k, -6), -4), (cut_(by(k, roar="f_scream", die="f_scream", other="f_breath"), i, k, -9), -3)), 1.8, 0.2)
 def beast(k, i): return wet(k, cut_("growl", i + KINDS.index(k), k, -5))
 for _v, _f in {"undead": undead, "undead_f": undead_f, "brute": brute, "wisp": wisp, "husk": husk, "hound": hound, "boar": boar, "fae_m": fae("m", 1.0, gild), "fae_f": fae("f", 1.0, gild), "ice_m": fae("m", -1.0, frost), "ice_f": fae("f", 0.5, frost), "wraith": wraith, "spore": spore, "maw": maw, "spider": spider, "legion": legion, "scarab": scarab, "wyrm": wyrm, "golem": golem, "stag": stag, "lucan": lucan, "hern": hern, "orrin": orrin, "maelis": maelis, "halcyon": halcyon, "ysmere": ysmere, "moth": moth, "beast": beast}.items(): fam(_v, _f)

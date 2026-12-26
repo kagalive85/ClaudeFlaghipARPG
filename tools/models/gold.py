@@ -9,7 +9,7 @@ import statue
 ALL = {}
 def model(f): ALL[f.__name__.replace("__", "/", 1)] = f; return f
 WL, TR, DK, BRK = "stone:dcb684:moss=0,bumpy=0.45,rough=0.62", "gold:e8b24a:bumpy=0.3", "stone:7e3524:moss=0,bumpy=0.4", "gold:b98434:bumpy=1.1,rough=0.42"
-PAV = "stone:e8d0a0:moss=0,bumpy=0.3"; MAR = "stone:efe4cc:moss=0,bumpy=0.2,rough=0.45"; VEL = "velvet:8e2a22"; HEDGE = "leaf:9a7226:sway=0,bumpy=1.8,scale=1.6"
+PAV = "stone:e8d0a0:moss=0,bumpy=0.3"; MAR = "stone:efe4cc:moss=0,bumpy=0.2,rough=0.45"; VEL = "velvet:8e2a22"; HEDGE = "HedgeWall"
 TILE = ["stone:b2452a:moss=0,bumpy=0.5", "stone:c86430:moss=0,bumpy=0.5", "stone:93321f:moss=0,bumpy=0.5", "stone:d8883a:moss=0,bumpy=0.5"]
 AUT = dict(SUN, wall=WL, web=WL, trim=TR, rib=TR, dark=DK, glow="glow:ffb850:glow=%s", lead="gold:a87830", frame=TR, k=0.62, lit=1.35)
 
@@ -114,7 +114,7 @@ def great__gold_gate():
 def hedge(seed, L, H, D, n):
     m = M(seed); q = np.random.default_rng(seed); m.box(HEDGE, (L - 0.08, H - 0.1, D - 0.16), (0, (H - 0.1) / 2, 0), bevel=0.12, jitter=0.02); sp = []
     for y in np.arange(0.4, H, 0.78): sp += [(V3(x + q.uniform(-0.2, 0.2), y + q.uniform(-0.15, 0.15), s * (D / 2 - 0.12)), q.uniform(0.11, 0.16)) for x in np.linspace(-L / 2 + 0.3, L / 2 - 0.3, n) for s in (-1, 1)]
-    sp += [(V3(x + q.uniform(-0.2, 0.2), H - 0.1, 0), q.uniform(0.12, 0.17)) for x in np.linspace(-L / 2 + 0.3, L / 2 - 0.3, n)]; leaves(m, "Leaves_NormalTree", "CommonTree_2", sp, seed, 0.17); m.hit((L, H, D), base=True); return m
+    sp += [(V3(x + q.uniform(-0.2, 0.2), H - 0.1, 0), q.uniform(0.12, 0.17)) for x in np.linspace(-L / 2 + 0.3, L / 2 - 0.3, n)]; leaves(m, "LeavesHedge", "CommonTree_2", sp, seed, 0.17); m.hit((L, H, D), base=True); return m
 @model
 def gold__hedge(): return hedge(1, 4.0, 1.2, 0.9, 5)
 @model
@@ -125,21 +125,21 @@ def gold__hedge_tall():
 def gold__hedge_arch():
     m = M(3); q = np.random.default_rng(3); sp = []
     for s in (-1, 1): m.box(HEDGE, (1.0, 3.4, 1.0), (s * 1.9, 1.7, 0), bevel=0.12); m.hit((1.1, 3.4, 1.1), (s * 1.9, 0, 0), base=True); sp += [(V3(s * 1.9 + q.uniform(-0.4, 0.4), y, z), q.uniform(0.12, 0.17)) for y in np.arange(0.4, 3.6, 0.7) for z in (-0.4, 0.4)]
-    P = [V3(math.cos(a) * 1.9, 3.3 + math.sin(a) * 1.7, 0) for a in np.linspace(0, math.pi, 9)]; m.tube(HEDGE, P, 0.46, 8); sp += [(p + V3(0, 0, z), 0.16) for p in P for z in (-0.35, 0.35)]; leaves(m, "Leaves_NormalTree", "CommonTree_2", sp, 3, 0.32); return m
+    P = [V3(math.cos(a) * 1.9, 3.3 + math.sin(a) * 1.7, 0) for a in np.linspace(0, math.pi, 9)]; m.tube(HEDGE, P, 0.46, 8); sp += [(p + V3(0, 0, z), 0.16) for p in P for z in (-0.35, 0.35)]; leaves(m, "LeavesHedge", "CommonTree_2", sp, 3, 0.32); return m
 @model
 def gold__topiary_spiral():
     m = M(4); q = np.random.default_rng(4); m.lathe(PAV, [(0.0, 0.0), (0.62, 0.0), (0.62, 0.10), (0.50, 0.14), (0.58, 0.60), (0.68, 0.72), (0.56, 0.74), (0, 0.66)], n=20); t = np.linspace(0, 1, 60); m.tube(HEDGE, np.stack([np.cos(t * 22) * 0.62 * (1 - t) ** 0.8, 0.95 + t * 3.1, np.sin(t * 22) * 0.62 * (1 - t) ** 0.8], 1), [0.30, 0.24, 0.16, 0.06], 8, wob=0.06); m.tube(BRK, [(0, 0.6, 0), (0, 3.6, 0)], [0.09, 0.03], 6)
-    leaves(m, "Leaves_NormalTree", "CommonTree_2", [(V3(math.cos(k * 22) * 0.64 * (1 - k) ** 0.8, 0.95 + k * 3.1, math.sin(k * 22) * 0.64 * (1 - k) ** 0.8), 0.075 * (1.4 - k)) for k in np.linspace(0, 0.97, 34)], 4, 0.28); m.hit((1.2, 3, 1.2), base=True); return m
+    leaves(m, "LeavesHedge", "CommonTree_2", [(V3(math.cos(k * 22) * 0.64 * (1 - k) ** 0.8, 0.95 + k * 3.1, math.sin(k * 22) * 0.64 * (1 - k) ** 0.8), 0.075 * (1.4 - k)) for k in np.linspace(0, 0.97, 34)], 4, 0.28); m.hit((1.2, 3, 1.2), base=True); return m
 @model
 def gold__topiary_ball():
     m = M(5); m.lathe(PAV, [(0.0, 0.0), (0.62, 0.0), (0.62, 0.10), (0.50, 0.14), (0.58, 0.60), (0.68, 0.72), (0.56, 0.74), (0, 0.66)], n=20); m.tube(BRK, [(0, 0.6, 0), (0.03, 2.0, 0), (0, 3.8, 0)], [0.09, 0.07, 0.04], 7); q = np.random.default_rng(5); sp = []
     for y, r in ((1.45, 0.62), (2.62, 0.47), (3.55, 0.32)): m.rock(HEDGE, (r * 1.9, r * 1.9, r * 1.9), (0, y, 0), seed=int(y * 9), n=12, lump=0.04, facet=False); sp += [(V3(0, y, 0) + unit(q.normal(size=3)) * r * 0.92, 0.10 + r * 0.05) for _ in range(int(9 + r * 14))]
-    leaves(m, "Leaves_NormalTree", "CommonTree_2", sp, 5, 0.30); m.hit((1.2, 3.6, 1.2), base=True); return m
+    leaves(m, "LeavesHedge", "CommonTree_2", sp, 5, 0.30); m.hit((1.2, 3.6, 1.2), base=True); return m
 def topi(seed, name, base, yaw=0, k=1.6):
     """Somebody clipped out of box. Whoever does the clipping has had time to get good at it."""
     m = M(seed); m.box(HEDGE, (1.8 * base, 0.7, 1.8), (0, 0.35, 0), bevel=0.12); q = np.random.default_rng(seed); m.push((0, 0.65, 0), (0, yaw, 0), k); V = []
     for t, (P, F) in statue.person(name, 6000, stone=lambda t: HEDGE).items(): m.add(t, P + unit(P - P.mean(0)) * 0.0, F, crease=80); V = P[q.integers(0, len(P), 130)]
-    m.pop(); R = euler(0, yaw, 0) * k; leaves(m, "Leaves_NormalTree", "CommonTree_2", [(p @ R.T + V3(0, 0.65, 0), 0.045) for p in V] + [(V3(x, 0.6, z), 0.13) for x in np.linspace(-0.8 * base, 0.8 * base, 4) for z in (-0.8, 0, 0.8)], seed, 0.16); m.hit((1.7 * base, 3.6, 1.7), base=True); return m
+    m.pop(); R = euler(0, yaw, 0) * k; leaves(m, "LeavesHedge", "CommonTree_2", [(p @ R.T + V3(0, 0.65, 0), 0.045) for p in V] + [(V3(x, 0.6, z), 0.13) for x in np.linspace(-0.8 * base, 0.8 * base, 4) for z in (-0.8, 0, 0.8)], seed, 0.16); m.hit((1.7 * base, 3.6, 1.7), base=True); return m
 @model
 def gold__topiary_lady(): return topi(6, "dance_f", 1.0, 20)
 @model

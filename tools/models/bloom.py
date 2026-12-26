@@ -114,7 +114,7 @@ def bloom__trellis():
 @model
 def bloom__hedge():
     """Four metres of formal hedge, no longer on speaking terms with formality."""
-    m = M(13); q = np.random.default_rng(13); m.box("leaf:35521f:sway=0,bumpy=1.6,scale=1.6", (3.9, 1.5, 1.0), (0, 0.75, 0), bevel=0.18, jitter=0.03); spots = [(V3(x + q.uniform(-0.2, 0.2), y, z), q.uniform(0.13, 0.19)) for x in np.linspace(-1.75, 1.75, 6) for y, z in ((0.45, 0.42), (1.25, 0.40), (1.55, 0.0), (0.45, -0.42), (1.25, -0.40))]; leaves(m, "Leaves_NormalTree", "CommonTree_2", spots, 13, 0.42)
+    m = M(13); q = np.random.default_rng(13); m.box("HedgeWall", (3.9, 1.5, 1.0), (0, 0.75, 0), bevel=0.18, jitter=0.03); spots = [(V3(x + q.uniform(-0.2, 0.2), y, z), q.uniform(0.13, 0.19)) for x in np.linspace(-1.75, 1.75, 6) for y, z in ((0.45, 0.42), (1.25, 0.40), (1.55, 0.0), (0.45, -0.42), (1.25, -0.40))]; leaves(m, "LeavesHedge", "CommonTree_2", spots, 13, 0.42)
     for i in range(5): x = q.uniform(-1.8, 1.8); m.tube(ST, curve([(x, 1.5, 0), (x + 0.1, 2.0, 0.1), (x + q.uniform(-0.4, 0.4), q.uniform(2.3, 2.9), 0.2)], 7), [0.03, 0.012], 4)
     m.hit((4, 1.7, 1.2), base=True); return m
 @model
@@ -184,7 +184,7 @@ def great__hedgehog():
     for i in range(46):
         t = q.random() * TAU; ph = q.uniform(0.35, 1.5); p = V3(math.cos(t) * math.cos(ph) * (A + 0.6), math.sin(ph) * (B + 0.8), math.sin(t) * math.cos(ph) * (C + 0.6) - 2)
         if p[2] < 7: [petal(m, "leaf:%s:rough=0.5,sway=0" % ("f08ab8", "ffd0a8", "f4f0e8")[i % 3], 0.95, 0.7, 64, k * 72, p, 0.35, 0.4) for k in range(5)]
-    leaves(m, "Leaves_NormalTree", "CommonTree_2", [(V3(q.uniform(-4, 4), q.uniform(9.6, 11.0), q.uniform(-9, 3)), q.uniform(0.3, 0.6)) for _ in range(9)], 20, 0.4); m.hits = []; [m.hit((w, h, l), (0, 0, z), base=True) for w, h, l, z in ((16, 7, 18, -2), (11, 9, 12, -2), (12, 5, 6, -12), (8, 5.6, 8, 9.6), (3, 4, 5, 14.6))]; return m
+    leaves(m, "LeavesHedge", "CommonTree_2", [(V3(q.uniform(-4, 4), q.uniform(9.6, 11.0), q.uniform(-9, 3)), q.uniform(0.3, 0.6)) for _ in range(9)], 20, 0.4); m.hits = []; [m.hit((w, h, l), (0, 0, z), base=True) for w, h, l, z in ((16, 7, 18, -2), (11, 9, 12, -2), (12, 5, 6, -12), (8, 5.6, 8, 9.6), (3, 4, 5, 14.6))]; return m
 @model
 def great__cradle():
     """A basket for one flower, woven by nobody, thirty metres high. The way in is at z = +27, facing +z."""

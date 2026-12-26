@@ -54,8 +54,11 @@ func play(n: String, with: Actor = null) -> void:
 	if kind == "talk": _open_talk()
 	elif kind == "scene":
 		Engine.time_scale = 1.0; if G.hero and G.hero.is_inside_tree(): G.hero.stand_easy(true)
+	var was := ""
 	while n != "" and n != "END":
-		node = n; kind = Tale.kind(n); n = await _run(n)
+		node = n; kind = Tale.kind(n); if G.ui: G.ui.kind = kind
+		if kind == "paint" and was != "paint" and G.ui: G.ui.black(0.0, 1.6 * pace())      # a painting is never shown in the dark
+		was = kind; n = await _run(n)
 	if G.hero and is_instance_valid(G.hero): G.hero.stand_easy(false)
 	await _close(); on = false; G.busy -= 1; if G.ui: G.ui.scene_off()
 	Keys.clear(); over.emit(node)

@@ -21,6 +21,7 @@ uniform vec3 tip_a : source_color = vec3(0.72, 0.56, 0.20);
 uniform vec3 tip_b : source_color = vec3(0.50, 0.50, 0.16);
 uniform vec3 tip_c : source_color = vec3(0.80, 0.34, 0.12);
 uniform float seed = 0.0;
+uniform float lawn = 0.0;        // 1: kept short and mown in stripes
 uniform float of_ground = 0.0;  // 1: the foot of the blade wears the colour of the ground
 varying vec3 root_v;
 varying float up_v;
@@ -33,12 +34,12 @@ void vertex() {
 	vec2 g = vec2(mod(float(INSTANCE_ID), count), floor(float(INSTANCE_ID) / count)) - count * 0.5; vec2 id = floor(MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz / cell) + g; vec4 r = hash4(id); vec2 p = (id + r.xy) * cell; vec2 uv = (p + region * 0.5 + 0.5) / (region + 1.0);
 	vec4 gr = textureLod(growth_map, uv, 0.0), cv = textureLod(cover_map, uv, 0.0); cv.r = min(cv.r * 2.0, 1.0); float d = distance(p, MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz); float grow = mix(gr.r, cv.g * (1.0 - cv.r), litter_like); float patchy = textureLod(paint_noise, p * 0.021, 0.0).r;
 	float k = smoothstep(need, need + 0.3, grow * (0.55 + 0.75 * patchy) + (r.z - 0.5) * 0.25) * (1.0 - smoothstep(reach * 0.72, reach, d + (r.w - 0.5) * reach * 0.2)) * smoothstep(inner * 0.86, inner * 1.0 + 0.001, d + (r.w - 0.5) * inner * 0.12 + 0.002); if (r.w > rare || max(abs(p.x), abs(p.y)) > region * 0.5 - 2.0) k = 0.0;
-	k *= 1.0 - season.x * 0.45; float s = k * (0.65 + 0.8 * r.z) * (0.8 + 0.5 * patchy); float a = r.x * 6.2831; vec3 v = VERTEX; v.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v.xz; float up = COLOR.a > 0.0 ? UV.y : 0.0; up_v = clamp(v.y, 0.0, 1.0); v *= vec3(s * 0.9 + 0.1 * k, s, s * 0.9 + 0.1 * k) * tall * 1.6;
+	k *= 1.0 - season.x * 0.45; float s = k * mix((0.65 + 0.8 * r.z) * (0.8 + 0.5 * patchy), 0.95 + 0.25 * r.z, lawn); float a = r.x * 6.2831; vec3 v = VERTEX; v.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v.xz; float up = COLOR.a > 0.0 ? UV.y : 0.0; up_v = clamp(v.y, 0.0, 1.0); v *= vec3(s * 0.9 + 0.1 * k, s, s * 0.9 + 0.1 * k) * tall * 1.6; v.y *= mix(1.0, 0.34, lawn);
 	// Wind rolls through in fronts; footsteps press the blades aside.
 	vec2 wd = normalize(wind.xy); float front = textureLod(paint_noise, p * 0.012 - wd * wind.w * 0.045, 0.0).r; float gust = (front * front * 1.7 + 0.18 * sin(wind.w * 2.7 + r.y * 6.0 + p.x)) * wind.z; float bend = up_v * up_v; v.xz += wd * gust * bend * 0.42 * tall * 1.5; v.y -= gust * gust * bend * 0.10 * tall;
 	vec2 away = p - hero_pos.xz; float press = (1.0 - smoothstep(0.25, 1.05, length(away))) * step(abs(hero_pos.y - 0.0), 100000.0); v.xz += normalize(away + 0.001) * press * up_v * 0.45; v.y *= 1.0 - press * 0.55;
 	float y = textureLod(height_map, uv, 0.0).r * span + lo; vec3 w = vec3(p.x, y - 0.03, p.y) + v; if (k < 0.02) w = vec3(p.x, y - 30.0, p.y); VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
-	NORMAL = nz((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); vec3 tip = meadow(p, gr.g, (r.z - 0.5) * 0.12, tip_a, tip_b, tip_c); root_v = mix(root, meadow(p, gr.g, 0.0, tip_a, tip_b, tip_c) * 0.40, of_ground); tip *= 0.8 + 0.4 * r.y + front * 0.16; tint_v = tip; fade_v = k;
+	NORMAL = nz((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); vec3 tip = meadow(p, gr.g, (r.z - 0.5) * 0.12, tip_a, tip_b, tip_c); root_v = mix(root, meadow(p, gr.g, 0.0, tip_a, tip_b, tip_c) * 0.40, of_ground); tip *= (0.8 + 0.4 * r.y + front * 0.16) * mow(p, lawn); tint_v = tip; fade_v = k;
 }
 
 void fragment() {

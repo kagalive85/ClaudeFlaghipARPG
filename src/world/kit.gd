@@ -4,7 +4,7 @@ class_name Kit
 const TEX := {
 	"MI_WoodTrim": ["T_WoodTrim", 2, 0.9], "MI_WoodTrim_Wear": ["T_WoodTrim", 2, 1.2], "MI_RockTrim": ["T_RockTrim", 2, 1.0], "MI_Brick": ["T_Brick", 1, 1.0], "MI_RedBrick": ["T_RedBrick", 0, 1.0], "MI_UnevenBrick": ["T_UnevenBrick", 1, 1.0], "MI_Plaster": ["T_Plaster", 2, 1.0], "MI_RoundTiles": ["T_RoundTiles", 1, 1.0], "MI_MetalOrnaments": ["T_MetalOrnaments", 1, 1.0],
 	"MI_Trim_Metal": ["T_Trim_Metal", 2, 1.0], "MI_Trim_Furniture": ["T_Trim_Furniture", 2, 1.0], "MI_Trim_Props": ["T_Trim_Props", 2, 1.0], "MI_Trim_Cloth": ["T_Trim_Cloth", 2, 1.0], "MI_Trim_Props_Vertex": ["T_Trim_Props", 2, 1.0], "MI_Trim_Metal_Vertex": ["T_Trim_Metal", 2, 1.0], "MI_Banner": ["T_Trim_Cloth", 2, 1.0], "MI_Page_Empty": ["T_Page_Noise", 0, 1.0]}
-const LEAF := {"Leaves_TwistedTree": "Leaves_TwistedTree_C", "Leaves_NormalTree": "Leaves_NormalTree_C", "Leaves": "Leaves", "Leaves_Pine": "Leaf_Pine_C", "LeavesGreat": "Leaves_TwistedTree_C", "LeavesPink": "Leaves_NormalTree_C", "LeavesGold": "Leaves_TwistedTree_C", "Flowers": "Flowers", "MI_Vine": "T_VineLeaf_png", "Grass": "Grass"}
+const LEAF := {"Leaves_TwistedTree": "Leaves_TwistedTree_C", "Leaves_NormalTree": "Leaves_NormalTree_C", "Leaves": "Leaves", "Leaves_Pine": "Leaf_Pine_C", "LeavesGreat": "Leaves_TwistedTree_C", "LeavesPink": "Leaves_NormalTree_C", "LeavesGold": "Leaves_TwistedTree_C", "LeavesHedge": "Leaves_NormalTree_C", "Flowers": "Flowers", "MI_Vine": "T_VineLeaf_png", "Grass": "Grass"}
 ## Carved places, by name: which ground set they borrow and how it is tinted.
 const CAVE := {
 	"oak": {set = "amberwold", layers = Vector4(3, 2, 2, 0), wall_col = "9a8064", wall_amt = 0.66, floor_col = "94805a", floor_amt = 0.40, moss_col = "86923e", moss_amt = 0.75, vein_col = "ffae40", vein_amt = 0.35, wet = 0.15},
@@ -55,6 +55,7 @@ static func mat(n: String) -> Material:
 	var m: Material
 	if n == "MI_WindowGlass":
 		window = StandardMaterial3D.new(); window.albedo_color = Color(0.10, 0.09, 0.08); window.albedo_texture = null; window.roughness = 0.12; window.metallic_specular = 0.7; window.emission_enabled = true; window.emission = Color(1.0, 0.62, 0.26); window.emission_energy_multiplier = 1.6; m = window
+	elif n == "HedgeWall": var s := ShaderMaterial.new(); s.shader = Mats.shader("hedge"); s.set_shader_parameter("wall", Mats.tex("res://assets/textures/detail/leafwall")); m = s
 	elif LEAF.has(n):
 		var s := ShaderMaterial.new(); s.shader = Mats.shader("foliage"); s.set_shader_parameter("leaf", t(LEAF[n])); m = s
 		if n == "Flowers": s.set_shader_parameter("own_colour", 1.0)
@@ -62,6 +63,7 @@ static func mat(n: String) -> Material:
 		if n == "LeavesGreat": s.set_shader_parameter("ramp_a", Color("c2401a")); s.set_shader_parameter("ramp_b", Color("e8892a")); s.set_shader_parameter("ramp_c", Color("8f2412")); s.set_shader_parameter("sway", 0.5)
 		if n == "LeavesPink": s.set_shader_parameter("ramp_a", Color("e889a8")); s.set_shader_parameter("ramp_b", Color("f6b8c8")); s.set_shader_parameter("ramp_c", Color("c94f86")); s.set_shader_parameter("sway", 0.5)
 		if n == "LeavesGold": s.set_shader_parameter("ramp_a", Color("ffcf5a")); s.set_shader_parameter("ramp_b", Color("ffe08a")); s.set_shader_parameter("ramp_c", Color("e0942a")); s.set_shader_parameter("sway", 0.4); s.set_shader_parameter("glow", 0.25)
+		if n == "LeavesHedge": s.set_shader_parameter("ramp_a", Color("4a7026")); s.set_shader_parameter("ramp_b", Color("6f8a30")); s.set_shader_parameter("ramp_c", Color("a39a3a")); s.set_shader_parameter("sway", 0.12)
 		if n == "Leaves_Pine": s.set_shader_parameter("ramp_a", Color("5f6a2a")); s.set_shader_parameter("ramp_b", Color("4a5c2c")); s.set_shader_parameter("ramp_c", Color("7a6a26")); s.set_shader_parameter("sway", 0.6)
 		if n in ["Leaves_TwistedTree", "Leaves_NormalTree", "Leaves_Pine", "Flowers"]: s.set_shader_parameter("use_lod", 1.0)
 	else:

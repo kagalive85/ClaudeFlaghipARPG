@@ -44,7 +44,7 @@ func _ready() -> void:
 	hud = Hud.new(); add_child(hud); Pen.full(hud); ring = Timing.new(); add_child(ring); Pen.full(ring)
 	scene = _full(); for i in 2: var b := ColorRect.new(); b.color = Color(0.02, 0.014, 0.01); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; scene.add_child(b); b.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); bars.append(b)
 	paint = _rect(Color.WHITE); paint_m = Pen.sm("ui_paint"); paint.material = paint_m; paint.visible = false
-	cards = _full(); cap = _full(); cap_sw = Pen.Swash.new({"soft": 0.1}); cap.add_child(cap_sw); cap_sw.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); cap_name = Pen.text("", 24, Pen.GOLD, "sc", {mid = true, shade = true}); cap.add_child(cap_name); cap_name.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); cap_text = Pen.rich("", 28, Pen.PAPER, {shade = true}); cap_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cap_text.fit_content = true; cap.add_child(cap_text); cap_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); cap.modulate.a = 0.0
+	cards = _full(); cap = _full(); cap_sw = Pen.Swash.new({"soft": 0.42, "col": Color(0.045, 0.030, 0.024, 0.90)}); cap.add_child(cap_sw); cap_sw.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); cap_name = Pen.text("", 24, Pen.GOLD, "sc", {mid = true, shade = true}); cap.add_child(cap_name); cap_name.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); cap_text = Pen.rich("", 28, Pen.PAPER, {shade = true}); cap_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cap_text.fit_content = true; cap.add_child(cap_text); cap_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); cap.modulate.a = 0.0
 	choice_box = _full(); skip_c = SkipRing.new(); add_child(skip_c); Pen.pin(skip_c, Control.PRESET_BOTTOM_RIGHT, -230, -76)
 	veil = _rect(Color.WHITE); veil.material = Pen.sm("ui_veil", {"amount": 0.0}); veil.visible = false; menus = _full(); menus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade = _rect(Color(0.02, 0.014, 0.01, 0.0)); _build_loading(); G.bus.place.connect(func(a: String, b: String): banner(a, b, true)); G.bus.loot.connect(_loot)
@@ -81,7 +81,8 @@ func _loot(_it: Dictionary) -> void: if G.s.bag.size() >= 1: G.bus.lesson.emit("
 func black(k: float, secs: float) -> void:
 	if fade_tw and fade_tw.is_valid(): fade_tw.kill()
 	if secs <= 0.02 or G.bot: fade.color.a = k; return
-	fade_tw = create_tween(); fade_tw.set_ignore_time_scale(true); fade_tw.tween_property(fade, "color:a", k, secs); await get_tree().create_timer(secs, true, false, true).timeout
+	var w := create_tween(); fade_tw = w; w.set_ignore_time_scale(true); w.tween_property(fade, "color:a", k, secs); await get_tree().create_timer(secs, true, false, true).timeout
+	if fade_tw == w: w.kill(); fade.color.a = k      # the clock and the fade may end a frame apart: whoever comes next must find the fade finished
 
 func _build_loading() -> void:
 	load_box = _full(); load_box.visible = false; load_paint = ColorRect.new(); load_paint.mouse_filter = Control.MOUSE_FILTER_IGNORE; load_paint.material = Pen.sm("ui_paint", {"edge": 1.0}); load_box.add_child(load_paint); Pen.full(load_paint); var sw = Pen.Swash.new({"left": 1.0, "soft": 0.0}); load_box.add_child(sw); Pen.pin(sw, Control.PRESET_BOTTOM_LEFT, 0, -330); sw.size = Vector2(1500, 330)
@@ -89,7 +90,7 @@ func _build_loading() -> void:
 
 func loading(on: bool, P: Dictionary) -> void:
 	if on:
-		var t := pic("paint/" + String(P.get("paint", ""))); var m := load_paint.material as ShaderMaterial; m.set_shader_parameter("tex", t); m.set_shader_parameter("mixv", 0.0); load_l.title.text = P.get("title", ""); load_l.sub.text = P.get("sub", ""); load_l.tip.text = Pen.bb("[dim]" + Lore.fill(Lore.TIPS[randi() % Lore.TIPS.size()]) + "[/dim]"); load_box.visible = true; load_box.modulate.a = 1.0; fade.color.a = 0.0
+		var t := pic("paint/" + String(P.get("paint", ""))); var m := load_paint.material as ShaderMaterial; m.set_shader_parameter("tex", t); m.set_shader_parameter("mixv", 0.0); load_l.title.text = P.get("title", ""); load_l.sub.text = P.get("sub", ""); load_l.tip.text = Pen.bb("[dim]" + Lore.fill(Lore.TIPS[randi() % Lore.TIPS.size()]) + "[/dim]"); load_box.visible = true; load_box.modulate.a = 1.0; black(0.0, 0.0)
 		if not G.bot: var w := create_tween(); w.set_ignore_time_scale(true); w.tween_method(func(x: float): m.set_shader_parameter("mixv", x); m.set_shader_parameter("view", Vector4(0.5 + 0.01 * x, 0.5, 1.03 + 0.02 * x, 1.03 + 0.02 * x)), 0.0, 1.0, 1.1); await get_tree().create_timer(0.7, true, false, true).timeout
 	else:
 		if not G.bot: var w := create_tween(); w.set_ignore_time_scale(true); w.tween_property(load_box, "modulate:a", 0.0, 0.8); await get_tree().create_timer(0.8, true, false, true).timeout
@@ -124,7 +125,7 @@ func line(who: String, t: String, secs: float, k: String) -> void:
 	if t == "" or not G.opt.sub and k != "paint": return
 	cap_kind = k; var S: int = [24, 29, 36, 44][int(G.opt.sub_size)]; for q in ["normal_font_size", "bold_font_size", "italics_font_size"]: cap_text.add_theme_font_size_override(q, S)
 	cap_name.add_theme_font_size_override("font_size", int(S * 0.84)); var W := 1180.0 if k != "bark" else 900.0; cap_text.custom_minimum_size.x = W; cap_text.size = Vector2(W, 0); cap_text.add_theme_font_override("normal_font", Pen.font("fell" if k == "paint" else "body")); cap_text.text = Pen.bb(t); var h := cap_text.get_content_height(); var y := {"paint": -92.0, "bark": -236.0, "scene": -108.0}.get(k, -108.0) as float
-	cap_text.position = Vector2(-W * 0.5, y - h) + Vector2(cap.size.x * 0.5, cap.size.y); cap_name.text = who if who != "" and k != "paint" else ""; cap_name.size = Vector2(W, S * 1.2); cap_name.position = Vector2(-W * 0.5, y - h - S * 1.18) + Vector2(cap.size.x * 0.5, cap.size.y); cap_sw.position = Vector2(-W * 0.62, y - h - S * 1.75) + Vector2(cap.size.x * 0.5, cap.size.y); cap_sw.size = Vector2(W * 1.24, h + S * 2.9); cap_sw.visible = true; cap_t = secs + 0.1; cap.modulate.a = maxf(cap.modulate.a, 0.35)
+	cap_text.position = Vector2(-W * 0.5, y - h) + Vector2(cap.size.x * 0.5, cap.size.y); cap_name.text = who if who != "" and k != "paint" else ""; cap_name.size = Vector2(W, S * 1.2); cap_name.position = Vector2(-W * 0.5, y - h - S * 1.18) + Vector2(cap.size.x * 0.5, cap.size.y); cap_sw.position = Vector2(-W * 0.66, y - h - S * 2.0) + Vector2(cap.size.x * 0.5, cap.size.y); cap_sw.size = Vector2(W * 1.32, h + S * 3.5); cap_sw.visible = true; cap_t = secs + 0.1; cap.modulate.a = maxf(cap.modulate.a, 0.35)
 
 func painting(n: String) -> void:
 	if n == paint_name: return

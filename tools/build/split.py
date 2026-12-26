@@ -28,6 +28,7 @@ def kind(p, home):
     if s.startswith("assets/characters"): return "people"
     if s.startswith("assets/world"): return "world"
     if s.startswith("assets/textures/ground"): return "ground"
+    if s.startswith("assets/textures/") and s.count("/") > 2: return "surfaces"      # the loose ones there are needed before any pack is open
     if s.startswith(("assets/models", "assets/kits")): return "things"
     if s.startswith("assets/ui/paint"): return "paintings"
     if s.startswith("assets/anim"): return "people"
@@ -45,7 +46,7 @@ if __name__ == "__main__":
     G = collections.defaultdict(list); main = []
     for e in L: k = kind(e[0], home) if not e[0].endswith((".import", ".remap")) else None; (G[k] if k else main).append(e)
     packs = []
-    for k in ["world", "ground", "people", "things", "paintings", "sounds", "voices", "music"]:
+    for k in ["world", "ground", "surfaces", "people", "things", "paintings", "sounds", "voices", "music"]:
         cur = []; size = 0; n = 1; E = sorted(G[k], key=lambda e: home.get(e[0], e[0])); tot = sum(e[2] for e in E); many = tot > LIMIT
         for i, e in enumerate(E):
             if size + e[2] > LIMIT and cur: packs.append(("%s_%d.pck" % (k, n), cur)); n += 1; cur = []; size = 0

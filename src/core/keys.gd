@@ -22,6 +22,8 @@ static func tick(dt: float) -> void: now += dt * 1000.0 / maxf(Engine.time_scale
 static var on := true      # false while menus or scenes own the input
 
 static func setup(saved := {}) -> void:
+	for q in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:      # menus answer to the pad as well
+		var e := InputEventJoypadButton.new(); e.button_index = q[1]; e.device = -1; if not InputMap.action_has_event(q[0], e): InputMap.action_add_event(q[0], e)
 	for a in LIST: info[a[0]] = a; bind[a[0]] = saved.get(a[0], a[2])
 
 static func reset() -> void: for a in LIST: bind[a[0]] = a[2]
@@ -33,7 +35,7 @@ static func code(e: InputEvent):
 
 static func feed(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
-		look += e.relative; if e.relative.length() > 2.0: pad = false
+		look += e.screen_relative if e.screen_relative != Vector2.ZERO else e.relative; if e.relative.length() > 2.0: pad = false
 	elif e is InputEventMouseButton or e is InputEventKey:
 		pad = false
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: wheel += 1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1; return

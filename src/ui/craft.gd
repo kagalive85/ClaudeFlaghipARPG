@@ -123,7 +123,7 @@ func _still_brew() -> void:
 	lesson_row("still"); for k in Items.POTIONS: if k in G.s.known: var P: Dictionary = Items.POTIONS[k]; var n := int(G.s.potions.get(k, 0)); var ok: bool = has_(P.need, G.s.herbs) and n < cap_of(k); row(P.name, "potion", Color(P.col), "%d of %d" % [n, cap_of(k)], func():
 		var v := Pen.vbox(14); v.add_child(Pen.pic("potion", 110, Color(P.col))); v.add_child(Pen.text(P.name, 42, Color(P.col).lerp(Pen.PAPER, 0.35), "title")); v.add_child(Pen.text(P.txt, 26, Pen.PAPER, "fell_it", {wrap = true, w = 640})); v.add_child(Pen.Rule.new(18.0)); v.add_child(needs(P.need, G.s.herbs, Items.HERBS)); for h in P.need:
 			v.add_child(Pen.text("%s  ·  %s" % [Items.HERBS[h][0], WHERE.get(h, "here and there")], 21, Pen.DIM, "body"))
-			v.add_child(Pen.text("Press to brew" if ok else "You can carry no more" if n >= cap_of(k) else "Something is missing", 23, Pen.HI if ok else Pen.DIM, "sc")); panel(v), func(): pay(P.need, G.s.herbs); G.s.potions[k] = n + 1; Snd.ui("brew"), ok)
+		v.add_child(Pen.text("Press to brew" if ok else "You can carry no more" if n >= cap_of(k) else "Something is missing", 23, Pen.HI if ok else Pen.DIM, "sc")); panel(v), func(): pay(P.need, G.s.herbs); G.s.potions[k] = n + 1; Snd.ui("brew"), ok)
 const WHERE := {"emberbloom": "banks of the Amberwold", "mourncap": "under old trees", "ironroot": "rocky ground", "honeydew": "meadows", "frostfern": "the Waiting", "snowbell": "the Waiting, in the lee of walls", "wailvine": "the Overbloom", "glowspore": "the Overbloom, in the dark", "sunthistle": "the Glassnoon", "glasswort": "salt flats of the Glassnoon"}
 
 var pot := {}

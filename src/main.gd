@@ -45,9 +45,34 @@ func _ready() -> void:
 
 func apply_opt() -> void:
 	Engine.max_fps = int(G.opt.fps); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if G.opt.vsync else DisplayServer.VSYNC_DISABLED); if not OS.has_feature("editor") and DisplayServer.get_name() != "headless": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if G.opt.full else DisplayServer.WINDOW_MODE_WINDOWED)
-	Fx.level = int(G.opt.quality); get_viewport().scaling_3d_scale = clampf(G.opt.scale, 0.5, 1.0); Snd.levels(); if G.atmos: Fx.quality(G.atmos); G.atmos.pp("paint", G.opt.paint); G.atmos.pp("gamma", G.opt.bright); G.atmos.pp("vision", int(G.opt.filter))
+	var free: bool = G.opt.scale < 0.01; if not free: auto_i = 0; auto_low = 0
+	Fx.level = maxi(mini(int(G.opt.quality), 1), int(G.opt.quality) - auto_low); _render_size(SIZES[auto_i] if free else clampf(G.opt.scale, 0.5, 1.0)); Snd.levels(); if G.atmos: Fx.quality(G.atmos); G.atmos.pp("paint", G.opt.paint); G.atmos.pp("gamma", G.opt.bright); G.atmos.pp("vision", int(G.opt.filter))
 
 func _input(e: InputEvent) -> void: Keys.feed(e)
+
+## At full size the picture is smoothed over time; below it, FSR 2 draws it up to the size of the screen.
+func _render_size(k: float) -> void:
+	var v := get_viewport(); var small := k < 0.995; v.use_taa = not small; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if small else Viewport.SCALING_3D_MODE_BILINEAR; v.fsr_sharpness = 0.35; v.scaling_3d_scale = k
+
+# ------------------------------------------------------------------ keeping it smooth
+const SIZES := [1.0, 0.87, 0.77, 0.67, 0.59]
+var auto_i := 0; var auto_low := 0; var gpu_ms := 0.0; var gpu_n := 0; var gpu_t := -6.0; var gpu_good := 0
+## With the render size on "Automatic": draw a little smaller when the graphics card needs more than 1/34 of a second, larger again when it has plenty to spare.
+func _govern(dt: float) -> void:
+	if G.opt.scale > 0.01 or Boot.args.has("test"): return
+	var r := get_viewport().get_viewport_rid(); if gpu_n == 0: RenderingServer.viewport_set_measure_render_time(r, true)
+	gpu_t += dt; gpu_n += 1; if gpu_t < 0.0: return
+	gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(r) * dt; if gpu_t < 2.5: return
+	var ms := gpu_ms / gpu_t; gpu_t = 0.0; gpu_ms = 0.0
+	if ms > 29.5:
+		gpu_good = 0; gpu_t = -1.0
+		if auto_i < SIZES.size() - 1: auto_i += 1
+		elif int(G.opt.quality) - auto_low > 1: auto_low += 1; auto_i = 1; G.toast("Painting a little less, to keep things smooth", "info")
+		else: return
+		apply_opt()
+	elif ms < 15.5 and ms > 0.01 and auto_i > 0:
+		gpu_good += 1; if gpu_good >= 6: gpu_good = 0; auto_i -= 1; gpu_t = -1.0; apply_opt()
+	else: gpu_good = 0
 
 # ------------------------------------------------------------------ time
 func slow(s: float, secs: float) -> void:
@@ -62,12 +87,12 @@ func _process(dt0: float) -> void:
 	elif Engine.time_scale < 1.0 and not get_tree().paused: Engine.time_scale = minf(1.0, Engine.time_scale + dt * 5.0)
 	if not playing or loading or G.hero == null: return
 	if Keys.tap("pause", 0.2) and not G.dir.on and G.busy == 0: G.ui.open("pause"); return
-	for k in {"bag": "bag", "skills": "skills", "journal": "journal", "map": "map", "codex": "codex"}: if Keys.tap(k, 0.2) and G.busy == 0 and not G.dir.on: G.ui.open(k); return
+	for k in {"bag": "bag", "skills": "skills", "journal": "journal", "map": "map", "codex": "codex", "photo": "photo"}: if Keys.tap(k, 0.2) and G.busy == 0 and not G.dir.on: G.ui.open(k); return
 	if sight_t > 0.0: sight_t -= dt; if sight_t <= 0.0: _sight(false)
 	near_t -= dt; if near_t <= 0.0: near_t = 0.08; _nearest()
 	zone_t -= dt; if zone_t <= 0.0: zone_t = 0.3; _zones(); quests.tick()
 	save_t += dt; if save_t > 150.0 and calm(): save_t = 0.0; G.save()
-	_mood_music()
+	_mood_music(); _govern(dt)
 
 func calm() -> bool: return playing and not loading and not G.dir.on and G.busy == 0 and G.hero and not G.hero.dead and G.hero.fight_t > 12.0 and G.hero.is_on_floor() and not PLACES.get(G.s.region, {}).has("from")
 

@@ -18,6 +18,8 @@ uniform vec3 sward_a : source_color = vec3(0.72, 0.56, 0.20);
 uniform vec3 sward_b : source_color = vec3(0.50, 0.50, 0.16);
 uniform vec3 sward_c : source_color = vec3(0.80, 0.34, 0.12);
 uniform float sward_amt = 0.8;   // how much the ground under a meadow takes its colour
+uniform float path_lum = 1.0;    // how bright paths and paving are
+uniform float lawn = 0.0;        // mown in stripes
 uniform float ripple = 0.0;      // wind-drawn sand
 uniform float path_layer = 2.0;
 uniform vec3 snow_col : source_color = vec3(0.86, 0.91, 0.98);
@@ -47,9 +49,9 @@ void fragment() {
 	vec4 w = vec4(1.0, smoothstep(0.15, 0.85, wl) * 1.7, smoothstep(0.2, 0.7, wp) * 3.0, smoothstep(0.1, 0.75, wr) * 5.0); w.x *= 1.0 - smoothstep(0.55, 1.0, cv.r);
 	// Only touch the materials that are really here.
 	vec3 c0 = vec3(0.0), n0 = vec3(0.5), c1 = c0, n1 = n0, c2 = c0, n2 = n0, c3 = c0, n3 = n0; float pl = pv + fuzz * 0.5 > 0.5 ? 4.0 : path_layer, ps = pl > 3.5 ? 1.35 : 1.0; float top = max(max(w.x, w.y), max(w.z, w.w)); vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
-	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); float gk = smoothstep(0.12, 0.45, gr.r * (0.55 + 0.75 * texture(paint_noise, wpos.xz * 0.021).r)) * sward_amt * (1.0 - season.x * 0.6); c0 = mix(c0, meadow(wpos.xz, gr.g, 0.0, sward_a, sward_b, sward_c) * mix(0.44, 0.78, smoothstep(30.0, 110.0, dist)) * (0.72 + lum(c0) * 0.9), gk); } else w.x = 0.0;
+	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); float gk = smoothstep(0.12, 0.45, gr.r * (0.55 + 0.75 * texture(paint_noise, wpos.xz * 0.021).r)) * sward_amt * (1.0 - season.x * 0.6); c0 = mix(c0, meadow(wpos.xz, gr.g, 0.0, sward_a, sward_b, sward_c) * mow(wpos.xz, lawn) * mix(0.44, 0.78, smoothstep(30.0, 110.0, dist)) * (0.72 + lum(c0) * 0.9), gk); } else w.x = 0.0;
 	if (w.y > top * 0.12) sample_flat(1.0, uv * 1.1, px.xz * 1.1, py.xz * 1.1, dist, c1, n1); else w.y = 0.0;
-	if (w.z > top * 0.12) sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); else w.z = 0.0;
+	if (w.z > top * 0.12) { sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); c2 *= path_lum; } else w.z = 0.0;
 	if (w.w > top * 0.12) { vec3 q = wpos * tile * 0.45, qx = px * 0.45, qy = py * 0.45; n3 = vec3(0.0); if (bw.x > 0.02) { c3 += textureGrad(col_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; n3 += textureGrad(nrm_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; } if (bw.z > 0.02) { c3 += textureGrad(col_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; n3 += textureGrad(nrm_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; } if (bw.y > 0.02) { c3 += textureGrad(col_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; n3 += textureGrad(nrm_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; } float fk = smoothstep(25.0, 130.0, dist); vec4 big = texture(paint_noise, vec2((wpos.x + wpos.z) * 0.0045, wpos.y * 0.013)), str = texture(paint_noise, vec2((wpos.x - wpos.z) * 0.0016, wpos.y * 0.034)); if (fk > 0.01) {
 		// From far away the same rock is painted again at the size of a cliff, so that big faces keep their cracks and ledges.
 		bool side = bw.x > bw.z; vec2 fa = side ? wpos.zy : wpos.xy, fx = side ? px.zy : px.xy, fy = side ? py.zy : py.xy; vec3 l = vec3(fa * tile * 0.085, 3.0), k = vec3(fa.x * tile * 0.026 + 0.31, fa.y * tile * 0.034, 3.0);

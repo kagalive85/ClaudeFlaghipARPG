@@ -13,6 +13,8 @@ global uniform vec4 room_dim;  // xyz how many probes, w 1 when there is a roof 
 varying float soft_v;
 
 // A normalise that never divides by nought: one bad pixel would bloom into a white ball.
+// A mown lawn: broad stripes, laid down by somebody who has had time to get them straight.
+float mow(vec2 p, float k) { float s = abs(fract((p.x * 0.956 + p.y * 0.292) / 6.4) * 2.0 - 1.0); return mix(1.0, mix(0.80, 1.14, smoothstep(0.44, 0.56, s)), k); }
 // The colour of a meadow at a spot. Ground and blades both ask here, so that one grows out of the other.
 vec3 meadow(vec2 p, float dry, float vary, vec3 a, vec3 b, vec3 c) { return mix(mix(a, b, smoothstep(0.3, 0.7, dry)), c, smoothstep(0.62, 0.85, textureLod(paint_noise, p * 0.009 + 0.3, 0.0).r + 0.07 + vary)); }
 vec3 nz(vec3 v) { float q = dot(v, v); return q > 1e-14 ? v * inversesqrt(q) : vec3(0.0, 1.0, 0.0); }
@@ -27,6 +29,8 @@ vec4 room(vec3 p, vec3 n) {
 
 vec3 to_srgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(0.4545)); }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+// Paint has no pure white: very bright colours are held back, so that linen in the sun keeps its folds.
+vec3 tame(vec3 c, float metal) { return c * mix(1.0, 0.68, smoothstep(0.40, 0.88, lum(c)) * (1.0 - metal)); }
 vec3 sat(vec3 c, float s) { return max(mix(vec3(lum(c)), c, s), vec3(0.0)); }
 
 // Break a flat colour into strokes: value, warmth and saturation wander the way mixed paint does.
