@@ -14,9 +14,9 @@ L.flat(-60, -352, 0, square=(52, 24), h=57, fall=18); ice = L.lake(30, 120, 58, 
 G = [(-512, -70), (-400, -84), (-290, -66), (-180, -92), (-60, -102), (60, -96), (190, -122), (320, -150), (420, -132), (512, -150)]; L.chasm(G, 60, 50, 7, 4, floor=-3)
 for x, z, h in ((-60, -57, 49), (-60, -147, 50)): L.flat(x, z, 0, square=(7, 9), h=h, fall=5)
 # ---------------------------------------------------------------- roads
-L.road([(392, 412), (372, 384), (330, 352), (300, 330), (280, 304), (262, 280), (226, 248), (178, 214), (128, 186), (104, 150)], 4.6, name="the Petitioners' Road"); L.road([(104, 150), (100, 96), (62, 46), (8, 14), (-34, -4), (-56, -28), (-60, -50)], 4.6, name="the Petitioners' Road")
+L.road([(392, 412), (372, 384), (330, 352), (300, 330), (280, 304), (262, 280), (226, 248), (178, 214), (138, 187), (119, 160), (111, 134)], 4.6, name="the Petitioners' Road"); L.road([(111, 134), (100, 96), (62, 46), (8, 14), (-34, -4), (-56, -28), (-60, -50)], 4.6, name="the Petitioners' Road")
 L.road([(-60, -154), (-60, -200), (-60, -262), (-60, -320), (-60, -340)], 8.0, level=0.3, name="the King's Mile"); L.road([(-34, -4), (-92, 22), (-150, 44), (-206, 58), (-262, 62)], 3.6, name="the Kitchen Path"); L.road([(-206, 58), (-176, 104), (-142, 140), (-108, 176), (-60, 200)], 3.0, name="Lakeside Walk")
-L.road([(262, 280), (300, 236), (334, 184), (350, 138)], 3.4, name="Midwinter Lane"); L.road([(-108, 176), (-128, 240), (-142, 300)], 2.8, name="Watchman's Climb"); L.road([(-262, 62), (-318, 112), (-362, 176), (-390, 230)], 3.0, name="the Pinewood Track"); L.road([(100, 96), (160, 52), (206, -20), (270, -26), (326, -34)], 3.0, name="the Glacier Track")
+L.road([(262, 280), (300, 236), (334, 184), (350, 138)], 3.4, name="Midwinter Lane"); L.road([(-108, 176), (-128, 240), (-142, 300)], 2.8, name="Watchman's Climb"); L.road([(-250, 63), (-254, 80), (-274, 88), (-318, 112), (-342, 146), (-362, 176), (-390, 230)], 3.0, name="the Pinewood Track"); L.road([(100, 96), (160, 52), (206, -20), (270, -26), (326, -34)], 3.0, name="the Glacier Track")
 L.road([(-60, -262), (-130, -270), (-210, -262), (-296, -250)], 3.0, name="the Physic Walk")
 pav = np.maximum(L.blob(-60, -322, 32, 6), 1 - smooth(0, 4, np.maximum(np.abs(X + 60) - 7.5, 0) + np.maximum(np.abs(Z + 240) - 88, 0))); L.zonepave = pav; L.path = np.maximum(L.path, pav)
 # ---------------------------------------------------------------- ground cover: snow lies over everything, stone shows on the steeps
@@ -66,7 +66,7 @@ for i in range(46):
     if abs(x + 60) < 34 or abs(x) > 480: continue
     L.put("wait/ice_a" if r.random() < 0.6 else "wait/ice_b", x, z, r.random() * 360, r.uniform(0.7, 1.7), -0.3, block=4)
 for x, z, y, s in ((236, -78, 30, 1.0), (300, -84, 200, 0.8), (372, -80, 120, 1.1), (-330, -20, 60, 0.9), (-210, -160, 100, 1.0), (120, -170, 10, 0.9), (420, 40, 80, 1.0), (-440, 60, 40, 1.0), (60, -230, 220, 0.9)): L.put("wait/ice_c", x, z, y, s, -0.6, block=9)
-L.put("wait/arch", 154, 58, 130, block=5); L.put("wait/arch", -342, 146, 48, 1.1, block=5); L.put("wait/arch", 276, -28, 88, 1.2, block=5)
+L.put("wait/arch", 154, 58, 130, block=5); L.put("wait/arch", -342, 146, -35, 1.1, block=5); L.put("wait/arch", 276, -28, 88, 1.2, block=5)
 # ---------------------------------------------------------------- fights
 camp(L, "w_wolves", 338, 356, 15, ["frost_hound"] * 3, 9, fire=False); camp(L, "w_queue", 150, 196, 14, ["courtier", "courtess"], 9, fire=False); camp(L, "w_shore", 104, 84, 15, ["frost_hound", "frost_hound", "wraith"], 9, chest=2, fire=False); camp(L, "w_midwinter", 352, 142, 20, ["linger_soldier", "linger_soldier", "wraith", "courtess"], 10, chest=2, fire=False)
 camp(L, "w_kitchens", -196, 66, 16, ["courtier", "courtier", "courtess"], 10, fire=False); camp(L, "w_walk", -128, 152, 15, ["wraith", "wraith"], 10, fire=False); camp(L, "w_watch", -136, 268, 16, ["frost_hound"] * 4 + ["wraith"], 10, chest=2, fire=False); camp(L, "w_glacier", 330, -34, 22, ["old_rime"], 13, tier="elite", chest=3, fire=False)

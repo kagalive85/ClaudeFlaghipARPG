@@ -359,6 +359,11 @@ func _light_shot(w: Actor) -> void:
 	var h := _head_of(w); var c: Vector3 = shot.p0 - h; var d := c.length(); c.y = 0.0; c = c.normalized() if c.length() > 0.05 else Vector3.BACK
 	var r := c.cross(Vector3.UP); if G.atmos.sun.global_basis.z.dot(r) < 0.0: r = -r
 	var big := clampf(w.tall / 1.8, 0.85, 2.4); shot.lit = w; shot.lamp = smoothstep(8.5, 3.4, d); shot.key = (c * 1.2 + r * 1.1 + Vector3(0, 0.55, 0)) * big; shot.rim = (c * -1.05 - r * 0.8 + Vector3(0, 0.7, 0)) * big; shot.reach = 3.6 * big
+	var lit := 0.0   # a fire or a window that already lights the face leaves less for the lamps to do
+	for o: OmniLight3D in G.main.find_children("*", "OmniLight3D", true, false):
+		if o == key or o == rim or not o.is_visible_in_tree(): continue
+		var q := o.global_position.distance_to(h) / o.omni_range; if q < 1.0: lit += o.light_energy * pow(1.0 - pow(q, 4.0), 2.0) * pow(maxf(q * o.omni_range, 0.3), -o.omni_attenuation)
+	shot.lamp /= 1.0 + 2.0 * lit
 ## Whoever stands nearest to where the lens is looking.
 func _subject(l: Vector3) -> Actor:
 	var best: Actor = null; var bd := 1.3

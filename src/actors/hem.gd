@@ -12,7 +12,7 @@ var capes := []                # the same for a cape, which has to clear the ski
 var pelvis := -1
 var unrest := Basis()
 var share := 1.0
-var legs := []                 # [bone a, bone b or -1, share, radius, slope]
+var legs := []                 # [bone a, bone b or -1, share, radius, slope, used from a distance too]
 
 func setup(b: Body, tip: float) -> bool:
 	var sk := b.skel; pelvis = b.bones.get("pelvis", -1); if pelvis < 0: return false
@@ -30,19 +30,20 @@ func setup(b: Body, tip: float) -> bool:
 	for ch in capes: ch[2] = (ch[1] as Vector3).rotated(Vector3.UP, 0.27); ch[3] = (ch[1] as Vector3).rotated(Vector3.UP, -0.27)
 	for s in ["l", "r"]:
 		for q in LEG:
-			var a: int = b.bones.get(q[0] + s, -1); if a >= 0: legs.append([a, b.bones.get(q[1] + s, -1) if q[1] != "" else -1, q[2], q[3] * wide + 0.008, q[4]])
+			var a: int = b.bones.get(q[0] + s, -1); if a >= 0: legs.append([a, b.bones.get(q[1] + s, -1) if q[1] != "" else -1, q[2], q[3] * wide + 0.008, q[4], q[0] == "calf_" and q[2] != 0.35 or q[0] == "ball_"])
 	return not legs.is_empty()
 
 func _process_modification_with_delta(_dt: float) -> void:
 	var sk := get_skeleton(); var cam := sk.get_viewport().get_camera_3d()
-	if cam and cam.global_position.distance_squared_to(sk.global_position) > FAR * FAR: return
+	var far := cam.global_position.distance_squared_to(sk.global_position) if cam else 0.0
+	if far > FAR * FAR: return
 	# Everything is reckoned in the standing body's frame, so it holds for people who sit, lean or lie as well.
-	var P := sk.get_bone_global_pose(pelvis); var turn := P.basis.orthonormalized() * unrest; var back := turn.inverse(); var c := P.origin; var S := PackedVector3Array(); var rad := PackedFloat32Array()
+	var P := sk.get_bone_global_pose(pelvis); var turn := P.basis.orthonormalized() * unrest; var back := turn.inverse(); var c := P.origin; var S := PackedVector3Array(); var rad := PackedFloat32Array(); var say := PackedFloat32Array()
 	for q in legs:
+		if far > 100.0 and not q[5]: continue
 		var a := sk.get_bone_global_pose(q[0]).origin
 		if q[1] >= 0: a = a.lerp(sk.get_bone_global_pose(q[1]).origin, q[2])
-		S.append(back * (a - c)); rad.append(q[3])
-	var say := PackedFloat32Array(); for q in legs: say.append(q[4])
+		S.append(back * (a - c)); rad.append(q[3]); say.append(q[4])
 	floor_y = 0.025 - c.y if turn.y.y > 0.8 else -9.0
 	var under := PackedVector3Array()
 	for ch in chains: _hold(sk, ch, S, rad, say, share, turn, back, c, under)
@@ -57,7 +58,12 @@ func _hold(sk: Skeleton3D, ch: Array, S: PackedVector3Array, rad: PackedFloat32A
 	for b in L:
 		var g := sk.get_bone_global_pose(b); G_.append(g.basis); pts.append(back * (g.origin - c))
 	pts.append(pts[n - 1] + back * (G_[n - 1] as Basis).y.normalized() * len[n - 1]); var moved := false; var laid := false
-	for k in m: want[k] = (maxf(S[k].dot(ul), S[k].dot(ur)) + rad[k]) * sh
+	var most := -9.0
+	for k in m: want[k] = (maxf(S[k].dot(ul), S[k].dot(ur)) + rad[k]) * sh; most = maxf(most, want[k])
+	var near := 9.0; for j in range(1, n + 1): near = minf(near, pts[j].dot(u))
+	if near > most * 1.12 and pts[n].y > floor_y and (not ch[6] or (pts[n] - pts[n - 1]).dot(ch[5]) > 0.956 * len[n - 1]):   # nothing can touch this chain
+		for j in range(1, n + 1): out.append(pts[j])
+		return
 	for j in range(1, n + 1):
 		var prev := pts[j - 1]; var v := pts[j] - prev; var l := len[j - 1]
 		if moved: v = (v.normalized() + (prev - pts[j - 2]).normalized() * 0.4).normalized() * l; var lean := prev + v - pts[j]; for i in range(j, n + 1): pts[i] += lean   # pushed cloth keeps some of its slope below the push

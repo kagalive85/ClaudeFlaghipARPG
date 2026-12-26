@@ -97,9 +97,18 @@ class Land:
             q = (a[..., 0] + ab[..., 0] * t - s.X) ** 2 + (a[..., 1] + ab[..., 1] * t - s.Z) ** 2; m = q < best; best = np.where(m, q, best); out = np.where(m, v[i] * (1 - t) + v[i + 1] * t, out)
         return out
 
-    def road(s, pts, width=4.0, level=0.75, shoulder=9.0, paint=1.0, sink=0.12, name=None, bridge=None):
-        """A path that is graded into the hillside and painted."""
-        d, I, L = s.dist(pts); hh = np.array([s.at(*p) for p in L]); hh = nd.gaussian_filter1d(hh, 6, mode="nearest"); m = (1 - smooth(width * 0.5, width * 0.5 + shoulder, d)) * level; s.H = s.H * (1 - m) + (s.along(hh, I, L) - sink) * m; w = width * 0.5 + s.noise(14, 2, 77) * 0.9; s.path = np.maximum(s.path, (1 - smooth(w * 0.55, w + 0.8, d)) * paint); s.grass *= smooth(w * 0.6, w + 1.5, d); s.keep = np.maximum(s.keep, m); s.paths.append(dict(pts=L[::2].round(1).tolist(), w=width, name=name)); return L
+    def saddle(s, pts, floor, width=11, side=0.85, seed=66):
+        """A notch through the mountains: along the line the ground is no higher than the given floor heights, and it climbs away on both sides."""
+        d, I, L = s.dist(pts); k = np.linspace(0, len(floor) - 1, len(L)); f = s.along(np.interp(k, np.arange(len(floor)), floor), I, L); up = np.maximum(d - width * (1 + 0.5 * s.noise(40, 3, seed)), 0); top = f + up * side * (1 + 0.55 * s.noise(34, 4, seed + 1)) + up ** 2 * 0.006
+        k = 5.0; h = np.clip(0.5 + 0.5 * (s.H - top) / k, 0, 1); s.H = np.minimum(s.H, s.H * (1 - h) + top * h - k * h * (1 - h))
+
+    def road(s, pts, width=4.0, level=0.75, shoulder=9.0, paint=1.0, sink=0.12, name=None, bridge=None, grade=0.44):
+        """A path that is graded into the hillside and painted. Where the hill is steeper than the grade allows, the road is cut into it."""
+        d, I, L = s.dist(pts); hh = np.array([s.at(*p) for p in L]); hh = nd.gaussian_filter1d(hh, 6, mode="nearest"); go = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; low = np.min(hh[None] + grade * np.abs(go[:, None] - go[None]), axis=1); cut = nd.gaussian_filter1d(hh - low, 2, mode="nearest"); hh = low
+        if cut.max() > 1.5: j = int(np.argmax(cut)); print("  road %s cut %.1f m deep at (%.0f, %.0f), at its ends %.1f and %.1f" % (name, cut.max(), L[j][0], L[j][1], cut[0], cut[-1]))
+        cw = s.along(cut, I, L); level = np.maximum(level, np.maximum(smooth(0.3, 3.0, cw), 0 if level < 0.5 else 1 - smooth(width * 0.5, width * 0.5 + 4, d))); shoulder = shoulder + 1.45 * cw; m = (1 - smooth(width * 0.5, width * 0.5 + shoulder, d)) * level
+        old = getattr(s, "way", 0.0); core = 1 - smooth(width * 0.5, width * 0.5 + 2.5, d); bed = getattr(s, "bed", 0.0); m = np.maximum(m * (1 - old), core * m) * (1 - bed); s.way = np.maximum(old, 1 - smooth(width * 0.5 + 1, width * 0.5 + 7, d)); s.bed = np.maximum(bed, 1 - smooth(width * 0.35, width * 0.65, d))   # a side road does not tilt the road it leaves
+        s.H = s.H * (1 - m) + (s.along(hh, I, L) - sink) * m; w = width * 0.5 + s.noise(14, 2, 77) * 0.9; s.path = np.maximum(s.path, (1 - smooth(w * 0.55, w + 0.8, d)) * paint); s.grass *= smooth(w * 0.6, w + 1.5, d); s.keep = np.maximum(s.keep, m); s.paths.append(dict(pts=L[::2].round(1).tolist(), w=width, name=name)); return L
 
     def near_roads(s): return np.minimum.reduce([s.dist(np.array(p["pts"]))[0] for p in s.paths])
 
@@ -144,7 +153,34 @@ class Land:
         return len(x)
 
     # ---- output
+    LOOSE = {"make/lamp": .35, "make/market": 1.9, "make/haybale": 1.1, "make/signpost": .35, "make/standing_stone": .9, "make/ruin_wall": 1.8, "make/tent": 1.9, "make/war_banner": .4, "make/spears": .8, "make/shield_ground": .6, "make/amber_growth": 1.2, "make/scarecrow": .5, "fae/statue": 1.1, "fae/amber_spire": 1.4, "fae/banner": .4, "fae/tent": 2.4, "fae/lamp": .4, "still/luggage": 1.2, "still/trunk": .7, "still/bench": 1.0, "still/lamp": .4, "still/stones": 1.0, "wait/sign": .5, "wait/snowman": .7, "wait/lamp": .4, "wait/carriage": 1.9, "wait/ice_a": 1.0, "wait/ice_b": 1.0, "wait/ice_c": 1.2, "bloom/foxglove": .9, "bloom/mushroom": 1.0, "bloom/root": 1.7, "bloom/pitcher": .9, "bloom/bell": .5, "bloom/hives": 1.2, "noon/pillar": 1.0, "noon/pillar_broken": 1.1, "noon/palm": .5, "noon/bags": 1.7, "noon/tent_red": 2.6, "noon/tent_blue": 2.6, "noon/banner_red": .5, "noon/banner_blue": .5, "noon/ballista": 1.6, "noon/shard_a": 1.0, "noon/shard_b": 1.0, "noon/shard_c": 1.0, "noon/wave": 1.6, "noon/cactus": .6, "noon/obelisk": 1.1, "hall/lamp_sun": .5, "hall/broken_mirror": 1.0, "gold/lamp": .4, "gold/urn": .6, "gold/topiary_spiral": .9, "gold/topiary_ball": .9, "gold/topiary_lady": .9, "gold/topiary_gent": .9, "gold/bench": 1.0, "gold/table": 1.3, "play/waystone": 1.1, "play/chest": .8, "play/herb": .4, "play/lore": .6, "play/whisperstone": .9, "play/dig": .8, "play/lantern_post": .5}
+    FENCES = ("village/Prop_WoodenFence", "make/drywall", "bloom/trellis")
+
+    def tidy(s):
+        """Nothing loose stands in the middle of a road: it is moved to the verge, and fences leave a gap."""
+        A, B, W = [], [], []
+        for p in s.paths: P = np.array(p["pts"], float); A.append(P[:-1]); B.append(P[1:]); W.append(np.full(len(P) - 1, p["w"] * 0.5))
+        if not A: return
+        A, B, W = np.vstack(A), np.vstack(B), np.concatenate(W); ab = B - A; ll = np.maximum((ab ** 2).sum(1), 1e-6); ends = np.array([q for p in s.paths for q in (p["pts"][0], p["pts"][-1])]); gone, moved = [], []
+        def close(x, z): t = np.clip(((x - A[:, 0]) * ab[:, 0] + (z - A[:, 1]) * ab[:, 1]) / ll, 0, 1); q = A + ab * t[:, None]; d = np.hypot(q[:, 0] - x, q[:, 1] - z) - W; j = int(np.argmin(d)); return d[j], q[j], ab[j] / math.sqrt(ll[j]), W[j]
+        for it in s.items:
+            k = it["k"]; r = next((0.9 for f in s.FENCES if k.startswith(f)), None) or s.LOOSE.get(k) or (0.6 if k.startswith("props/") else 0.9 if k.startswith("village/Prop_") else 0.8 if k.startswith("nature/") else 0.6 if k.startswith("make/headstone") else None)
+            if r is None or "_Y" in it or abs(it.get("y", 0)) > 0.3: continue
+            r = r * max(it.get("s", 1.0), 0.8); x, z = it["x"], it["z"]; d, q, u, w = close(x, z)
+            if d >= r + 0.25 - (0.3 if k.startswith("nature/") else 0): continue
+            if k.startswith(s.FENCES): gone.append(it); continue
+            if k.startswith("play/") and np.hypot(ends[:, 0] - x, ends[:, 1] - z).min() < 5.0 and it.get("id", "").startswith("lore"): continue
+            for step in range(8):
+                n = np.array([-u[1], u[0]]); side = 1.0 if (x - q[0]) * n[0] + (z - q[1]) * n[1] >= 0 else -1.0; x, z = q + n * side * (w + r + 0.35 + 0.1 * step); d, q, u, w = close(x, z)
+                if d >= r + 0.2: break
+            else:
+                if not k.startswith("play/"): gone.append(it); continue
+            dx, dz = x - it["x"], z - it["z"]; moved.append((k, round(math.hypot(dx, dz), 1))); m = s.marks.get(it.get("id", "-")); it["x"], it["z"] = round(float(x), 2), round(float(z), 2)
+            if m: m["x"], m["z"] = round(m["x"] + float(dx), 2), round(m["z"] + float(dz), 2)
+        s.items = [i for i in s.items if not any(i is g for g in gone)]; print("  roads cleared: moved", moved, "| taken away", [g["k"] for g in gone])
+
     def save(s, meta=None, palette=None):
+        s.tidy()
         for q in [*s.items, *[m for m in s.marks.values() if isinstance(m, dict)]]:
             if "_Y" in q: q["y" if "k" in q else "dy"] = round(q.pop("_Y") - s.at(q["x"], q["z"]), 3)
         d = os.path.join(ROOT, "assets/world", s.name); os.makedirs(d, exist_ok=True); lo, hi = float(s.H.min()), float(s.H.max()); q = ((s.H - lo) / (hi - lo) * 65535).round().astype("<u2"); open(f"{d}/height.bin", "wb").write(zlib.compress(q.tobytes(), 9)); sl = s.slope(); rock = np.clip(np.maximum(s.rock, smooth(0.70, 1.25, sl + s.noise(9, 2, 301) * 0.12)), 0, 1)

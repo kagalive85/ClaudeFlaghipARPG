@@ -99,7 +99,8 @@ func _evergold() -> void:
 	G.s.quests["the_long_autumn"] = 3; await to("evergold"); await talk("footman"); ok(G.s.rites.has("footman"), "rite: footman"); await things()
 func _supers() -> void:
 	for q in [["unpaid_toll", "drowned_bell"], ["grandmother_moth", "moth_ring"], ["first_grave", "grave_ring"]]:
-		await to("amberwold", q[1]); await use("super_" + q[0]); await wait(3.5); ok(main.boss_foe != null, q[0] + " rises"); await fell_all(120.0, 90.0); await wait(4.5); await calm(); ok(q[0] in G.s.trophies, q[0] + " falls")
+		G.s.lvl = maxi(G.s.lvl, 28); await to("amberwold", q[1]); await use("super_" + q[0]); for i in 7: G.hero.hp = G.hero.max_hp; await wait(0.5)   # a beginner would not live to see the test begin
+		ok(main.boss_foe != null, q[0] + " rises"); await fell_all(120.0, 90.0); await wait(4.5); await calm(); ok(q[0] in G.s.trophies, q[0] + " falls")
 func _rest() -> void:
 	print("  rites %d, stones %d, letters %d, lore %d, trophies %s, bag %d, level %d" % [G.s.rites.size(), G.s.stones.size(), G.s.letters.size(), G.s.lore.size(), G.s.trophies, G.s.bag.size(), G.s.lvl]); print("  unique things: ", G.s.bag.filter(func(i): return i.get("uniq", "") != "").map(func(i): return i.uniq)); print("  sounds missing: ", Snd.lost.size())
 	if Boot.args.has("only"): return

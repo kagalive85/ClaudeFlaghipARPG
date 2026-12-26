@@ -184,7 +184,7 @@ func _light_way() -> void:
 func _light_shrine(h := 2.2) -> void: _orb(Vector3(0, h, 0), Color("ffb84a"), 2.6); if parts_.has("orb_l"): parts_.orb_l.omni_range = 14.0; parts_.orb_l.light_energy = 3.0
 func _fire() -> void:
 	var p := Fx.parts({tex = "flame", n = 22, life = 0.75, size = [0.4, 0.7], cols = [Color(1.0, 0.8, 0.35, 0.9), Color(1.0, 0.3, 0.05, 0.0)], vel = [0.8, 1.6], mode = "add", box = Vector3(0.18, 0.04, 0.18)}); if p: p.position.y = 0.25; add_child(p)
-	var l := OmniLight3D.new(); l.light_color = Color("ff9a4a"); l.light_energy = 3.0; l.omni_range = 9.0; l.position.y = 0.9; l.shadow_enabled = it.get("id", "") == "ash_fire"; l.distance_fade_enabled = true; l.distance_fade_begin = 55.0; add_child(l); parts_.fire = l; Snd.loop("fire_loop", self, -8.0, 14.0)
+	var l := OmniLight3D.new(); l.light_color = Color("ff9a4a"); l.light_energy = 1.7; l.omni_attenuation = 0.5; l.omni_range = 10.0; l.position.y = 0.9; l.shadow_enabled = it.get("id", "") == "ash_fire"; l.distance_fade_enabled = true; l.distance_fade_begin = 55.0; add_child(l); parts_.fire = l; Snd.loop("fire_loop", self, -8.0, 14.0)
 func _veil(c: Color) -> void:
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(it.get("vw", 3.4), it.get("vh", 4.4)); q.mesh = m; var s := ShaderMaterial.new(); s.shader = Mats.shader("veil"); s.set_shader_parameter("col", c); q.material_override = s; q.position = Vector3(0, m.size.y * 0.5 + 0.1, 0); add_child(q); var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 2.0; l.omni_range = 9.0; l.position = Vector3(0, 2, 1.2); l.distance_fade_enabled = true; add_child(l)
 func _wither(t := 0.0) -> void:
