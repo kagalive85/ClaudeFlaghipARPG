@@ -153,10 +153,20 @@ class Cap extends Control:
 	var a := ""
 	var h := 30.0
 	var last := ""
+	var mid := false
+	var mid_x := 0.0
+	const FACE := {"A": "8fc46a", "B": "e2705a", "X": "6fa6e6", "Y": "ecc456"}
 	func _init(action: String, height := 30.0) -> void: a = action; h = height; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_vertical = Control.SIZE_SHRINK_CENTER; fit()
-	func fit() -> void: last = name_(); var w := Pen.font("scb").get_string_size(last, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.60)).x + h * 0.55; custom_minimum_size = Vector2(maxf(h, w) if not mouse() else h * 0.8, h); queue_redraw()
+	func fit() -> void:
+		last = name_(); var w := Pen.font("scb").get_string_size(last, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.60)).x + h * 0.55
+		custom_minimum_size = Vector2(h if cross() else maxf(h, w) if not mouse() else h * 0.8, h)
+		if mid: position.x = mid_x - custom_minimum_size.x * 0.5
+		queue_redraw()
 	func name_() -> String: return Keys.label(a) if Keys.info.has(a) else a
 	func mouse() -> bool: return not Keys.pad and last.ends_with("Mouse")
+	func cross() -> bool: return Keys.pad and last.begins_with("D-pad")
+	## Keeps the cap centred on x, whatever is written on it.
+	func centre(x: float, y: float) -> void: mid = true; mid_x = x; position = Vector2(x - custom_minimum_size.x * 0.5, y)
 	func _process(_d: float) -> void: if name_() != last: fit()
 	func _draw() -> void:
 		var b := StyleBoxFlat.new(); b.bg_color = Color("2a1d12"); b.border_color = Color(Pen.GOLD, 0.9); b.set_border_width_all(1); b.border_width_bottom = 3; b.set_corner_radius_all(int(h * (0.18 if not Keys.pad else 0.5))); b.anti_aliasing = true; var R := Rect2(Vector2.ZERO, custom_minimum_size)
@@ -166,7 +176,16 @@ class Cap extends Control:
 			elif last.begins_with("Right"): q.corner_radius_top_right = int(h * 0.3); draw_style_box(q, Rect2(w * 0.5 + 1, 2, w * 0.5 - 3, h * 0.42))
 			else: q.set_corner_radius_all(2); draw_style_box(q, Rect2(w * 0.5 - 2.5, h * 0.12, 5, h * 0.3))
 			draw_line(Vector2(1, h * 0.47), Vector2(w - 1, h * 0.47), Color(Pen.GOLD, 0.8), 1.0); return
-		draw_style_box(b, R); var f := Pen.font("scb"); var fs := int(h * 0.60); var tw := f.get_string_size(last, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; draw_string(f, Vector2((R.size.x - tw) * 0.5, h * 0.67), last, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Pen.HI)
+		if cross():
+			var m := R.size * 0.5; var l := h * 0.46; var w := h * 0.17; var dark := Color("2a1d12"); var rim := Color(Pen.GOLD, 0.9)
+			for g in [1.2, 0.0]:
+				var q: Color = rim if g > 0.0 else dark; draw_rect(Rect2(m.x - l - g, m.y - w - g, (l + g) * 2.0, (w + g) * 2.0), q); draw_rect(Rect2(m.x - w - g, m.y - l - g, (w + g) * 2.0, (l + g) * 2.0), q)
+			var d: Vector2 = {"up": Vector2.UP, "down": Vector2.DOWN, "left": Vector2.LEFT, "right": Vector2.RIGHT}.get(last.get_slice(" ", 1), Vector2.ZERO)
+			if d != Vector2.ZERO: var a0 := m + d * (w + 1.0); var a1 := m + d * (l - 1.5); var o := Vector2(d.y, d.x).abs() * (w - 1.5); draw_rect(Rect2(Vector2(minf(a0.x, a1.x), minf(a0.y, a1.y)) - o, (a1 - a0).abs() + o * 2.0), Pen.HI)
+			return
+		var ink: Color = Color(FACE[last]) if Keys.pad and FACE.has(last) else Pen.HI
+		if ink != Pen.HI: b.border_color = Color(ink, 0.95); b.set_border_width_all(2)
+		draw_style_box(b, R); var f := Pen.font("scb"); var fs := int(h * 0.60); var tw := f.get_string_size(last, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; draw_string(f, Vector2((R.size.x - tw) * 0.5, h * 0.67), last, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 ## Brush bar with a trailing loss.
 class Bar extends ColorRect:

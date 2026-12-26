@@ -41,8 +41,12 @@ fence(L, [(-54.8, 178.4), (-65.2, 180.4), (-67.2, 167.6)]); L.put("nature/Common
 L.put("make/skeps", -20.4, 198.4, 196, block=2); L.clear(-20.4, 198.4, 1.6); L.put("make/washing", -3.4, 180.4, 18, block=3); L.clear(-3.4, 180.4, 1.8); L.put("make/washing", -62.6, 122.4, 40, block=3)
 # ---------------------------------------------------------------- the turnip field, orchard and mill
 fence(L, [(46, 188), (112, 202), (106, 246), (40, 232), (46, 188)], gaps=((62, 192, 4),)); L.mark("turnip_field", 74, 212, 200); L.mark("field_gate", 60, 196, 160)
-for i in range(9):
-    for j in range(13): a = math.radians(-12); u, v = (j - 6) * 4.6, (i - 4) * 4.0; L.put("make/turnip", 78 + u * math.cos(a) - v * math.sin(a), 218 + u * math.sin(-a) + v * math.cos(a), (i * 37 + j * 91) % 360, 0.85 + ((i * 7 + j * 3) % 5) * 0.08)
+Q = random.Random(12); ca, sa = math.cos(math.radians(12)), math.sin(math.radians(12)); FIELD = lambda u, v: (76 + u * ca - v * sa, 217 + u * sa + v * ca)
+for i in range(23):   # long rows, as a plough leaves them, and the worst of it where the husklings have been at the winter store
+    for j in range(15):
+        u, v = (j - 7) * 4.0, (i - 11) * 1.64; x, z = FIELD(u, v)
+        if any(math.hypot(x - a, z - b) < c for a, b, c in ((82, 214, 1.5), (98, 226, 2.6), (100, 230, 2.6), (62, 192, 4.5))): continue
+        d = math.hypot(x - 74, z - 212); t = Q.random(); L.put("make/turnip_row_%d" % (3 if t < (0.85 if d < 6 else 0.5 if d < 12 else 0.10) else 2 if t > 0.62 else 1), x, z, -12 + 180 * (Q.random() < 0.5))
 L.put("make/scarecrow", 82, 214, 190, block=1); L.put("make/haybale", 98, 226, 40, block=2); L.put("make/haybale", 100, 230, 80, block=2)
 for i in range(5):
     for j in range(5): L.put("nature/CommonTree_5", -92 + j * 10 + (i % 2) * 3, 300 + i * 10, (i * 53 + j * 97) % 360, 0.9, block=3, tint=0.15 + 0.1 * ((i + j) % 3))
@@ -97,4 +101,7 @@ for X, Z, a in ring(5, 12.5, 294, 270, 100): L.put("make/standing_stone", X, Z, 
 # ---------------------------------------------------------------- growing things
 L.scatter({"nature/TwistedTree_1": 1, "nature/TwistedTree_2": 1, "nature/TwistedTree_3": 1, "nature/TwistedTree_4": 1, "nature/TwistedTree_5": 1}, wood * (1 - high) * 0.62, 11.5, (0.85, 1.45), 0.7, seed=1); L.scatter({"nature/CommonTree_1": 1, "nature/CommonTree_2": 1, "nature/CommonTree_3": 1, "nature/CommonTree_4": 1}, np.clip(wood * 0.55 + 0.05 * far_road * town * (1 - plate), 0, 1) * (1 - high * 0.7), 8.5, (1.3, 2.2), 0.8, seed=2); L.scatter({"nature/Pine_1": 1, "nature/Pine_2": 1, "nature/Pine_3": 1, "nature/Pine_4": 1.4}, np.clip(high * 0.6 + wood * 0.05, 0, 1) * (1 - plate) * far_road, 7.5, (1.4, 2.6), 1.0, seed=3); L.scatter({"nature/DeadTree_1": 1, "nature/DeadTree_3": 1}, 0.025 * far_road * (1 - plate) * town, 14, (0.6, 1.0), 0.8, seed=4)
 L.scatter({"nature/Bush_Common": 2, "nature/Bush_Common_Flowers": 1}, np.clip(wood * 0.32 + 0.05, 0, 1) * (1 - plate * 0.8) * far_road, 5.0, (0.8, 1.7), 0.8, seed=5); L.scatter({"nature/Rock_Medium_1": 1, "nature/Rock_Medium_2": 1, "nature/Rock_Medium_3": 1}, np.clip(0.05 + 0.5 * smooth(0.5, 0.9, L.slope()), 0, 0.55) * (1 - plate) * far_road, 9, (0.5, 2.4), 1.6, seed=6, sink=-0.35)
+# ---------------------------------------------------------------- the last touches to the ground: the ploughed field, and yards that hens have scratched bare
+L.flat(76, 217, 0, square=(31, 20), yaw=-12, fall=13); L.till(76, 217, 30.6, 19.6, 12)
+for x, z, r in ((-55.5, 167.5, 2.4), (-52.6, 171.0, 1.4), (4.0, 181.0, 2.6), (7.4, 184.0, 1.5), (-251.0, 276.0, 2.4), (-247.6, 279.0, 1.4)): L.yard(x, z, r, 3.0, 0.9)
 L.save(dict(title="The Amberwold", ground="amberwold", music="amberwold", start="ashgrove_plot", places=[["Harrowdene", -30, 150], ["Ashgrove", ax, az], ["The Hollow Oak", 20, -404], ["Alder Mere", 345, 190], ["The Old Priory", 245, -235], ["Watcher's Ridge", -250, -190], ["The Gilders' Quarry", 196, 6], ["The Mustering Field", -352, 66], ["The Quiet Barrow", -420, 172], ["The Crossroads", -30, -62], ["Fool's Dawn", -119, -128], ["The Old Orchard", -70, 330], ["Gnarl's Hollow", 300, -400], ["The Waiting", -392, -430], ["The Overbloom", 478, -160], ["The Glassnoon", 424, 466]], paved=[[-30, 150, 20], [-250, -190, 9], [402, 66, 11], [245, -235, 17], [20, -374, 12], [-235, 268, 8]]), dict(tree="a4522a"))

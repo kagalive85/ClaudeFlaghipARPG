@@ -144,6 +144,11 @@ class Land:
         """Ground worn bare by work."""
         s.path = np.maximum(s.path, np.clip(s.blob(x, z, r, fall) * (1.0 + 0.45 * s.noise(7, 3, 412)), 0, 1) * paint)
 
+    def till(s, x, z, hw, hd, yaw):
+        """A ploughed field: bare earth to its headlands, which wander a little."""
+        c, w = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); u = (s.X - x) * c + (s.Z - z) * w; v = -(s.X - x) * w + (s.Z - z) * c; e = 0.8 * s.noise(9, 2, 416) + 0.5 * s.noise(3.5, 2, 417)
+        d = np.maximum(np.abs(u) - hw, np.abs(v) - hd) + e; s.path = np.maximum(s.path, (1 - smooth(-0.9, 1.1, d)) * 0.96)
+
     def cobble(s, rounds=(), lanes=()):
         """Cobbles laid by people, not by compasses: round places (x, z, r) and lanes (points, width) that run into each other, with an edge the grass has been nibbling at."""
         e = 1.5 * s.noise(9, 2, 414) + 0.9 * s.noise(3.5, 2, 415); k = np.zeros_like(s.H); q = np.zeros_like(s.H)

@@ -343,17 +343,18 @@ func _codex() -> void:
 	sheet(110, 126, 330, 860, v, {l = 24}); var L := Pen.vbox(0); side = box(850, 126, 970, 860); var first: Control = null
 	for e in _entries(shelf):
 		var b := Pen.Btn.new(e.name if e.known else "Not yet", func(): if e.has("play"): e.play.call(), {size = 24, icon = e.get("icon", "")}); b.disabled = not e.known; if not e.known: b.focus_mode = FOCUS_NONE
-		L.add_child(b); b.focus_entered.connect(func(): _entry(e)); if first == null and e.known: first = b
+		if e.get("fresh", false): b.tag = "•"
+		L.add_child(b); b.focus_entered.connect(func(): _entry(e); if e.has("of"): Lore.looked(e.of); b.tag = ""; b.queue_redraw()); if first == null and e.known: first = b
 	sheet(455, 126, 380, 860, Pen.scroll(L), {l = 22}); if first: first.grab_focus.call_deferred()
 	else: side.add_child(Pen.text("Nothing written here yet.", 28, Pen.DIM, "fell_it"))
 	footer([["Enter", "Listen"], ["Esc", "Close"]] if shelf == "voices" and not Keys.pad else [["Esc", "Close"]] if not Keys.pad else [["LB RB", "Turn page"], ["B", "Close"]])
 
-func _count(s: String) -> String: var E := _entries(s); return "%d/%d" % [E.filter(func(e): return e.known).size(), E.size()]
+func _count(s: String) -> String: var E := _entries(s); return ("•  " if E.any(func(e): return e.get("fresh", false)) else "") + "%d/%d" % [E.filter(func(e): return e.known).size(), E.size()]
 func _entries(s: String) -> Array:
 	var o := []
 	match s:
 		"beasts": for k in Bestiary.D: var d: Dictionary = Bestiary.D[k]; if d.has("moves") and d.get("tier", "") != "" and k != "stag": o.append({name = d.name, known = int(G.s.seen.get(k, 0)) > 0, beast = k, text = d.get("lore", "")})
-		"people", "places", "year": for e in Lore.ENTRY: if e.shelf == s: o.append({name = e.name, known = Lore.known(e), text = e.text, paper = true})
+		"people", "places", "year": for e in Lore.ENTRY: if e.shelf == s: o.append({name = e.name, known = Lore.known(e), text = "\n\n".join(Lore.pages(e)), paper = true, fresh = Lore.fresh(e), of = e})
 		"pages": for k in Lore.BOOK: var b: Dictionary = Lore.BOOK[k]; o.append({name = b.name, known = k in G.s.lore, text = b.text, by = b.by, paper = true})
 		"voices":
 			for q in [["a", "hart", "The Hart"], ["w", "king", "The King"], ["o", "may", "The Mother"], ["g", "sun", "The Prince"], ["b", "boots", "The Boots"]]: for i in 5: var id := "whisper_%s%d" % [q[0], i + 1]; var n := "whisper.%s%d" % [q[1], i + 1]; o.append({name = "%s, %s" % [q[2], ["one", "two", "three", "four", "five"][i]], known = id in G.s.stones, icon = "whisper", text = _said(n), paper = true, play = func(): _speak(n)})

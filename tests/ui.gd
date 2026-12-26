@@ -40,6 +40,10 @@ func _words(x: Node) -> String:
 func _show(n: String, sub: String) -> void:
 	match n:
 		"hud": G.ui.hud.modulate.a = 1.0; G.ui.prompt("Rest at Ashgrove"); G.toast("Waystone woken: Ashgrove", "good"); G.bus.lesson.emit("dodge") if false else G.ui.lesson("dodge"); for k in 3: G.ui.loot_line(["Hardwood ×3", "Gilded Longsword of the Last Leaf", "Clear Rimestone"][k], [Color("a87a4a"), Color("5aa0e8"), Color("9fdcff")][k], ["hardwood", "sword", "gems"][k])
+		"hudpad": Keys.pad = true; await _show("hud", sub)
+		"late":
+			for q in ["prologue", "first_funeral", "the_patient_king", "nine_forever", "something_finished"]: G.s.quests[q] = 9
+			G.s.hours = ["hern", "orrin"]; G.s.flags["wren_with"] = 1; G.s.letters = ["letter_1", "letter_2", "letter_3", "letter_4", "letter_5", "letter_6"]; G.s.seen["codex:hollis"] = 2
 		"banner": G.ui.banner("The Amberwold", "Where it is always about to be evening", true)
 		"boss": var f := Foe.new(); f.def = Bestiary.get_def("hern"); f.kind_id = "hern"; f.title = "Hern, the Hart of Autumn"; f.max_hp = 100.0; f.hp = 62.0; f.max_poise = 100.0; f.poise = 40.0; f.boss = true; G.ui.boss(f); G.ui.boss_card("Hern", "The Hart of Autumn, Last to Leave")
 		"talk": G.ui.boss(null); G.ui.scene_on("talk"); G.ui.line("Wren", "I'm not frightened of it. I'd just like *somebody* to have written down what it does.", 60.0, "talk"); G.ui.choices(["It takes the pain away. That's all it does.", "Ask me again at the fire.", "You could write it down."], func(_i): pass)

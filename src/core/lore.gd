@@ -40,6 +40,9 @@ const ENTRY := [
 	{id = "lingerers", shelf = "year", name = "Lingerers", g = "quest:prologue>=9", text = "The ones who ought to have died and could not. Some have gone wild with it. A few have only sat down somewhere to wait, and will talk to you, if you've the time. Those can be given a Last Rite."},
 	{id = "reaping", shelf = "year", name = "The Reaping Hour", g = "quest:prologue>=9", text = "Death's own hour, lent to Hollis with the scythe. Fighting fills the Toll. Spend it, and the world goes slow and grey, and whatever you bring down inside it stays down. Finish one by hand and the Toll of the rest is worth more."},
 	{id = "rite_words", shelf = "year", name = "The Rite", g = "rites>=1", text = "Here is the earth that fed you.\nHere is the hand that knew you.\nNothing is owed. Nothing is left undone.\nGo on ahead. I'll keep the lantern lit.\n\nTen generations of Ashgroves learned it. Nine never got to use it as often as they'd have liked, and the tenth never got to use it at all, until now."},
+	{id = "end1", shelf = "year", name = "The year that turned", g = "ended:1", text = "A boy in Harrowdene grew half an inch, and they had to stop because of the noise everybody was making. A woman does the weeding on Thursdays. One page of the book is in the gravedigger's handwriting. It says thank you for the walk."},
+	{id = "end2", shelf = "year", name = "The year with a chair in it", g = "ended:2", text = "He rows now. She walked everywhere, twice, and ate her vegetables, and kept him waiting for sixty-three years. A very tall gentleman lives by the square and grows the worst turnips in the valley. He'll show you them."},
+	{id = "end3", shelf = "year", name = "The year that didn't", g = "ended:3", text = "Nobody had to say goodbye. They're all there still, by the fire, and it's a nice afternoon, and she coughs, and he makes the tea. The boats have been varnished again."},
 	{id = "hollis", shelf = "people", name = "Hollis Ashgrove", g = "", text = "The tenth gravedigger of Harrowdene. He has dug one grave a year for three hundred and eleven years, to keep his hand in. This last one turned out to be his own. He's been told it is very square."},
 	{id = "wren", shelf = "people", name = "Wren", g = "flag:wren_with", text = "She sat up with the grave because it was the first funeral in three hundred years and nobody else had come. She collects last words in a notebook. She has a cough. She says you get used to it."},
 	{id = "elspeth", shelf = "people", name = "Elspeth", g = "quest:the_long_autumn>=2", text = "Ysmere's foundling. The child who rode the hart and dug up the bean and let go of the kite. When she understood what had been done for her, she walked to the harbour and drank until she forgot. Then she put on her boots and went to see the world she'd stopped."},
@@ -65,6 +68,38 @@ const ENTRY := [
 	{id = "p_bloom", shelf = "places", name = "The Overbloom", g = "quest:mother_of_may>=2", text = "Spring's country. Everything here is ripe, and everything is on top of everything else. The nice smell is flowers. The other smell is more flowers."},
 	{id = "p_noon", shelf = "places", name = "The Glassnoon", g = "quest:the_noon_prince>=2", text = "Summer's country, where it's been midday for so long that the sand has melted and set. No shadows. Bring a hat."},
 	{id = "p_gold", shelf = "places", name = "The Evergold", g = "quest:the_long_autumn>=3", text = "One afternoon, kept. There was a kite, and a cake, and a girl who was having a good day. The Queen has never let it get to teatime."}]
+
+## What gets written under an entry once more is known: when, and what.
+const MORE := {
+	"stopping": [["q:first_funeral>=9", "Then Hern lay down under the Oak, and it snowed, and Mother Tansy died on the hill with her hair done. The valley talked of nothing else for a week. It was the first time anything had taken a week."]],
+	"turning": [["q:the_long_autumn>=2", "The Wheel stands at Ashgrove with four Hours in it, and it has moved a hand's breadth. It wants a crown given up before it will go any further."]],
+	"hours": [["hours>=1", "Hern's was the first home, and it brought the snow with it."], ["q:the_long_autumn>=2", "All four are back in the Wheel now. Nobody had seen them in one place for three hundred years, and they seem shy of each other."]],
+	"gilded": [["lucan_fate==2", "Thirty of them stood down at the palace gate, because Ser Lucan asked them to. Several have since asked what day it is."]],
+	"lingerers": [["rites>=4", "Word has got about. They come down to the road now, when they see a hat like yours. Some of them have brushed their coats."], ["rites>=13", "That's all of them. There's nobody sitting by the road any more, and the road looks longer."]],
+	"rite_words": [["rites>=8", "You've stopped having to think about the words. Where to stop for breath is the part that takes practice."]],
+	"hollis": [["q:first_funeral>=9", "He has done a funeral now. It went well. He was told so by the one person in a position to know."], ["carved>=12", "Somebody has been adding to his gravestone. He says it's cheek, and goes up to look at it most days."]],
+	"wren": [["hours>=4", "The cough is worse. She has said it was the cold, and then that it was the pollen, and then that it was the sand. She has run out of weather."], ["q:the_long_autumn>=2", "She had another name once, and a mother. See under Elspeth."]],
+	"death": [["q:first_funeral>=9", "He asked Mother Tansy's leave before he took her hand. He says that's the part they always leave out of the paintings."], ["told:death.stone", "He has beautiful handwriting. You've seen it. It's on your gravestone."]],
+	"ysmere": [["hours>=2", "She counted a child's breathing for nine nights. On the tenth she stopped counting, and so did everything else."], ["q:the_long_autumn>=2", "The one was Elspeth, who is Wren. Every Hour you brought home came out of her, and the Queen has stood and watched you do it."]],
+	"lucan": [["letters>=6", "The sixth letter says that he's sorry. It's the shortest word in it, and he has gone over it twice."], ["lucan_fate==1", "He gave you his whole name, the one his mother used when he was in trouble. You said it back to him. It seemed to be what he had come for."], ["lucan_fate==2", "You told him to carry it, and be useful. He has been asking people ever since whether they need anything lifted."]],
+	"tansy": [["q:first_funeral>=9", "She had it in the snow, with somebody holding her hand. Nobody said she looked well. Pell got the quilt."]],
+	"pell": [["q:nine_forever>=9", "He has a shelf. On it are a petal gone brown, a stone gone cold, and the place where a puddle was. He's proudest of the puddle."]],
+	"brannoc": [["q:something_finished>=9", "It's finished. There's a flaw in the fuller, and the balance is a hair forward, and he cried on it. He has started another one."]],
+	"odile": [["q:unanswered>=9", "She has had her answer, such as it was. The door stands wide open now. It lets the leaves in, and she's stopped minding."]],
+	"finch": [["sanct:library>=1", "Eleven thousand of the books are at Ashgrove. The rest are on the cart. Nobody has liked to ask how big the cart is."]],
+	"nettle": [["hour:maelis", "The hedge has stopped. She went out with the shears one morning and stood there a while. Then she went in and had a second breakfast."]],
+	"isaura": [["told:noon.peace", "It turned out that the war had been about a well, and that the well ran dry on the first day. She and General Corvane had tea. It was four o'clock."], ["told:isaura.peace", "He keeps bees now, and writes to her about them at length. She'd be obliged if you didn't mention that she reads the letters twice."]],
+	"hern": [["hour:hern", "He has put them down now. It was snowing before they touched the floor."]],
+	"orrin": [["hour:orrin", "He asked for the door to be opened. Then he folded his gloves and went through it. He had forgotten that snow was soft."]],
+	"maelis": [["hour:maelis", "It's quiet in the Cradle. The last thing she said was thank you, and she said it to the knife."]],
+	"halcyon": [["hour:halcyon", "He saw one sunset. He asked about orange, and about violet, and he went before anybody could tell him that it does that every night."]],
+	"p_amber": [["hour:hern", "There's snow on it now. The leaves finished falling at about teatime, and people came out of their houses to look at the trees."]],
+	"p_ash": [["rites>=6", "There are new stones among the old ones. He keeps the corners square."], ["q:kept_ground>=9", "It has its fence and its roof and its fire, and a good many more people than he'd planned for."]],
+	"p_oak": [["hour:hern", "Most of Hern's antlers are down there in the dark, where he left them. Moss has started on them, which is new."]],
+	"p_still": [["q:first_funeral>=9", "One of the boats has been out and come back. It has already been varnished again, to be ready for the next."]],
+	"p_wait": [["hour:orrin", "The sun has come up. Half the court slept through it. The other half has put in a complaint about the glare."]],
+	"p_bloom": [["hour:maelis", "It has stopped, nearly everywhere. You can hear one bird at a time. A few of the flowers have tried falling off, and say that there's nothing to it."]],
+	"p_noon": [["hour:halcyon", "It got dark. Two armies lay down on the sand to look at the stars. A good many of them cried, and blamed the sand."]]}
 
 const LESSON := {
 	"look": {name = "Looking about", icon = "eye", text = "Move the {mouse} to look around. Roll the wheel to step closer or further back."},
@@ -105,6 +140,12 @@ static func tip() -> String:
 	return fill(TIPS[deck.pop_back()])
 
 static func known(e: Dictionary) -> bool: return G.test(e.g)
+## An entry as it stands today, paragraph by paragraph.
+static func pages(e: Dictionary) -> Array:
+	return [e.text] + MORE.get(e.id, []).filter(func(m): return G.test(m[0])).map(func(m): return m[1])
+## Has something been written there since he last looked?
+static func fresh(e: Dictionary) -> bool: return known(e) and pages(e).size() > int(G.s.seen.get("codex:" + e.id, 0))
+static func looked(e: Dictionary) -> void: G.s.seen["codex:" + e.id] = pages(e).size()
 static func fill(t: String) -> String:
 	if Keys.pad: t = t.replace("{fwd} {left} {back} {right}", "[k]Left Stick[/k]").replace(" Roll the wheel to step closer or further back.", "")
 	for a in Keys.info: if t.contains("{%s}" % a): t = t.replace("{%s}" % a, "[k]%s[/k]" % Keys.label(a))

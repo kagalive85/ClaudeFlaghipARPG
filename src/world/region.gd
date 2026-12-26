@@ -285,10 +285,10 @@ func _houses() -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = am; mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC; root.add_child(mi); root.add_child(body); add_child(root); things[root.name] = root; await breathe()
 
 # ------------------------------------------------------------------ props and interactive things
-## Where a thing stands and how. Fences and field walls follow the slope.
+## Where a thing stands and how. Fences, field walls and crop rows follow the slope.
 func stand(it: Dictionary, slope := true) -> Transform3D:
 	var k: String = it.k; var s: float = it.s; var f := Basis(Vector3.UP, deg_to_rad(it.r)); var o := Vector3(it.x, h(it.x, it.z) + it.get("y", 0.0), it.z)
-	if not slope or not (k.contains("fence") or k.contains("Fence") or k.contains("drywall")): return Transform3D(f.scaled(Vector3(s, s, s)), o)
+	if not slope or not (k.contains("fence") or k.contains("Fence") or k.contains("drywall") or k.contains("_row_")): return Transform3D(f.scaled(Vector3(s, s, s)), o)
 	var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); return Transform3D(f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0)), o)
 
 func _items() -> void:

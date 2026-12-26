@@ -11,6 +11,7 @@ var pots := []
 var weap := []
 var lvl: Label
 var pts: Label
+var on_pad := false
 var hp_t: Label
 var over: Over
 var compass: Compass
@@ -58,13 +59,13 @@ func _ready() -> void:
 	# --- abilities
 	var bc := Control.new(); bc.mouse_filter = MOUSE_FILTER_IGNORE; add_child(bc); Pen.pin(bc, PRESET_CENTER_BOTTOM, -1, -132); bc.name = "BC"
 	for i in 4:
-		var s := Pen.Seal.new("", 74.0); bc.add_child(s); s.position = Vector2(-166 + i * 84, 14); slots.append(s); var c := Pen.Cap.new("ab%d" % (i + 1), 24.0); bc.add_child(c); c.position = Vector2(-141 + i * 84, 80)
+		var s := Pen.Seal.new("", 74.0); bc.add_child(s); s.position = Vector2(-166 + i * 84, 14); slots.append(s); var c := Pen.Cap.new("ab%d" % (i + 1), 24.0); bc.add_child(c); c.centre(-129 + i * 84, 80)
 	for i in 2:
-		var s := Pen.Seal.new("", 56.0, {square = true}); bc.add_child(s); s.position = Vector2(-238 if i == 0 else 182, 26); weap.append(s); var c := Pen.Cap.new("attack%d" % (i + 1), 24.0); bc.add_child(c); c.position = Vector2(-221 if i == 0 else 199, 80)
+		var s := Pen.Seal.new("", 56.0, {square = true}); bc.add_child(s); s.position = Vector2(-238 if i == 0 else 182, 26); weap.append(s); var c := Pen.Cap.new("attack%d" % (i + 1), 24.0); bc.add_child(c); c.centre(-210 if i == 0 else 210, 80)
 	# --- draughts
 	var rb := Control.new(); rb.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rb); Pen.pin(rb, PRESET_BOTTOM_RIGHT, -44, -132); rb.name = "RB"
 	for i in 2:
-		var s := Pen.Seal.new(["potion_heal", "potion_breath"][i], 66.0, {tint = Color(["e0583a", "5aa4e0"][i])}); rb.add_child(s); s.position = Vector2(-152 + i * 80, 18); var c := Pen.Cap.new(["heal", "breath"][i], 24.0); rb.add_child(c); c.position = Vector2(-131 + i * 80, 80); var n := Pen.text("0", 24, Pen.PAPER, "num", {shade = true}); rb.add_child(n); n.position = Vector2(-98 + i * 80, 6); pots.append([s, n])
+		var s := Pen.Seal.new(["potion_heal", "potion_breath"][i], 66.0, {tint = Color(["e0583a", "5aa4e0"][i])}); rb.add_child(s); s.position = Vector2(-152 + i * 80, 18); var c := Pen.Cap.new(["heal", "breath"][i], 24.0); rb.add_child(c); c.centre(-119 + i * 80, 80); var n := Pen.text("0", 24, Pen.PAPER, "num", {shade = true}); rb.add_child(n); n.position = Vector2(-98 + i * 80, 6); pots.append([s, n])
 	# --- compass
 	compass = Compass.new(); add_child(compass); Pen.pin(compass, PRESET_CENTER_TOP, -360, 22); compass.size = Vector2(720, 60)
 	# --- right side
@@ -85,7 +86,7 @@ func _ready() -> void:
 
 func refresh() -> void:
 	if G.s.is_empty(): return
-	lvl.text = str(G.s.lvl); orb_m.set_shader_parameter("xp", clampf(G.s.xp / float(Skills.xp_for(G.s.lvl)), 0.0, 1.0)); pts.text = ("%d ability points  ·  %s" % [G.s.points, Keys.label("skills")]) if G.s.points > 0 else ""
+	lvl.text = str(G.s.lvl); orb_m.set_shader_parameter("xp", clampf(G.s.xp / float(Skills.xp_for(G.s.lvl)), 0.0, 1.0)); on_pad = Keys.pad; pts.text = ("%d ability point%s  ·  %s" % [G.s.points, "" if G.s.points == 1 else "s", Keys.label("skills")]) if G.s.points > 0 else ""
 	for i in 4: var a: String = G.s.slots[i]; slots[i].set_icon(a); if a != "": slots[i].put("tint", PATH[Skills.def(a).path])
 	for i in 2:
 		var it = G.s.worn.get(["main", "off"][i]); weap[i].set_icon((it.fam if it.fam != "ring" else "ring_w") if it else ""); weap[i].put("gold", Items.col(it) if it else Pen.GOLD); weap[i].put("tint", Items.col(it) if it else Pen.GOLD)
@@ -94,6 +95,7 @@ const PATH := {"might": Color("e0703a"), "finesse": Color("8cc860"), "sorcery": 
 
 func _process(dt0: float) -> void:
 	var dt := dt0 / maxf(Engine.time_scale, 0.01); var h: Hero = G.hero; var show_: bool = h != null and is_instance_valid(h) and G.main != null and G.main.playing and not G.dir.on and G.busy == 0; alpha = move_toward(alpha, 1.0 if show_ else 0.0, dt * 4.0); modulate.a = alpha; visible = alpha > 0.01; if h == null or not is_instance_valid(h) or not visible: _feed(dt); return
+	if on_pad != Keys.pad: refresh()
 	hp.to(clampf(h.hp / h.max_hp, 0.0, 1.0), dt); br.to(clampf(h.breath / h.max_breath, 0.0, 1.0), dt); hp.m.set_shader_parameter("pulse", 1.0 if h.hp < h.max_hp * 0.3 else 0.0); flash_br = maxf(0.0, flash_br - dt * 2.0); br.m.set_shader_parameter("pulse", flash_br * 2.0); hp_t.text = "%d" % ceilf(h.hp)
 	var reaping: bool = h.reap_t > 0.0; orb_m.set_shader_parameter("fill", clampf(h.toll / 100.0, 0.0, 1.0) if not reaping else clampf(h.reap_t / maxf(h.reap_len, 0.1), 0.0, 1.0)); orb_m.set_shader_parameter("full", 1.0 if h.toll >= 100.0 or reaping else 0.0); reap_l.modulate.a = move_toward(reap_l.modulate.a, 1.0 if reaping else 0.0, dt * 3.0)
 	for i in 4:

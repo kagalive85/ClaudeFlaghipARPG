@@ -75,6 +75,8 @@ static func test(c: String) -> bool:
 			"letters": v = s.letters.size()
 			"stones": v = s.stones.size()
 			"carved": v = s.epitaph.size()
+			"told": v = float(s.seen.has("node:" + n))
+			"ended": v = float(int(s.ending) & (1 << int(n)) != 0)
 			_: v = float(flag(k))
 		var ok := v >= r
 		match op:

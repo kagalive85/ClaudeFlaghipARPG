@@ -20,6 +20,61 @@ def ridge(m, x0, x1, z, w=0.62, h=0.15, seed=0):
     r = np.random.default_rng(seed).uniform(0, 6, 3); m.sheet(EARTH, lambda u, v: np.stack([x0 + (x1 - x0) * u, h * np.sin(v * math.pi) * (1 + 0.16 * np.sin(u * 23 + r[0]) + 0.1 * np.sin(u * 51 + v * 9 + r[1])) * np.minimum(1, np.minimum(u, 1 - u) * 14 + 0.25) - 0.015, z - (v - 0.5) * w * (1 + 0.08 * np.sin(u * 17 + r[2]))], -1), 34, 7, 0, 0.45)
 
 
+def furrow(m, half=2.0, w=0.86, h=0.14, seed=0):
+    """Four metres of a long row. The ends run out under the next piece, so a row of any length has no seams."""
+    r = np.random.default_rng(seed).uniform(0, 6, 4); e = 0.34
+    def f(u, v):
+        x = -(half + e) + 2 * (half + e) * u; q = np.clip((half + e - np.abs(x)) / e, 0, 1) ** 0.6; k = np.sin(np.clip(u, 0, 1) * math.pi)
+        y = h * np.sin(v * math.pi) ** 0.8 * (1 + k * (0.15 * np.sin(x * 4.9 + r[0]) + 0.12 * np.sin(x * 11 + v * 8 + r[1]))) * q - 0.02; return np.stack([x, y, -(v - 0.5) * w * (1 + k * 0.09 * np.sin(x * 3.7 + r[2]) + k * 0.05 * np.sin(x * 9 + r[3]))], -1)
+    m.sheet(EARTH, f, 26, 6, 0, 0.42)
+
+
+def turnip(m, p, R, r, greens=7, tint=("leaf:64843a", "leaf:7a9440", "leaf:55763a"), tilt=8, L=1.0):
+    """Shoulders out of the ground, the way they come up by themselves."""
+    m.push(p, (r.uniform(-tilt, tilt), r.random() * 360, r.uniform(-tilt, tilt)))
+    m.lathe("leaf:8c4f78:rough=0.55", [(0, R * 0.74), (R * 0.40, R * 0.76), (R * 0.82, R * 0.52), (R, R * 0.12)], n=9, crease=70); m.lathe("leaf:e2d4c4:rough=0.6", [(R, R * 0.12), (R * 0.95, -R * 0.40), (R * 0.62, -R * 0.95)], n=9, crease=70)
+    for i in range(greens): leaf(m, tint[int(r.integers(len(tint)))], (0, R * 0.66, 0), i * 360 / greens + r.uniform(-16, 16), r.uniform(0.20, 0.30) * L, r.uniform(0.10, 0.15) * L, r.uniform(1.35, 1.9), r.uniform(0.8, 1.5), 0.35, 3, 0.36 + 0.08 * (i % 4))
+    m.pop()
+
+
+def pulled(m, p, R, r):
+    """One that somebody had out of the ground and thought better of."""
+    m.push(p, (r.uniform(62, 86), r.random() * 360, 0)); m.lathe("leaf:8c4f78:rough=0.55", [(0, R * 0.74), (R * 0.40, R * 0.76), (R * 0.82, R * 0.52), (R, R * 0.12)], n=9, crease=70)
+    m.lathe("leaf:e2d4c4:rough=0.6", [(R, R * 0.12), (R * 0.92, -R * 0.42), (R * 0.40, -R * 0.95), (R * 0.10, -R * 1.5), (0, -R * 2.3)], n=9, crease=70)
+    for i in range(5): leaf(m, "leaf:8a8a3c", (0, R * 0.66, 0), i * 72 + r.uniform(-16, 16), r.uniform(0.12, 0.17), 0.10, 2.0, 0.6, 0.3, 3, 0.4)
+    m.pop()
+
+
+@model
+def make__turnip_row_1():
+    """Four metres along x, as the farmer would like it."""
+    m = M(211); r = np.random.default_rng(31); furrow(m, seed=1)
+    for i in range(11): turnip(m, (-1.82 + i * 0.364 + r.uniform(-0.05, 0.05), 0.105, r.uniform(-0.04, 0.04)), r.uniform(0.062, 0.088), r, int(r.integers(6, 9)), L=r.uniform(0.85, 1.2))
+    return m
+
+
+@model
+def make__turnip_row_2():
+    """Four metres along x with gaps, some of it going yellow."""
+    m = M(212); r = np.random.default_rng(32); furrow(m, seed=2)
+    for i in range(11):
+        if i in (3, 7, 8): continue
+        turnip(m, (-1.82 + i * 0.364 + r.uniform(-0.06, 0.06), 0.105, r.uniform(-0.05, 0.05)), r.uniform(0.055, 0.092), r, int(r.integers(5, 8)), ("leaf:64843a", "leaf:9a9a42", "leaf:b8953c") if i in (0, 5, 9) else ("leaf:64843a", "leaf:7a9440"), 12, r.uniform(0.7, 1.15))
+    pulled(m, (0.92, 0.12, 0.30), 0.075, r); m.rock(EARTH, (0.16, 0.10, 0.14), (-0.70, 0.10, 0.06), seed=3, n=5, lump=0.2, facet=False)
+    return m
+
+
+@model
+def make__turnip_row_3():
+    """Four metres along x that something has been through."""
+    m = M(213); r = np.random.default_rng(33); furrow(m, h=0.10, w=1.0, seed=3)
+    for x in (-1.45, 0.35, 1.72): turnip(m, (x, 0.08, r.uniform(-0.05, 0.05)), r.uniform(0.055, 0.08), r, 5, ("leaf:64843a", "leaf:9a9a42"), 22, r.uniform(0.6, 0.9))
+    for x, z in ((-0.85, 0.34), (0.95, -0.30), (0.10, 0.42)): pulled(m, (x, 0.07, z), r.uniform(0.06, 0.085), r)
+    for i in range(9): k = r.uniform(0.07, 0.17); m.rock(EARTH, (k, k * 0.7, k * 0.9), (r.uniform(-1.9, 1.9), 0.03 + k * 0.25, r.uniform(-0.55, 0.55)), (0, r.random() * 360, 0), seed=i, n=5, lump=0.22, facet=False)
+    for i in range(7): x, z, a = r.uniform(-1.8, 1.8), r.uniform(-0.6, 0.6), r.random() * TAU; m.tube(STRAW, [(x, 0.07, z), (x + 0.16 * math.cos(a), 0.085, z + 0.16 * math.sin(a))], 0.006, 3, caps=False)
+    return m
+
+
 def cabbage(m, p, R, tint, r):
     m.rock(tint, (R * 1.25, R * 1.15, R * 1.25), (p[0], p[1] + R * 0.55, p[2]), (0, r.random() * 360, 0), seed=int(r.integers(99)), n=7, lump=0.12, facet=False, tone=0.75)
     for i in range(9): leaf(m, tint, p, i * 40 + r.uniform(-9, 9) + (i > 5) * 20, R * r.uniform(1.15, 1.45) * (0.8 if i > 5 else 1), R * 1.15, 0.85 if i > 5 else 0.55, 0.7, 0.35, 4, 0.35 + 0.1 * (i % 3))

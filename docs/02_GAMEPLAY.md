@@ -160,6 +160,8 @@ Your family's burial ground, ruined in the prologue. Eight restorations, each ne
 
 The prologue teaches by doing, one idea at a time, in the world and in character. Prompts appear when first relevant, in whichever input device is in use, and never again once performed. A **Lessons** page in the codex keeps every one of them.
 
+The codex is a living document: entries on people, places and the year gain new paragraphs as their stories move on (39 of them), an unread one carries a small gold dot, and each of the three endings adds a page of its own. The line under a country's name changes once its Hour has come home.
+
 ## Comfort
 
 Subtitles with speaker names and size options, colour-vision filters, camera shake and hit-stop sliders, hold-or-toggle choices, full rebinding, and a frame limiter with 30, 40, 45, 60 and uncapped options.

@@ -3,17 +3,17 @@ extends Node3D
 ## Runs the game: loading places, spawning foes, loot, hidden things, death, resting and saving.
 
 const PLACES := {
-	"amberwold": {title = "The Amberwold", sub = "Where it is always about to be evening", mood = "golden", after = "firstsnow", hour = "hern", music = "amberwold", amb = "amb_forest", court = "gilded", base = 1, paint = "gravedigger"},
+	"amberwold": {title = "The Amberwold", sub = "Where it is always about to be evening", then = "It got to evening in the end", mood = "golden", after = "firstsnow", hour = "hern", music = "amberwold", amb = "amb_forest", court = "gilded", base = 1, paint = "gravedigger"},
 	"hollow_oak": {title = "The Hollow Oak", sub = "Under the oldest roots", mood = "indoors", air = "oak", music = "dungeon_oak", amb = "amb_cave", court = "gilded", base = 5, paint = "the_hollow_oak", from = "amberwold", back = "from_oak"},
 	"barrow": {title = "The Quiet Barrow", sub = "Somebody wanted this left alone", mood = "indoors", air = "barrow", music = "dungeon_barrow", amb = "amb_cave", court = "", base = 6, paint = "the_barrow", from = "amberwold", back = "barrow_door"},
-	"stillwater": {title = "The Stillwater", sub = "A harbour with nobody to ferry", mood = "grey", after = "dawn", hour = "all", music = "stillwater", amb = "amb_shore", court = "", base = 2, paint = "empty_harbour"},
-	"waiting": {title = "The Waiting", sub = "The hour before a dawn that never comes", mood = "bluehour", after = "dawn", hour = "orrin", music = "waiting", amb = "amb_snow", court = "winter", base = 9, paint = "the_waiting"},
+	"stillwater": {title = "The Stillwater", sub = "A harbour with nobody to ferry", then = "The boats are out", mood = "grey", after = "dawn", hour = "all", music = "stillwater", amb = "amb_shore", court = "", base = 2, paint = "empty_harbour"},
+	"waiting": {title = "The Waiting", sub = "The hour before a dawn that never comes", then = "The sun is up, and nobody quite trusts it", mood = "bluehour", after = "dawn", hour = "orrin", music = "waiting", amb = "amb_snow", court = "winter", base = 9, paint = "the_waiting"},
 	"gallery": {title = "The Long Gallery", sub = "All rise", mood = "indoors", air = "icehall", music = "dungeon_ice", amb = "amb_ice", court = "winter", base = 11, paint = "the_gallery", from = "waiting", back = "gallery_door"},
-	"overbloom": {title = "The Overbloom", sub = "Everything grows. Nothing ends", mood = "greenrain", after = "clearspring", hour = "maelis", music = "overbloom", amb = "amb_jungle", court = "bloom", base = 9, paint = "the_overbloom"},
+	"overbloom": {title = "The Overbloom", sub = "Everything grows. Nothing ends", then = "Where things are allowed to finish", mood = "greenrain", after = "clearspring", hour = "maelis", music = "overbloom", amb = "amb_jungle", court = "bloom", base = 9, paint = "the_overbloom"},
 	"cradle": {title = "The Cradle", sub = "Where May was meant to be brief", mood = "indoors", air = "cradle", music = "dungeon_bloom", amb = "amb_cave", court = "bloom", base = 11, paint = "the_cradle", from = "overbloom", back = "cradle_door"},
-	"glassnoon": {title = "The Glassnoon", sub = "Three hundred years of midday", mood = "noon", after = "sunset", hour = "halcyon", music = "glassnoon", amb = "amb_desert", court = "noon", base = 9, paint = "the_glassnoon"},
+	"glassnoon": {title = "The Glassnoon", sub = "Three hundred years of midday", then = "The first evening of the summer", mood = "noon", after = "sunset", hour = "halcyon", music = "glassnoon", amb = "amb_desert", court = "noon", base = 9, paint = "the_glassnoon"},
 	"mirrors": {title = "The Hall of Mirrors", sub = "The Prince receives at noon", mood = "indoors", air = "mirrors", music = "dungeon_sun", amb = "amb_cave", court = "noon", base = 11, paint = "the_mirrors", from = "glassnoon", back = "mirror_door"},
-	"evergold": {title = "The Evergold", sub = "One perfect afternoon, kept", mood = "afternoon", after = "clearspring", hour = "end", music = "evergold", amb = "amb_palace", court = "gilded", base = 20, paint = "the_evergold"},
+	"evergold": {title = "The Evergold", sub = "One perfect afternoon, kept", then = "It got to teatime", mood = "afternoon", after = "clearspring", hour = "end", music = "evergold", amb = "amb_palace", court = "gilded", base = 20, paint = "the_evergold"},
 	"throne": {title = "The Autumn Throne", sub = "", mood = "indoors", air = "throne", music = "evergold", amb = "amb_palace", court = "gilded", base = 24, paint = "the_throne", from = "evergold", back = "throne_door"}}
 
 var stage: Node3D
@@ -145,7 +145,7 @@ func travel(region: String, mark := "", o := {}) -> void:
 	loading = true; playing = false; var P: Dictionary = PLACES[region]; G.hold("travel"); Snd.hush_voice()
 	if G.hero and is_instance_valid(G.hero): G.s.hp = G.hero.hp; G.s.breath = G.hero.breath; G.s.toll = G.hero.toll
 	if o.get("dark", false): G.ui.fade.color.a = 1.0
-	else: await G.ui.loading(true, P)
+	else: await G.ui.loading(true, P.merged({sub = motto(region)}, true))
 	var vp := get_viewport(); var blind := vp.disable_3d; vp.disable_3d = true   # nobody can see the world while it is being built, so it is not drawn
 	var t0 := Time.get_ticks_msec()
 	await clear_stage(); G.s.region = region; if not region in G.s.places: G.s.places.append(region)
@@ -165,7 +165,7 @@ func travel(region: String, mark := "", o := {}) -> void:
 	# Hands off until the picture is there: otherwise a last press of the key walks straight back through the gate.
 	if not o.get("dark", false): await G.ui.loading(false, P)
 	G.let_go("travel"); Keys.clear()
-	if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, P.sub)
+	if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, motto(region))
 
 func put_hero(xf: Transform3D) -> void:
 	var h: Hero = G.hero; var p := xf.origin; p.y = maxf(floor_at(p + Vector3(0, 1.5, 0)), p.y - 3.0); h.global_position = p + Vector3(0, 0.05, 0); h.facing = xf.basis.get_euler().y; h.velocity = Vector3.ZERO; h.fall_from = p.y; h.reset_physics_interpolation(); if G.cam: G.cam.snap()
@@ -211,9 +211,11 @@ func stage_mark(n: String) -> Transform3D:
 	if G.region and not G.region.data.marks.has(n): push_warning("no mark %s in %s" % [n, G.s.region])
 	return G.region.mark(n)
 
+## Has this country got its Hour back? (After the credits the tale stands on the evening before the palace again, so the Evergold has not.)
+static func healed(r: String) -> bool: var P: Dictionary = PLACES[r]; return P.has("after") and (P.hour in G.s.hours or (P.hour == "all" and G.q("the_long_autumn") >= 9) or (P.hour == "end" and int(G.flag("ending")) in [1, 2]))
+static func motto(r: String) -> String: return PLACES[r].then if healed(r) else PLACES[r].sub
 func mood_now() -> String:
-	var P: Dictionary = PLACES[G.s.region]; if not P.has("after"): return P.get("air", P.mood)
-	var done: bool = P.hour in G.s.hours or (P.hour == "all" and G.q("the_long_autumn") >= 9) or (P.hour == "end" and int(G.s.ending) > 0); return P.after if done else P.mood
+	var P: Dictionary = PLACES[G.s.region]; return P.after if healed(G.s.region) else P.get("air", P.mood)
 func season(place: String, k: float, over: float) -> void:
 	if k >= 1.0 and G.region and G.region.data.has("indoor") and PLACES[G.s.region].get("from", "") == place: G.region.dawn(over); if G.s.region == "mirrors": G.atmos.mood("mirrors_dusk", over)
 	if place != G.s.region and PLACES[G.s.region].has("from"): return

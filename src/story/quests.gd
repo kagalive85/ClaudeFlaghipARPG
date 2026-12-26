@@ -148,10 +148,10 @@ func after_travel() -> void:
 			if G.q("prologue") == 1 and once("prologue.start"): await G.dir.play("prologue.start"); lesson("look"); lesson("move"); lesson("dig")
 			elif G.q("prologue") >= 9 and G.q("first_funeral") == 0: G.quest("first_funeral", 1); await G.dir.play("amber.wake"); lesson("companion")
 		"stillwater": if G.q("prologue") == 6 and once("shore.wake"): await G.dir.play("shore.wake")
-		"waiting": if G.q("the_patient_king") <= 1 and once("waiting.arrive_paint"): await G.dir.play("waiting.arrive_paint"); G.quest("the_patient_king", 1); G.bus.place.emit(Main.PLACES[r].title, Main.PLACES[r].sub)
-		"overbloom": if G.q("mother_of_may") <= 1 and once("bloom.arrive_paint"): await G.dir.play("bloom.arrive_paint"); G.quest("mother_of_may", 1); G.bus.place.emit(Main.PLACES[r].title, Main.PLACES[r].sub)
-		"glassnoon": if G.q("the_noon_prince") <= 1 and once("noon.arrive_paint"): await G.dir.play("noon.arrive_paint"); G.quest("the_noon_prince", 1); G.bus.place.emit(Main.PLACES[r].title, Main.PLACES[r].sub)
-		"evergold": if G.q("the_long_autumn") <= 2: await G.dir.play("gold.arrive_paint"); G.quest("the_long_autumn", 3); G.bus.place.emit(Main.PLACES[r].title, Main.PLACES[r].sub)
+		"waiting": if G.q("the_patient_king") <= 1 and once("waiting.arrive_paint"): await G.dir.play("waiting.arrive_paint"); G.quest("the_patient_king", 1); G.bus.place.emit(Main.PLACES[r].title, Main.motto(r))
+		"overbloom": if G.q("mother_of_may") <= 1 and once("bloom.arrive_paint"): await G.dir.play("bloom.arrive_paint"); G.quest("mother_of_may", 1); G.bus.place.emit(Main.PLACES[r].title, Main.motto(r))
+		"glassnoon": if G.q("the_noon_prince") <= 1 and once("noon.arrive_paint"): await G.dir.play("noon.arrive_paint"); G.quest("the_noon_prince", 1); G.bus.place.emit(Main.PLACES[r].title, Main.motto(r))
+		"evergold": if G.q("the_long_autumn") <= 2: await G.dir.play("gold.arrive_paint"); G.quest("the_long_autumn", 3); G.bus.place.emit(Main.PLACES[r].title, Main.motto(r))
 	G.main.refresh_things()
 
 func _amber() -> void:
