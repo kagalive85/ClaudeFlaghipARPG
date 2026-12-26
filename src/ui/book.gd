@@ -21,12 +21,29 @@ func turn(k: String) -> void:
 		"codex": _codex()
 	body.modulate.a = 0.0; body.create_tween().tween_property(body, "modulate:a", 1.0, 0.2)
 
+## On the skills page the right shoulder button is held as it is in a fight: with X, Y, B or A it places the ability, alone it turns the page.
+var grip := 0
+func _process(dt: float) -> void:
+	super(dt); if grip == 0 or Input.is_joy_button_pressed(Keys.dev, JOY_BUTTON_RIGHT_SHOULDER): return
+	var alone := grip == 1; grip = 0; if alone: turn("journal")
 func key(e: InputEvent) -> bool:
 	var i := 0; for t in TABS: if t[0] == what: i = TABS.find(t)
 	if e is InputEventJoypadButton:
+		if what == "skills" and pick_ab != "" and Skills.rank(pick_ab) > 0:
+			if e.button_index == JOY_BUTTON_RIGHT_SHOULDER: grip = 1; return true
+			var n := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_A].find(e.button_index) if grip > 0 else -1; if n >= 0: grip = 2; _slot(n, pick_ab); return true
+		if what == "map":
+			match e.button_index:
+				JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN: chart.step(1); return true
+				JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP: chart.step(-1); return true
+				JOY_BUTTON_A: chart.walk(); return true
+				JOY_BUTTON_X: var L := REGIONS.filter(func(r): return r in G.s.places); if L.size(): chart.show_region(L[wrapi(L.find(chart.region) + 1, 0, L.size())]); _legend(); Snd.ui("page"); return true
 		if e.button_index == JOY_BUTTON_LEFT_SHOULDER: turn(TABS[wrapi(i - 1, 0, 5)][0]); return true
 		if e.button_index == JOY_BUTTON_RIGHT_SHOULDER: turn(TABS[wrapi(i + 1, 0, 5)][0]); return true
 		if e.button_index == JOY_BUTTON_X and what == "bag": _alt(); return true
+		if e.button_index == JOY_BUTTON_Y and what == "bag":
+			var k := 0; for c in CATS.size(): if CATS[c][0] == cat: k = c
+			cat = CATS[(k + 1) % CATS.size()][0]; Snd.ui("press"); _fill(); return true
 		return false
 	var c = Keys.code(e); for t in TABS:
 		if typeof(Keys.bind[t[0]]) == typeof(c) and Keys.bind[t[0]] == c:
@@ -54,7 +71,7 @@ func _bag() -> void:
 	v.add_child(h); grid = GridContainer.new(); grid.columns = 6; grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8); var sc = Pen.scroll(grid); v.add_child(sc); var f = Pen.hbox(20); f.add_child(coins()); f.add_child(Pen.gap(4, true)); f.add_child(Pen.text("Level %d" % G.s.lvl, 24, Pen.DIM, "sc")); v.add_child(f); sheet(110, 126, 690, 860, v); grid.set_meta("tabs", h)
 	var mid := box(820, 126, 560, 860); doll = Page.Stage3.new(400, 760); mid.add_child(doll); doll.position = Vector2(80, 30); var b := Body.create("hollis", {air = false}); doll.hold(b); doll.frame(1.9); _dress_doll(); var L := ["main", "off", "head", "chest", "hands"]; var R := ["amulet", "ring1", "ring2", "legs", "feet"]
 	for i in 5: for q in [[L[i], 0.0], [R[i], 468.0]]: var c := Control.new(); mid.add_child(c); c.position = Vector2(q[1], 60 + i * 118); slots_[q[0]] = c
-	_worn(); var st = Pen.text("", 21, Pen.PAPER, "num", {mid = true}); mid.add_child(st); Pen.at(st, 0, 790, 560, 60); st.set_meta("st", 1); _stats(st); side = box(1400, 126, 420, 860); _fill(); footer([["Enter", "Wear"], ["F", "Other hand / drop"], ["Esc", "Close"]] if not Keys.pad else [["A", "Wear"], ["X", "Other hand / drop"], ["LB RB", "Turn page"], ["B", "Close"]])
+	_worn(); var st = Pen.text("", 21, Pen.PAPER, "num", {mid = true}); mid.add_child(st); Pen.at(st, 0, 790, 560, 60); st.set_meta("st", 1); _stats(st); side = box(1400, 126, 420, 860); _fill(); footer([["Enter", "Wear"], ["F", "Other hand / drop"], ["Esc", "Close"]] if not Keys.pad else [["A", "Wear"], ["X", "Other hand / drop"], ["Y", "Next pocket"], ["LB RB", "Turn page"], ["B", "Close"]])
 
 func _stats(l: Label) -> void:
 	var h: Hero = G.hero; if h == null: return
@@ -135,7 +152,20 @@ func _skills() -> void:
 	for k in Skills.CALL:
 		var C: Dictionary = Skills.CALL[k]; var r := Skills.call_rank(k); var v = Pen.vbox(2); var t := Page.Tile.new(k, Color(C.col), 78.0); t.seal.put("square", 0.0); t.seal.put("dim", 0.0 if r > 0 else 1.0); if G.s.calling == k: t.seal.put("flash", 0.35)
 		v.add_child(t); v.add_child(Pen.text(C.name, 19, Pen.PAPER if r > 0 else Pen.FAINT, "sc", {mid = true, w = 150})); t.size_flags_horizontal = SIZE_SHRINK_CENTER; h.add_child(v); t.focus_entered.connect(func(): _calling(k)); t.pressed.connect(func(): if Skills.call_rank(k) > 0: G.s.calling = k; Snd.ui("equip"); G.bus.stats.emit(); turn("skills"))
-	tree.build(); footer([["Enter", "Learn"], ["1", "to"], ["4", "Place ability"], ["Esc", "Close"]] if not Keys.pad else [["A", "Learn"], ["LB RB", "Turn page"], ["B", "Close"]])
+	tree.build(); _weave(h.get_children().map(func(q): return q.get_child(0))); footer([["Enter", "Learn"], ["1", "to"], ["4", "Place ability"], ["Esc", "Close"]] if not Keys.pad else [["A", "Learn"], ["RB + X Y B A", "Place ability"], ["LB RB", "Turn page"], ["B", "Close"]])
+
+## Which tile the cross goes to next. Godot's own guess leaves some of them out.
+func _weave(calls: Array) -> void:
+	for i in 2: await get_tree().process_frame
+	if what != "skills" or not is_instance_valid(tree): return
+	var T: Array = tree.tiles.values() + calls; var at := {}; for t in T: at[t] = t.global_position + t.size * 0.5
+	for a in T:
+		for q in [[SIDE_LEFT, Vector2.LEFT], [SIDE_RIGHT, Vector2.RIGHT], [SIDE_TOP, Vector2.UP], [SIDE_BOTTOM, Vector2.DOWN]]:
+			var best: Control = null; var bs := 1e9
+			for b in T:
+				var d: Vector2 = at[b] - at[a]; var along := d.dot(q[1]); if along < 12.0: continue
+				var s := along + absf(d.dot(q[1].orthogonal())) * 1.9; if s < bs: bs = s; best = b
+			if best: a.set_focus_neighbor(q[0], a.get_path_to(best))
 
 func _calling(k: String) -> void:
 	pick_ab = ""; Pen.clear(side); var C: Dictionary = Skills.CALL[k]; var r := Skills.call_rank(k); var v = Pen.vbox(9); v.add_child(Pen.text("Calling", 21, Pen.DIM, "sc")); v.add_child(Pen.text(C.name, 40, Color(C.col).lerp(Pen.PAPER, 0.25), "title")); var need := []; for p in C.need: need.append("%d in %s" % [C.need[p], String(p).capitalize()]); v.add_child(Pen.text("Needs " + ", ".join(need), 21, Pen.GREEN if r > 0 else Pen.DIM, "sc", {wrap = true, w = 330})); v.add_child(Pen.Rule.new(14.0, false))
@@ -225,10 +255,11 @@ func _quest(c: Control, id: String) -> void:
 # ================================================================== the map
 var chart: Chart
 func _map() -> void:
-	chart = Chart.new(); var c := box(110, 126, 1330, 860); var fr := Pen.Sheet.new(null, 0, 0); c.add_child(fr); Pen.full(fr); c.add_child(chart); Pen.full(chart); chart.offset_left = 20; chart.offset_top = 20; chart.offset_right = -20; chart.offset_bottom = -20; chart.clip_contents = true; side = box(1460, 126, 360, 860); chart.go = arg if arg is Callable else Callable(); chart.show_region(G.s.region if Main.PLACES[G.s.region].mood != "indoors" else Main.PLACES[G.s.region].from); _legend(); footer([["Left Mouse", "Drag"], ["Wheel", "Closer"], ["Esc", "Close"]] if not Keys.pad else [["B", "Close"]])
+	chart = Chart.new(); var c := box(110, 126, 1330, 860); var fr := Pen.Sheet.new(null, 0, 0); c.add_child(fr); Pen.full(fr); c.add_child(chart); Pen.full(chart); chart.offset_left = 20; chart.offset_top = 20; chart.offset_right = -20; chart.offset_bottom = -20; chart.clip_contents = true; side = box(1460, 126, 360, 860); chart.go = arg if arg is Callable else Callable(); chart.show_region(G.s.region if Main.PLACES[G.s.region].mood != "indoors" else Main.PLACES[G.s.region].from); _legend(); footer([["Left Mouse", "Drag"], ["Wheel", "Closer"], ["Esc", "Close"]] if not Keys.pad else [["LS", "Move"], ["RS", "Closer"], ["D-pad", "Next stone"]] + ([["A", "Walk there"]] if chart.go.is_valid() else []) + [["X", "Next region"], ["LB RB", "Turn page"], ["B", "Close"]])
 
+const REGIONS := ["amberwold", "waiting", "overbloom", "glassnoon", "stillwater", "evergold"]
 func _legend() -> void:
-	Pen.clear(side); var v := Pen.vbox(6); v.add_child(Pen.text("Places", 22, Pen.DIM, "sc")); for r in ["amberwold", "waiting", "overbloom", "glassnoon", "stillwater", "evergold"]: if r in G.s.places: var b := Pen.Btn.new(Main.PLACES[r].title, func(): chart.show_region(r); _legend(), {size = 25, icon = "npc" if r == G.s.region else ""}); b.on = chart.region == r; b.focus_mode = FOCUS_NONE; v.add_child(b)
+	Pen.clear(side); var v := Pen.vbox(6); v.add_child(Pen.text("Places", 22, Pen.DIM, "sc")); for r in REGIONS: if r in G.s.places: var b := Pen.Btn.new(Main.PLACES[r].title, func(): chart.show_region(r); _legend(), {size = 25, icon = "npc" if r == G.s.region else ""}); b.on = chart.region == r; b.focus_mode = FOCUS_NONE; v.add_child(b)
 	v.add_child(Pen.Rule.new(22.0)); var T := chart.tally(); for q in T: var h := Pen.hbox(10); h.add_child(Pen.pic(q[0], 26, Pen.GOLD)); h.add_child(Pen.text(q[1], 22, Pen.PAPER, "body", {grow = true})); h.add_child(Pen.text("%d of %d" % [q[2], q[3]], 22, Pen.GREEN if q[2] >= q[3] else Pen.DIM, "num")); v.add_child(h)
 	var s := Pen.Sheet.new(v, 30, 28); side.add_child(s); Pen.full(s)
 
@@ -261,8 +292,20 @@ class Chart extends Control:
 		elif e is InputEventMouseButton and e.pressed:
 			if e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom = minf(zoom * 1.15, 5.0)
 			elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom = maxf(zoom / 1.15, 0.9)
-			elif e.button_index == MOUSE_BUTTON_LEFT and hover != "" and go.is_valid() and hover in G.s.way: go.call(region, hover)
+			elif e.button_index == MOUSE_BUTTON_LEFT: walk()
 			queue_redraw()
+	func walk() -> void: if hover != "" and go.is_valid() and hover in G.s.way: go.call(region, hover)
+	## With a controller there is no pointer. The middle of the chart is the pointer, and the cross goes from stone to stone.
+	func step(n: int) -> void:
+		var L := _ways().filter(func(w): return w[0] in G.s.way); if L.is_empty(): return
+		L.sort_custom(func(a, b): return a[1].x < b[1].x); var i := -1; for k in L.size(): if L[k][0] == hover: i = k
+		i = wrapi(i + n, 0, L.size()) if i >= 0 else 0 if n > 0 else L.size() - 1; hover = L[i][0]; Snd.ui("hover"); create_tween().tween_property(self, "off", -(_uv(L[i][1]) - Vector2(0.5, 0.5)), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	func _process(d: float) -> void:
+		var v := Vector2(Keys.axis(JOY_AXIS_LEFT_X) + Keys.keys(KEY_A, KEY_D) + Keys.keys(KEY_LEFT, KEY_RIGHT), Keys.axis(JOY_AXIS_LEFT_Y) + Keys.keys(KEY_W, KEY_S) + Keys.keys(KEY_UP, KEY_DOWN)); if v != Vector2.ZERO: off = (off - v * d * 0.8 / zoom).clamp(Vector2(-0.6, -0.6), Vector2(0.6, 0.6))
+		zoom = clampf(zoom * exp(-Keys.axis(JOY_AXIS_RIGHT_Y) * d * 1.8), 0.9, 5.0)
+		if Keys.pad:
+			hover = ""; var bd := 46.0; for w in _ways(): var q := _at(w[1]).distance_to(size * 0.5); if q < bd: bd = q; hover = w[0]
+		queue_redraw()
 	func _ways() -> Array:
 		var o := []; for it in data.get("items", []): if it.k == "play/waystone": o.append([it.id, Vector3(it.x, 0, it.z), it.get("name", "")])
 		return o
@@ -287,7 +330,8 @@ class Chart extends Control:
 			for id in Quests.BOOK: if Quests.running(id): var g: Array = G.main.quests.goal(id); if g[1] != null: _mark("quest", g[1], z * (1.4 if id == G.s.tracked else 0.95), Pen.HI if id == G.s.tracked else Color("d88a4a"))
 			for n in Npc.list: if n.visible and n.node != "" and n.who not in ["", "x"] and not String(n.who).begins_with("villager"): _mark("talk", n.global_position, z * 0.62, Pen.PAPER)
 			var h: Vector2 = _at(G.hero.global_position); var a: float = G.hero.facing; var d := Vector2(sin(a), cos(a)); var s := Vector2(-d.y, d.x); draw_circle(h, 17.0, Color(1.0, 0.5, 0.2, 0.22 + 0.1 * sin(Time.get_ticks_msec() * 0.005))); draw_colored_polygon(PackedVector2Array([h + d * 17.0, h - d * 10.0 + s * 10.0, h - d * 5.0, h - d * 10.0 - s * 10.0]), Color("ff7a3a")); draw_polyline(PackedVector2Array([h + d * 17.0, h - d * 10.0 + s * 10.0, h - d * 5.0, h - d * 10.0 - s * 10.0, h + d * 17.0]), Color("fff0d0"), 1.6, true)
-	func _process(_d: float) -> void: queue_redraw()
+		if Keys.pad: _aim()
+	func _aim() -> void: var c := size * 0.5; draw_arc(c, 21.0, 0.0, TAU, 40, Color(0.06, 0.04, 0.03, 0.7), 5.0, true); draw_arc(c, 21.0, 0.0, TAU, 40, Pen.HI if hover != "" else Pen.GOLD, 2.0, true); for a in 4: var d := Vector2.RIGHT.rotated(a * PI * 0.5); draw_line(c + d * 21.0, c + d * 29.0, Pen.GOLD, 2.0, true)
 	func _mark(i: String, p: Vector3, z: float, c: Color) -> void: var q := _at(p); draw_circle(q, z * 0.62, Color(0.05, 0.035, 0.025, 0.55 * c.a)); draw_texture_rect(Pen.icon(i), Rect2(q - Vector2(z, z) * 0.5, Vector2(z, z)), false, c)
 	func _word(f: Font, q: Vector2, t: String, s: int, c: Color) -> void: var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x; draw_string_outline(f, q + Vector2(-w * 0.5, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 9, Color(0.06, 0.04, 0.03, 0.75)); draw_string(f, q + Vector2(-w * 0.5, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
 

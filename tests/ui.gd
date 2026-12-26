@@ -12,11 +12,30 @@ func _ready() -> void:
 	G.bus.toast.connect(G.ui.hud.toast); G.ui.hud.refresh(); G.ui.track(); for i in 5: await get_tree().process_frame
 	for q in a.slice(2):
 		var n := q.get_slice(":", 0); var sub := q.get_slice(":", 1) if q.contains(":") else ""; var t0 := Time.get_ticks_msec(); await _show(n, sub); for i in 46: await get_tree().process_frame
-		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, q.replace(":", "_")]); print("shot ", q, " ", Time.get_ticks_msec() - t0, " ms"); if G.ui.page: G.ui.close()
-		for old in G.ui.get_children(): if old is Credits: old.queue_free()
-		G.ui.scene_off(); G.ui.choices([], Callable()); if G.ui.title_on: G.ui.hide_title()
+		if out == "reach": _reach(q); _tidy(); continue
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, q.replace(":", "_")]); print("shot ", q, " ", Time.get_ticks_msec() - t0, " ms"); _tidy()
 		for i in 3: await get_tree().process_frame
 	get_tree().quit()
+
+func _tidy() -> void:
+	if G.ui.page: G.ui.close()
+	for old in G.ui.get_children(): if old is Credits: old.queue_free()
+	G.ui.scene_off(); G.ui.choices([], Callable()); if G.ui.title_on: G.ui.hide_title()
+
+## Walks a page with the cross of a controller alone and names every button it cannot get to. Run with "reach" in place of the output folder.
+func _reach(q: String) -> void:
+	var all: Array = G.ui.find_children("*", "BaseButton", true, false).filter(func(x): return x.is_visible_in_tree() and not x.disabled and x.mouse_filter != Control.MOUSE_FILTER_IGNORE)
+	var f: Control = get_viewport().gui_get_focus_owner(); var seen := {}; var todo: Array = [f] if f else []
+	while todo.size():
+		var c: Control = todo.pop_back(); if seen.has(c): continue
+		seen[c] = 1; for sd in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]: var n := c.find_valid_focus_neighbor(sd); if n and not seen.has(n): todo.append(n)
+	var miss := []; for x in all: if not seen.has(x): miss.append("%s%s at %d,%d" % [_words(x), " (mouse only)" if x.focus_mode == Control.FOCUS_NONE else "", x.global_position.x, x.global_position.y])
+	print("REACH %-16s %3d buttons, %3d reached, first %s, not: %s" % [q, all.size(), all.size() - miss.size(), _words(f) if f else "NOTHING", miss.slice(0, 12)])
+func _words(x: Node) -> String:
+	if x.get("text"): return x.text
+	if x is Page.Tile: return "tile %s" % x.get("ico")
+	for l in x.find_children("*", "Label", true, false): if l.text != "": return l.text
+	return String(x.name)
 
 func _show(n: String, sub: String) -> void:
 	match n:

@@ -39,7 +39,7 @@ var fell_at := Transform3D()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; G.main = self; get_tree().auto_accept_quit = false; Boot.read(); Engine.max_fps = 60; G.load_opt(); G.fresh(); Body.boot(); Tale.boot(); Skills.rank(""); var ui := Ui.new(); ui.name = "Ui"; add_child(ui); G.ui = ui; G.dir = Director.new(); G.dir.name = "Director"; add_child(G.dir); quests = Quests.new(); quests.name = "Quests"; add_child(quests); Snd.setup(self); apply_opt()
-	G.bus.died.connect(func(who): if who is Foe: quests.on_kill(who)); G.bus.level.connect(_leveled)
+	G.bus.died.connect(func(who): if who is Foe: quests.on_kill(who)); G.bus.level.connect(_leveled); Input.joy_connection_changed.connect(_joy)
 	if Boot.args.has("test"): return
 	ui.show_title()
 
@@ -191,13 +191,16 @@ func _notification(w: int) -> void:
 	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and not Boot.args.has("test"): _away()
 	elif w == NOTIFICATION_APPLICATION_FOCUS_IN and G.opt.has("fps"): Engine.max_fps = int(G.opt.fps)
 
+## Without a controller in his hands the player cannot do anything about anything.
+func _joy(d: int, there: bool) -> void: if not there and Keys.gone(d): _away(true)
+
 ## Another window comes to the front: nothing may happen to somebody who is not looking.
-func _away() -> void:
-	Keys.clear(); if G.bot or G.ui == null or G.dir == null or not G.opt.get("away", true): return
+func _away(joy := false) -> void:
+	Keys.clear(); if G.bot or G.ui == null or G.dir == null or not (joy or G.opt.get("away", true)): return
 	if G.ui.page == null and not G.ui.title_on and not loading:
 		if G.dir.on: G.dir.halt()
 		elif playing and G.busy == 0 and G.hero and is_instance_valid(G.hero) and not G.hero.dead: G.ui.open("pause")
-	if G.ui.page or G.ui.title_on: Engine.max_fps = 20   # and the graphics card may rest
+	if not joy and (G.ui.page or G.ui.title_on): Engine.max_fps = 20   # and the graphics card may rest
 
 func floor_at(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 12.0, 0), 1); var r := get_world_3d().direct_space_state.intersect_ray(q); if r: return r.position.y

@@ -76,7 +76,7 @@ docs/           this plan, story bible, credits
 
 * **Logic tests**, headless: damage, loot, skills, crafting, saving, every quest step.
 * **Data tests**: every quest, line, item and region reference resolves, and every spoken line has a voice file.
-* **Small tests** of single systems: side stories, the animals, cloth against legs, camera lenses, random input for minutes on end.
+* **Small tests** of single systems: side stories, the animals, cloth against legs, camera lenses, random input for minutes on end. `tests/pad.tscn` plays the menus, the map and photo mode with a controller only, `tests/stone.tscn` checks the gravestone, and `tests/ui.tscn` with `reach` in place of the output folder walks every page with the controller's cross and names each button it cannot get to.
 * **The walkthrough bot** plays the main story from the first grave to each of the three endings.
 * **Screenshots** of every region, character, creature and menu, reviewed by eye.
 * **Voices** transcribed back to text and compared with the script.

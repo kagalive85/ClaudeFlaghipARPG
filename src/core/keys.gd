@@ -34,6 +34,11 @@ static func setup(saved := {}) -> void:
 		var e := InputEventJoypadButton.new(); e.button_index = q[1]; e.device = -1; if not InputMap.action_has_event(q[0], e): InputMap.action_add_event(q[0], e)
 	for a in LIST: info[a[0]] = a; bind[a[0]] = saved.get(a[0], a[2])
 
+## The controller is unplugged, or its battery is flat.
+static func gone(d: int) -> bool:
+	if d != dev or not pad: return false
+	pad = false; stick = Vector2.ZERO; raw.clear(); clear(); return true
+
 static func reset() -> void: for a in LIST: bind[a[0]] = a[2]
 
 static func code(e: InputEvent):
@@ -97,8 +102,12 @@ static func move() -> Vector2:
 	if v == Vector2.ZERO and stick.length() > 0.2: v = stick.normalized() * clampf((stick.length() - 0.2) / 0.7, 0.0, 1.0)
 	return v.limit_length(1.0)
 
+## One stick or trigger of the controller, for menus and photo mode.
+static func axis(a: int) -> float: var v := Input.get_joy_axis(dev, a); return v if absf(v) > 0.18 else 0.0
+static func keys(a: int, b: int) -> float: return float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))
+
 static func aim(dt: float) -> Vector2:
-	var r := look; look = Vector2.ZERO; var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if j.length() > 0.18: r += j * j.length() * 1500.0 * dt
+	var r := look; look = Vector2.ZERO; var j := Vector2(Input.get_joy_axis(dev, JOY_AXIS_RIGHT_X), Input.get_joy_axis(dev, JOY_AXIS_RIGHT_Y)); if j.length() > 0.18: r += j * j.length() * 1500.0 * dt
 	return r if on else Vector2.ZERO
 
 const NAMES := {"m1": "Left Mouse", "m2": "Right Mouse", "m3": "Middle Mouse", "m4": "Mouse 4", "m5": "Mouse 5"}

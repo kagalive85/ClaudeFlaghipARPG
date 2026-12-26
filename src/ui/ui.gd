@@ -239,6 +239,7 @@ func _input(e: InputEvent) -> void:
 		var B := choice_box.get_child(0).get_children(); var n: int = e.physical_keycode - KEY_1; if n < B.size() and B[n] is Button: get_viewport().set_input_as_handled(); (B[n] as Button).pressed.emit()
 		return
 	if page == null: return
+	if page is Book and page.grip > 0 and e is InputEventJoypadButton and e.pressed and page.key(e): get_viewport().set_input_as_handled(); return
 	if e.is_action_pressed("ui_cancel"): get_viewport().set_input_as_handled(); page.back(); return
 	if e is InputEventKey and e.pressed and not e.echo or e is InputEventJoypadButton and e.pressed: if page.key(e): get_viewport().set_input_as_handled()
 

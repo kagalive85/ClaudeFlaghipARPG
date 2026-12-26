@@ -175,7 +175,7 @@ var eye: Camera3D
 var ph := {yaw = 0.0, pitch = 0.0, fov = 50.0, roll = 0.0, blur = 0.0, look = 0}
 const LOOKS := [["As it is", {}], ["Ink", {"mono": 0.92}], ["Heavy paint", {"paint": 1.6}], ["Reaping", {"reap": 0.8}]]
 func _photo() -> void:
-	var c: Cam = G.cam; eye = Camera3D.new(); eye.process_mode = PROCESS_MODE_ALWAYS; G.main.add_child(eye); eye.global_transform = c.get_camera_transform(); eye.fov = c.fov; eye.far = c.far; eye.near = c.near; eye.attributes = CameraAttributesPractical.new(); ph.fov = c.fov; var r := eye.global_transform.basis.get_euler(); ph.yaw = r.y; ph.pitch = r.x; eye.make_current(); G.ui.hud.visible = false; footer([["W A S D", "Fly"], ["Space C", "Up and down"], ["Wheel", "Closer"], ["Q E", "Tilt"], ["F", "Blur"], ["L", "Look"], ["Enter", "Take it"], ["Esc", "Done"]])
+	var c: Cam = G.cam; eye = Camera3D.new(); eye.process_mode = PROCESS_MODE_ALWAYS; G.main.add_child(eye); eye.global_transform = c.get_camera_transform(); eye.fov = c.fov; eye.far = c.far; eye.near = c.near; eye.attributes = CameraAttributesPractical.new(); ph.fov = c.fov; var r := eye.global_transform.basis.get_euler(); ph.yaw = r.y; ph.pitch = r.x; eye.make_current(); G.ui.hud.visible = false; footer([["W A S D", "Fly"], ["Space C", "Up and down"], ["Wheel", "Closer"], ["Q E", "Tilt"], ["F", "Blur"], ["L", "Style"], ["Enter", "Take it"], ["Esc", "Done"]] if not Keys.pad else [["LS", "Fly"], ["LT RT", "Down and up"], ["RS", "Look"], ["D-pad", "Closer"], ["LB RB", "Tilt"], ["X", "Blur"], ["Y", "Style"], ["A", "Take it"], ["B", "Done"]])
 func _photo_end() -> void:
 	if eye: eye.queue_free(); eye = null
 	G.cam.make_current(); G.ui.hud.visible = true; G.main.apply_opt(); for k in ["mono", "reap"]: G.atmos.pp(k, 0.0)
@@ -183,20 +183,27 @@ func closed() -> void: if what == "photo" and eye: _photo_end()
 func _process(dt: float) -> void:
 	super(dt)
 	if eye == null: return
-	var v := Vector3(Input.get_axis("ui_left", "ui_right"), 0, 0); for q in [[KEY_W, Vector3(0, 0, -1)], [KEY_S, Vector3(0, 0, 1)], [KEY_A, Vector3(-1, 0, 0)], [KEY_D, Vector3(1, 0, 0)], [KEY_SPACE, Vector3(0, 1, 0)], [KEY_C, Vector3(0, -1, 0)]]: if Input.is_physical_key_pressed(q[0]): v += q[1]
-	if Input.is_physical_key_pressed(KEY_Q): ph.roll += dt * 0.5
-	if Input.is_physical_key_pressed(KEY_E): ph.roll -= dt * 0.5
-	eye.global_basis = Basis.from_euler(Vector3(ph.pitch, ph.yaw, ph.roll)); var n := eye.global_position + eye.global_basis * v * dt * (9.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 3.0); if G.hero and n.distance_to(G.hero.global_position) < 22.0 and n.y > G.main.floor_at(n + Vector3(0, 3, 0)) + 0.2: eye.global_position = n
+	var v := Vector3(Keys.axis(JOY_AXIS_LEFT_X) + Keys.keys(KEY_LEFT, KEY_RIGHT), Keys.axis(JOY_AXIS_TRIGGER_RIGHT) - Keys.axis(JOY_AXIS_TRIGGER_LEFT), Keys.axis(JOY_AXIS_LEFT_Y) + Keys.keys(KEY_UP, KEY_DOWN)); for q in [[KEY_W, Vector3(0, 0, -1)], [KEY_S, Vector3(0, 0, 1)], [KEY_A, Vector3(-1, 0, 0)], [KEY_D, Vector3(1, 0, 0)], [KEY_SPACE, Vector3(0, 1, 0)], [KEY_C, Vector3(0, -1, 0)]]: if Input.is_physical_key_pressed(q[0]): v += q[1]
+	ph.roll += (Keys.keys(KEY_E, KEY_Q) + _joy(JOY_BUTTON_LEFT_SHOULDER) - _joy(JOY_BUTTON_RIGHT_SHOULDER)) * dt * 0.5; ph.yaw -= Keys.axis(JOY_AXIS_RIGHT_X) * dt * 1.7 * ph.fov / 60.0; ph.pitch = clampf(ph.pitch - Keys.axis(JOY_AXIS_RIGHT_Y) * dt * 1.3 * ph.fov / 60.0, -1.45, 1.45); ph.fov = clampf(ph.fov * exp((_joy(JOY_BUTTON_DPAD_DOWN) - _joy(JOY_BUTTON_DPAD_UP)) * dt * 0.9), 12.0, 95.0)
+	eye.global_basis = Basis.from_euler(Vector3(ph.pitch, ph.yaw, ph.roll)); var n := eye.global_position + eye.global_basis * v * dt * (9.0 if Input.is_physical_key_pressed(KEY_SHIFT) or _joy(JOY_BUTTON_LEFT_STICK) > 0.0 else 3.0); if G.hero and n.distance_to(G.hero.global_position) < 22.0 and n.y > G.main.floor_at(n + Vector3(0, 3, 0)) + 0.2: eye.global_position = n
 	eye.fov = lerpf(eye.fov, ph.fov, 1.0 - exp(-dt * 8.0)); var a: CameraAttributesPractical = eye.attributes; var d := eye.global_position.distance_to(G.hero.global_position + Vector3(0, 1.2, 0)) if G.hero else 6.0; a.dof_blur_far_enabled = ph.blur > 0.0; a.dof_blur_far_distance = d + 1.5; a.dof_blur_far_transition = 6.0; a.dof_blur_near_enabled = ph.blur > 0.0; a.dof_blur_near_distance = maxf(0.3, d - 1.6); a.dof_blur_near_transition = 1.0; a.dof_blur_amount = maxf(ph.blur, 0.01)
 func _gui_input(e: InputEvent) -> void: if eye and e is InputEventMouseMotion and e.button_mask & 3: ph.yaw -= e.relative.x * 0.003; ph.pitch = clampf(ph.pitch - e.relative.y * 0.003, -1.45, 1.45)
+func _joy(b: int) -> float: return float(Input.is_joy_button_pressed(Keys.dev, b))
+func _blur() -> void: ph.blur = 0.0 if ph.blur > 0.15 else ph.blur + 0.09
+func _style() -> void:
+	ph.look = (ph.look + 1) % LOOKS.size(); for k in ["mono", "reap"]: G.atmos.pp(k, 0.0)
+	G.atmos.pp("paint", G.opt.paint); for k in LOOKS[ph.look][1]: G.atmos.pp(k, LOOKS[ph.look][1][k])
 func _unhandled_input(e: InputEvent) -> void:
 	if eye == null: return
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: _snap()
+			JOY_BUTTON_X: _blur()
+			JOY_BUTTON_Y: _style()
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: ph.fov = maxf(12.0, ph.fov * 0.92)
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: ph.fov = minf(95.0, ph.fov / 0.92)
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.physical_keycode == KEY_F: ph.blur = 0.0 if ph.blur > 0.15 else ph.blur + 0.09
-		elif e.physical_keycode == KEY_L:
-			ph.look = (ph.look + 1) % LOOKS.size(); for k in ["mono", "reap"]: G.atmos.pp(k, 0.0)
-			G.atmos.pp("paint", G.opt.paint); for k in LOOKS[ph.look][1]: G.atmos.pp(k, LOOKS[ph.look][1][k])
+		if e.physical_keycode == KEY_F: _blur()
+		elif e.physical_keycode == KEY_L: _style()
 		elif e.keycode in [KEY_ENTER, KEY_P]: _snap()
 func _snap() -> void: foot.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); DirAccess.make_dir_recursive_absolute("user://pictures"); var p := "user://pictures/%s.png" % Time.get_datetime_string_from_system().replace(":", "-"); im.save_png(p); foot.visible = true; Snd.ui("snap"); G.toast("Kept: " + ProjectSettings.globalize_path(p), "good")
