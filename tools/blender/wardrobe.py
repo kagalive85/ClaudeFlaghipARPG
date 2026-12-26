@@ -576,6 +576,21 @@ def hat(pc, b, mat, band="cloth:2f5a5a", brim=0.215, crown=0.120, tilt=(4, 3), p
     b.__dict__["worn_hat"] = (c, ax, rx, ov, crown); return c, ax
 
 
+def shed(ob, b, cape, trim, margin=0.04):
+    """Take away what a closed shoulder cape hides for good, so that nothing comes through its folds when the arms move. cape, trim: names of its materials."""
+    import bmesh
+    M = ob.matrix_world; ms = [m.name.split(".")[0] for m in ob.data.materials]; bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table(); ic = {i for i, m in enumerate(ms) if m == cape}; it = {i for i, m in enumerate(ms) if m == trim}
+    V = [M @ v.co for v in bm.verts]; tree = BVHTree.FromPolygons(V, [[v.index for v in f.verts] for f in bm.faces if f.material_index in ic]); edge = [V[v.index] for f in bm.faces if f.material_index in it for v in f.verts]; kd = KDTree(len(edge))
+    for i, p in enumerate(edge): kd.insert(p, i)
+    kd.balance(); y0 = b.head("spine_03")[1]; hid = np.zeros(len(V), bool)
+    for v in bm.verts:
+        if any(f.material_index in ic or f.material_index in it for f in v.link_faces): continue
+        p = V[v.index]; d = Vector((p.x, p.y - y0, 0.0))
+        if d.length < 1e-4: continue
+        h = tree.ray_cast(p, d.normalized(), 0.35); hid[v.index] = h[0] is not None and kd.find(h[0])[2] > margin and kd.find(p)[2] > margin
+    gone = [f for f in bm.faces if all(hid[v.index] for v in f.verts)]; print("  under the cape:", len(gone), "faces taken away"); bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(ob.data); bm.free()
+
+
 def loose(hair, b, gap=0.0035):
     """Trimming can leave the end of a curl hanging in the air: a strand that touches neither skin nor another strand goes."""
     import bmesh

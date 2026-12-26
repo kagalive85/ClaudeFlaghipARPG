@@ -63,6 +63,8 @@ def make(name):
         for s, p in cx.p.items(): A.add_skin(b, h, {s: p}, skinmat)
         cov = None
     else: cov = A.add_skin(b, h, cx.p, skinmat, loose=True)
+    if sp.get("shed"):
+        for p in cx.p.values(): W.shed(p.ob, b, *sp["shed"])
     if hair is not None and (sp.get("hairtop") or "hairend" in sp):  # cut off what a hat or a scarf hides
         import bmesh
         hi = b.height + sp["hairtop"] if sp.get("hairtop") else 9.0; lo = b.head("neck_01")[2] + sp["hairend"] if "hairend" in sp else -9.0; bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not lo < (hair.matrix_world @ v.co).z < hi], context="VERTS"); bm.to_mesh(hair.data); bm.free()
