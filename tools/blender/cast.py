@@ -43,6 +43,7 @@ def make(name):
         before = set(bpy.data.objects)
         if kind == "clothes": HumanService.add_mhclo_asset(find_asset("clothes", nm, ".mhclo"), h, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
         else: add_part(h, kind, nm, at)
+        if kind in ("hair", "eyebrows", "eyelashes") or (kind == "clothes" and at == "Clothes"): mat += ":" + A.texture_of(kind, nm)
         for o in set(bpy.data.objects) - before: parts[o] = mat; return o
     eyes = add("eyes", "high-poly", "Eyes", "eye:" + sp.get("eyes", "brown"))
     add("teeth", "teeth_base", "Teeth", "teeth")
@@ -113,8 +114,8 @@ def look(allobs, name, shots, h):
 
 
 # ---------------------------------------------------------------- the hero
-@person("hollis", modular=True, set="gravedigger", skin="middleage_caucasian_male", eyes="grey", brows="eyebrow009", hair="culturalibre_hair_05", haircol="3a2a1e", beard="grinsegold_full_beard", hairtop=-0.056,
-        macro=dict(gender=0.98, age=0.62, muscle=0.70, weight=0.55, height=0.62, proportions=0.72, race=dict(caucasian=1.0)),
+@person("hollis", modular=True, set="gravedigger", skin="middleage_caucasian_male", eyes="grey", brows="eyebrow009", hair="culturalibre_hair_05", haircol="3a2a1e", beard="grinsegold_full_beard", hairtop=-0.078,
+        macro=dict(gender=0.98, age=0.72, muscle=0.70, weight=0.60, height=0.62, proportions=0.72, race=dict(caucasian=1.0)),
         face={"head-square": 0.35, "chin-width-incr": 0.30, "chin-prominent-incr": 0.35, "nose-hump-incr": 0.40, "nose-scale-vert-incr": 0.2, "eyebrows-trans-down": 0.35, "forehead-nubian-incr": 0.25,
               "l-cheek-bones-incr": 0.4, "r-cheek-bones-incr": 0.4, "l-hand-scale-incr": 0.4, "r-hand-scale-incr": 0.4, "mouth-scale-horiz-incr": 0.12},
         chains=[(("coat", 8, 3, "pelvis", 1.06, 0.40, 0.17, 0.36), {})])

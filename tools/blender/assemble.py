@@ -36,6 +36,24 @@ def eye_bones(rig, eyes):
     bpy.ops.object.mode_set(mode="OBJECT"); return c
 
 
+def texture_of(kind, name):
+    """File name (no extension) of the picture an MPFB asset uses."""
+    import re, glob
+    from lib_human import find_asset, UD
+    try: q = re.search(r"diffuseTexture\s+(\S+)", open(find_asset(kind, name, ".mhmat"), errors="ignore").read())
+    except FileNotFoundError: q = None
+    return os.path.splitext(os.path.basename(q.group(1)))[0] if q else name
+
+
+def drop_cornea(ob, tex):
+    """The high-poly eye wraps the painted ball in a clear shell. The game shades the gloss itself, so the shell goes."""
+    im = bpy.data.images.load(tex); W, H = im.size; a = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(a); al = a.reshape(H, W, 4)[..., 3]; bm = bmesh.new(); bm.from_mesh(ob.data); uv = bm.loops.layers.uv.active; kill = []
+    for f in bm.faces:
+        c = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        if al[int(np.clip(c.y % 1 * H, 0, H - 1)), int(np.clip(c.x % 1 * W, 0, W - 1))] < 0.5: kill.append(f)
+    print("cornea faces", len(kill), "of", len(bm.faces)); bmesh.ops.delete(bm, geom=kill, context="FACES"); bm.to_mesh(ob.data); bm.free()
+
+
 def rename_mat(ob, name):
     ob.data.materials.clear(); ob.data.materials.append(material(name)); ob.data.polygons.foreach_set("material_index", np.zeros(len(ob.data.polygons), np.int32))
 
@@ -127,6 +145,7 @@ def build_head(b, h, parts, shapes, skin_mat, cov=None, name="face", hide_mouth=
     for ob, mat in parts.items():
         ob.name = mat.split(":")[0] + "_" + name; kind = mat.split(":")[0]; bpy.context.view_layer.objects.active = ob
         if ob.data.shape_keys: ob.shape_key_clear()
+        if kind == "eye": from lib_human import UD; drop_cornea(ob, os.path.join(UD, "eyes", "materials", mat.split(":")[1] + "_eye.png"))
         rename_mat(ob, mat); n = len(ob.data.vertices); co = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
         if kind == "eye": rigid(ob, b, {"eye_l": np.nonzero(co[:, 0] > 0)[0], "eye_r": np.nonzero(co[:, 0] <= 0)[0]})
         elif kind == "teeth":

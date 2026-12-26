@@ -1,0 +1,46 @@
+// Shared painterly toolkit. Included by every lit shader so the whole world is lit by the same hand.
+global uniform sampler2D paint_noise : repeat_enable, filter_linear_mipmap_anisotropic;
+global uniform vec4 wind;      // xy direction, z strength, w gust phase
+global uniform vec4 season;    // x snow, y wetness, z bloom, w gold (amber creep)
+global uniform vec4 hero_pos;  // xyz position, w unused
+global uniform vec4 shade_tint;// rgb colour of shadow edges, a strength
+
+varying float soft_v;
+
+vec3 to_srgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(0.4545)); }
+float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 sat(vec3 c, float s) { return max(mix(vec3(lum(c)), c, s), vec3(0.0)); }
+
+// Break a flat colour into strokes: value, warmth and saturation wander the way mixed paint does.
+vec3 stroke(vec3 c, vec2 uv, float amt) {
+	vec4 a = texture(paint_noise, uv); vec4 b = texture(paint_noise, uv * 0.37 + 0.31);
+	float v = (a.g - 0.5) * 0.7 + (b.r - 0.5) * 0.9;
+	c *= 1.0 + v * amt;
+	c = sat(c, 1.0 + (b.g - 0.5) * amt * 0.9);
+	return c * mix(vec3(1.0), mix(vec3(0.90, 0.97, 1.12), vec3(1.10, 1.01, 0.86), a.r), amt * 0.6);
+}
+
+// Bump from a scalar height without needing tangents.
+vec3 bump(vec3 n, vec3 p, float h, float s) {
+	vec3 dx = dFdx(p), dy = dFdy(p); vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1);
+	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+	return normalize(abs(det) * n - s * g);
+}
+
+vec4 tri(sampler2D t, vec3 p, vec3 n, float k) {
+	vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;
+	return texture(t, p.zy * k) * w.x + texture(t, p.xz * k) * w.y + texture(t, p.xy * k) * w.z;
+}
+
+float ggx(vec3 n, vec3 v, vec3 l, float r, out float ldh) {
+	vec3 h = normalize(v + l); float ndh = max(dot(n, h), 0.0); ldh = max(dot(l, h), 0.0);
+	float a = max(r * r, 0.0025); float a2 = a * a; float d = ndh * ndh * (a2 - 1.0) + 1.0;
+	return a2 / (3.14159 * d * d) / (max(0.1, ldh * ldh) * (r * 4.0 + 2.0));
+}
+
+// Soft light with a coloured edge: a wrap term plus a warm or cool band where light turns to shadow.
+vec3 paint_diffuse(float ndl, float wrap, vec3 tint) {
+	float d = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
+	float edge = smoothstep(0.0, 0.30, d) * (1.0 - smoothstep(0.22, 0.75, d));
+	return vec3(d) * mix(vec3(1.0), tint * 1.55, edge * 0.75);
+}

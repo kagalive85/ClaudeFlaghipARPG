@@ -1,0 +1,34 @@
+shader_type spatial;
+render_mode cull_back;
+#include "res://shaders/inc/paint.gdshaderinc"
+#include "res://shaders/inc/actor_fx.gdshaderinc"
+uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D detail : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 mood : source_color = vec3(0.5);  // overlay colour for fae, frost or the drowned
+uniform float mood_amt = 0.0;
+uniform float satur = 1.08;
+uniform float scatter = 0.45;
+uniform float gloss = 0.0;
+uniform vec3 veins : source_color = vec3(1.0, 0.7, 0.2);
+uniform float vein_amt = 0.0;
+varying vec3 wpos;
+varying vec4 chan;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_srgb(COLOR.rgb), COLOR.a); }
+
+void fragment() {
+	vec4 d = texture(detail, UV * 22.0); vec2 nx = (d.rg * 2.0 - 1.0) * 0.32; vec3 n = normalize(normalize(NORMAL) + TANGENT * nx.x + BINORMAL * nx.y); NORMAL = n;
+	vec3 c = texture(skin, UV).rgb * tint; c = sat(c, satur); c = stroke(c, UV * 7.0, 0.13);
+	float g = lum(c); c = mix(c, mood * (0.35 + g * 1.5), mood_amt); float r = clamp(0.50 - gloss * 0.25 + (d.a - 0.5) * 0.30, 0.1, 1.0); float m = 0.0;
+	float f = 1.0 - max(dot(n, VIEW), 0.0); c *= mix(vec3(1.0), vec3(1.12, 0.92, 0.88), f * 0.4 * (1.0 - mood_amt));
+	vec3 em; float ao = mix(1.0, chan.r, 0.75);
+	if (!actor_fx(wpos, FRAGCOORD.xy, n, VIEW, c, r, m, em)) discard;
+	if (vein_amt > 0.0) { float v = texture(paint_noise, UV * 9.0).a; em += veins * vein_amt * pow(1.0 - v, 9.0) * 5.0; }
+	ALBEDO = c * mix(vec3(0.62, 0.40, 0.36), vec3(1.0), ao); ROUGHNESS = r; SPECULAR = 0.42; AO = ao; AO_LIGHT_AFFECT = 0.25; SSS_STRENGTH = scatter * (1.0 - mood_amt * 0.5); EMISSION = em;
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159;
+	vec3 w = clamp((vec3(ndl) + vec3(0.42, 0.20, 0.12)) / vec3(1.42, 1.20, 1.12), 0.0, 1.0); DIFFUSE_LIGHT += w * w * (1.55 - 0.55 * w) * L;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh) * 0.75 + ggx(NORMAL, VIEW, LIGHT, ROUGHNESS * 0.6, ldh) * 0.25; SPECULAR_LIGHT += s * (0.03 + 0.97 * pow(1.0 - ldh, 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+}

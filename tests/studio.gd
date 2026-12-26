@@ -1,0 +1,43 @@
+extends Node3D
+## Photo studio for checking characters. Args after --: out.png, then specs "model|clip|time|yaw|key=val,..."; options --cam x,y,z --at x,y,z --fov f --gap m --sets a:b --settle n
+var opt := {"cam": "0,1.35,5.2", "at": "0,0.95,0", "fov": "32", "gap": "1.5", "settle": "16", "gear": "", "weapon": ""}
+var specs := []
+var out := "/tmp/studio.png"
+var frames := 0
+var bodies := []
+
+func v3(s: String) -> Vector3: var a := s.split(","); return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args(); var i := 0; out = a[0]; i = 1
+	while i < a.size():
+		if a[i].begins_with("--"): opt[a[i].substr(2)] = a[i + 1]; i += 2
+		else: specs.append(a[i]); i += 1
+	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.20, 0.17, 0.16); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.55, 0.62, 0.80); env.ambient_light_energy = 0.55; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.15; env.ssao_enabled = true; env.ssil_enabled = false; env.glow_enabled = true; env.glow_intensity = 0.5
+	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-38, 38, 0); sun.light_color = Color(1.0, 0.86, 0.66); sun.light_energy = 2.1; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 20; add_child(sun)
+	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-25, 200, 0); rim.light_color = Color(0.55, 0.72, 1.0); rim.light_energy = 1.1; add_child(rim)
+	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(40, 40); fl.mesh = pm; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.24, 0.20, 0.17); m.roughness = 0.9; fl.material_override = m; add_child(fl)
+	var cam := Camera3D.new(); add_child(cam); cam.position = v3(opt.cam); cam.look_at(v3(opt.at)); cam.fov = float(opt.fov); cam.make_current(); var n := specs.size(); var g := float(opt.gap)
+	for k in n:
+		var s: PackedStringArray = specs[k].split("|"); var fam := "human"; var o := {}
+		if s.size() > 4: for kv in s[4].split(","): var q: PackedStringArray = kv.split("="); o[q[0]] = q[1]
+		if o.has("fam"): fam = o.fam
+		var b: Body = Body.create(s[0], {"family": fam} if fam == "human" else load("res://src/actors/bestiary.gd").rig(o.fam)); add_child(b); b.position.x = (k - (n - 1) * 0.5) * g; b.rotation_degrees.y = float(s[3]) if s.size() > 3 else 0.0
+		if s[0] == "hollis": for w in (opt.gear if opt.gear != "" else "chest:gravedigger,legs:gravedigger,feet:gravedigger,hands:gravedigger,head:gravedigger").split(","): var q: PackedStringArray = w.split(":"); b.wear(q[0], q[1])
+		if o.has("grip"): b.hand("r", "grip"); if o.has("l"): b.hand("l", "grip")
+		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")
+		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh]))
+		if s.size() > 1 and s[1] != "": b.set_meta("clip", [s[1], float(s[2])]); b.set_process(false)
+		bodies.append(b)
+
+func _process(dt: float) -> void:
+	frames += 1; RenderingServer.render_loop_enabled = frames > int(opt.settle) - 5  # skip drawing while poses settle
+	for b in bodies:
+		if not b.has_meta("clip"): continue
+		var c: Array = b.get_meta("clip")
+		if frames == 1: b.play(c[0], {"blend": 0.001, "hold": true}); b.cur_speed = 0.0; b.tick(0.05)
+		b.tree.set("parameters/k%d/seek_request" % b.slot, c[1] * minf(1.0, frames / 10.0)); b.tick(0.033)
+	if frames == int(opt.settle):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out); print("saved ", out); get_tree().quit()

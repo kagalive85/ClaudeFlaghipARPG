@@ -1,0 +1,62 @@
+extends SkeletonModifier3D
+## Procedural layer on top of the clips: gaze, aim bend, hit jolts, foot planting and lean.
+
+var body: Body
+var look_to: Node3D
+var look_at_point := Vector3.INF
+var look_w := 0.0
+var gaze := Vector2.ZERO
+var aim := 0.0            # radians, positive looks up
+var aim_w := 0.0
+var jolt := Vector3.ZERO  # springy chest rotation, set by hits
+var jolt_v := Vector3.ZERO
+var lean := Vector2.ZERO
+var plant := false        # foot placement on uneven ground
+var drop := 0.0
+var foot := {"l": 0.0, "r": 0.0}
+var tilt := {"l": Vector3.UP, "r": Vector3.UP}
+var ix := {}
+
+func setup(b: Body) -> void:
+	body = b; for n in ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "eye_l", "eye_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: ix[n] = b.bones.get(n, -1)
+
+func hit(dir: Vector3, power: float) -> void: var d := body.global_basis.inverse() * dir; jolt_v += Vector3(d.z, 0.0, -d.x) * power * 9.0 + Vector3(0, randf_range(-1, 1) * power * 4.0, 0)
+
+func turn(sk: Skeleton3D, bone: int, q: Quaternion) -> void:
+	if bone < 0: return
+	var g := sk.get_bone_global_pose(bone); var p := sk.get_bone_parent(bone); var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D(); sk.set_bone_pose_rotation(bone, (pg.basis.get_rotation_quaternion().inverse() * q * g.basis.get_rotation_quaternion()).normalized())
+
+func _process_modification_with_delta(dt: float) -> void:
+	var sk := get_skeleton(); if sk == null or body == null: return
+	jolt_v += (-jolt * 190.0 - jolt_v * 15.0) * dt; jolt += jolt_v * dt; jolt = jolt.limit_length(0.7)
+	if jolt.length() > 0.003: var q := Quaternion(jolt.normalized(), jolt.length() * 0.45); turn(sk, ix.spine_01, q); turn(sk, ix.spine_03, q); turn(sk, ix.neck_01, Quaternion(-jolt.normalized(), jolt.length() * 0.35))
+	if lean.length() > 0.003: turn(sk, ix.pelvis, Quaternion(Vector3.RIGHT, lean.y) * Quaternion(Vector3.BACK, -lean.x))
+	if aim_w > 0.01 and absf(aim) > 0.01: for b in ["spine_01", "spine_02", "spine_03"]: turn(sk, ix[b], Quaternion(Vector3.RIGHT, -aim * aim_w / 3.0))
+	if plant: _feet(sk, dt)
+	_gaze(sk, dt)
+
+func _gaze(sk: Skeleton3D, dt: float) -> void:
+	if ix.head < 0: return
+	var pt := look_at_point; if is_instance_valid(look_to): pt = look_to.global_position
+	var want := Vector2.ZERO; var w := 0.0
+	if pt.is_finite():
+		var h := sk.global_transform * sk.get_bone_global_pose(ix.head).origin; var l := body.global_basis.inverse() * (pt - h - Vector3(0, 0.08, 0)); want = Vector2(atan2(l.x, l.z), atan2(l.y, Vector2(l.x, l.z).length()))
+		if absf(want.x) < 1.75: w = 1.0; want.x = clampf(want.x, -1.05, 1.05); want.y = clampf(want.y, -0.55, 0.5)
+		else: want = Vector2.ZERO
+	look_w = lerpf(look_w, w, 1.0 - exp(-dt * 5.0)); gaze = gaze.lerp(want, 1.0 - exp(-dt * 6.5))
+	if look_w < 0.01: return
+	var a := gaze * look_w; for p in [["spine_03", 0.14], ["neck_01", 0.30], ["head", 0.40]]: turn(sk, ix[p[0]], Quaternion(Vector3.UP, a.x * p[1]) * Quaternion(Vector3.RIGHT, -a.y * p[1]))
+	for e in ["eye_l", "eye_r"]: turn(sk, ix[e], Quaternion(Vector3.UP, clampf(a.x * 0.35, -0.38, 0.38)) * Quaternion(Vector3.RIGHT, clampf(-a.y * 0.4, -0.25, 0.25)))
+
+func _feet(sk: Skeleton3D, dt: float) -> void:
+	var sp := body.get_world_3d().direct_space_state; var gt := sk.global_transform; var base := body.global_position.y; var low := 0.0; var h := {}
+	for s in ["l", "r"]:
+		var f := gt * sk.get_bone_global_pose(ix["foot_" + s]).origin; var q := PhysicsRayQueryParameters3D.create(Vector3(f.x, base + 0.55, f.z), Vector3(f.x, base - 0.6, f.z), 1); var r := sp.intersect_ray(q); var y: float = clampf(r.position.y - base, -0.42, 0.42) if r else 0.0
+		foot[s] = lerpf(foot[s], y, 1.0 - exp(-dt * 14.0)); tilt[s] = (tilt[s] as Vector3).lerp(r.normal if r and r.normal.y > 0.6 else Vector3.UP, 1.0 - exp(-dt * 10.0)).normalized(); low = minf(low, foot[s])
+	drop = lerpf(drop, low, 1.0 - exp(-dt * 12.0)); var pg := sk.get_bone_global_pose(ix.pelvis); var par := sk.get_bone_global_pose(sk.get_bone_parent(ix.pelvis)); pg.origin.y += drop; sk.set_bone_pose_position(ix.pelvis, par.affine_inverse() * pg.origin)
+	for s in ["l", "r"]:
+		var a := sk.get_bone_global_pose(ix["thigh_" + s]); var b := sk.get_bone_global_pose(ix["calf_" + s]); var c := sk.get_bone_global_pose(ix["foot_" + s]); var lift := maxf(0.0, c.origin.y - drop - 0.16); var k := clampf(1.0 - lift * 3.0, 0.0, 1.0); var goal := c.origin + Vector3(0, -drop + foot[s] * k, 0)
+		if absf(foot[s] - drop) < 0.004 and tilt[s].y > 0.999: continue
+		var l1 := a.origin.distance_to(b.origin); var l2 := b.origin.distance_to(c.origin); var to := goal - a.origin; var d := clampf(to.length(), 0.05, (l1 + l2) * 0.998); var n := (b.origin - a.origin).cross(c.origin - b.origin); if n.length() < 0.0005: n = Vector3.RIGHT
+		n = n.normalized(); var dir := to.normalized(); var ca := clampf((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1); var kdir := Quaternion(n, -acos(ca)) * dir; turn(sk, ix["thigh_" + s], Quaternion((b.origin - a.origin).normalized(), kdir)); b = sk.get_bone_global_pose(ix["calf_" + s]); var c2 := sk.get_bone_global_pose(ix["foot_" + s])
+		turn(sk, ix["calf_" + s], Quaternion((c2.origin - b.origin).normalized(), (a.origin + dir * d - b.origin).normalized())); var up: Vector3 = gt.basis.inverse() * tilt[s]; var fg := sk.get_bone_global_pose(ix["foot_" + s]); var pb := sk.get_bone_global_pose(sk.get_bone_parent(ix["foot_" + s])); var want := Quaternion(Vector3.UP, up).slerp(Quaternion.IDENTITY, 1.0 - k) * c.basis.get_rotation_quaternion(); sk.set_bone_pose_rotation(ix["foot_" + s], (pb.basis.get_rotation_quaternion().inverse() * want).normalized())

@@ -279,7 +279,7 @@ def scarf(pc, b, mat, z=None, r=0.030, turns=2, tail=0.30, seed=1, off=0.012, si
     P = L.pos(T, th, off + r * 0.55 + 0.006 * noise1(np.linspace(0, 9, m), seed)); P[:, 2] = zz
     tube(pc, P, r * (0.85 + 0.2 * noise1(np.linspace(0, 12, m), seed + 2)), mat, lambda V: b.weights_at(V, ("neck_01", "spine_03", "clavicle_l", "clavicle_r")), n=12, flat=0.62, up=(0, 0, 1.0), uvs=1.0)
     if tail:
-        TL = torso_loft(b); a = 0.33 * side; zs = np.linspace(z - 0.005, z - tail, 22); t = np.array([TL.t_at_z(min(q, n0 - 0.01)) for q in zs]); C = TL.pos(t, a + 0.10 * np.sin(np.linspace(0, 2.5, 22)), 0.045); C[:, 2] = zs; C[:4, 1] -= np.linspace(0.02, 0, 4)
+        TL = torso_loft(b); a = 0.33 * side; zs = np.linspace(z - 0.005, z - tail, 22); t = np.array([TL.t_at_z(min(q, n0 - 0.01)) for q in zs]); C = TL.pos(t, a + 0.10 * np.sin(np.linspace(0, 2.5, 22)), 0.066 - 0.010 * np.linspace(0, 1, 22)); C[:, 2] = zs; C[:4, 1] -= np.linspace(0.02, 0, 4)
         wd = np.linspace(0.030, 0.052, 22); W = b.weights_at(C, SPINE); V, UV, Ws, F = [], [], [], None
         for u in np.linspace(-1, 1, 7): V.append(C + np.stack([u * wd, -0.010 * np.cos(u * 5 + np.linspace(0, 3, 22)), np.zeros(22)], 1)); UV.append(np.stack([np.full(22, u * 0.05), zs], 1)); Ws.append(W)
         V = np.array(V).reshape(-1, 3); F = grid_faces(7, 22, False); sw = np.tile(np.linspace(0, 1, 22), 7)
