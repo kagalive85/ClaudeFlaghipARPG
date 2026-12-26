@@ -14,13 +14,14 @@ var speed := 0.0
 var wait := 0.0
 var still := false
 var seat := false
+var iced := 0.0                # a guest caught in the middle of a gesture, under ice
 
 func _init() -> void: team = 2
 func _enter_tree() -> void: super(); list.append(self)
 func _exit_tree() -> void: super(); list.erase(self)
 
 static func make(w: String, model: String, o := {}) -> Npc:
-	var n := Npc.new(); n.who = w; n.name = w; n.title = o.get("title", w.capitalize()); n.pose = o.get("pose", "idle"); n.node = o.get("node", ""); n.walk_to = o.get("path", []); n.set_meta("model", model); n.still = o.get("still", false); return n
+	var n := Npc.new(); n.who = w; n.iced = o.get("freeze", 0.0); n.name = w; n.title = o.get("title", w.capitalize()); n.pose = o.get("pose", "idle"); n.node = o.get("node", ""); n.walk_to = o.get("path", []); n.set_meta("model", model); n.still = o.get("still", false); return n
 
 func _ready() -> void:
 	if body: return
@@ -29,6 +30,7 @@ func _ready() -> void:
 
 func settle() -> void:
 	seat = pose.begins_with("sit") or pose.begins_with("lie") or pose.begins_with("kneel")
+	if iced > 0.0: body.play(pose, {hold = true, blend = 0.001, from = iced * body.length(pose), speed = 0.0001}); body.fx_set("frost", 0.62); body.fx.plant = false; held = true; return
 	if pose != "idle" and pose != "": body.play(pose, {hold = true, blend = 0.3, from = randf() * 0.5})
 	else: body.stop(0.3)
 

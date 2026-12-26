@@ -14,6 +14,7 @@ def load(p):
             try: c = np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) / 255
             except ValueError: c = np.array([.75, .58, .48])
             C = acc(pr["attributes"]["COLOR_0"])[:, :3] ** 0.4545 if "COLOR_0" in pr["attributes"] else None
+            if "NORMAL" not in pr["attributes"]: continue
             out.append((acc(pr["attributes"]["POSITION"]) + t, acc(pr["attributes"]["NORMAL"]), acc(pr["indices"]).ravel().astype(np.int64).reshape(-1, 3), c, m.split(":")[0] in ("glow",), C))
     return out
 @nb.njit(cache=True)

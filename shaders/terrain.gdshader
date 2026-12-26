@@ -53,11 +53,11 @@ void fragment() {
 	// Water's edge, rain, snow
 	float wet = clamp(cv.a * 0.85 + season.y * 0.5, 0.0, 1.0); c *= mix(1.0, 0.52, wet); r = mix(r, 0.28, wet * smoothstep(0.75, 0.2, n.b));
 	float sn = season.x * smoothstep(0.60, 0.80, wn.y + fuzz * 0.2) * (1.0 - cv.a * 0.7); sn = smoothstep(0.35, 0.65, sn * 1.25 - n.b * 0.25 - max(cv.r, pv) * 0.32 + fuzz * 0.3); c = mix(c, snow_col, sn); r = mix(r, 0.62, sn);
-	vec2 t = (n.rg * 2.0 - 1.0) * mix(1.0, 0.35, sn) * mix(1.0, 0.45, clamp(dist / 120.0, 0.0, 1.0)); vec3 nn = normalize(wn + vec3(t.x, 0.0, -t.y) * (1.0 - bw.x * 0.6) + vec3(0.0, t.y * (bw.x + bw.z) * 0.6, 0.0));
-	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz); ALBEDO = c; ROUGHNESS = r; SPECULAR = 0.3 + wet * 0.3; AO = ao * mix(0.65, 1.0, gr.a); AO_LIGHT_AFFECT = 0.25; EMISSION = glow_col * smoothstep(0.72, 1.0, n1.b) * w.y;
+	vec2 t = (n.rg * 2.0 - 1.0) * mix(1.0, 0.35, sn) * mix(1.0, 0.45, clamp(dist / 120.0, 0.0, 1.0)); vec3 nn = nz(wn + vec3(t.x, 0.0, -t.y) * (1.0 - bw.x * 0.6) + vec3(0.0, t.y * (bw.x + bw.z) * 0.6, 0.0));
+	NORMAL = nz((VIEW_MATRIX * vec4(nn, 0.0)).xyz); ALBEDO = c; ROUGHNESS = r; SPECULAR = 0.3 + wet * 0.3; AO = ao * mix(0.65, 1.0, gr.a); AO_LIGHT_AFFECT = 0.25; EMISSION = glow_col * smoothstep(0.72, 1.0, n1.b) * w.y;
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * ATTENUATION / 3.14159;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); SPECULAR_LIGHT += s * (0.035 + 0.965 * pow(1.0 - ldh, 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); SPECULAR_LIGHT += s * (0.035 + 0.965 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }

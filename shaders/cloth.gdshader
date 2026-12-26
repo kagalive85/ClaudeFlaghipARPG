@@ -24,8 +24,8 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_sr
 
 void fragment() {
 	vec4 d = texture(detail, UV * scale); vec2 nx = (d.rg * 2.0 - 1.0) * bumpy;
-	vec3 n = normalize(NORMAL); if (!FRONT_FACING) n = n;
-	vec3 nn = normalize(n + (TANGENT * nx.x + BINORMAL * nx.y)); NORMAL = nn;
+	vec3 n = nz(NORMAL); if (!FRONT_FACING) n = n;
+	vec3 nn = nz(n + (TANGENT * nx.x + BINORMAL * nx.y)); NORMAL = nn;
 	float ao = mix(1.0, chan.r, 0.9); vec3 c = stroke(base, UV * 1.3, brush);
 	c *= mix(1.0, 0.45 + d.b * 1.1, cavity);
 	float e = smoothstep(0.35, 0.95, chan.g * (0.55 + 0.7 * texture(paint_noise, UV * 5.0).b)) * wear;
@@ -41,6 +41,6 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159;
 	DIFFUSE_LIGHT += paint_diffuse(ndl, wrap, shade_tint.rgb) * L;
-	if (sheen > 0.0) { float f = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0); DIFFUSE_LIGHT += f * sheen * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L; }
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += s * (f0 + (1.0 - f0) * pow(1.0 - ldh, 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	if (sheen > 0.0) { float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); DIFFUSE_LIGHT += f * sheen * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L; }
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }

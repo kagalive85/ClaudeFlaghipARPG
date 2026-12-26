@@ -21,5 +21,5 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.35, shade_tint.rgb) * L; DIFFUSE_LIGHT += max(-ndl, 0.0) * BACKLIGHT * L * 1.2;
-	float f = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0); DIFFUSE_LIGHT += f * 0.9 * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L;
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); DIFFUSE_LIGHT += f * 0.9 * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L;
 }

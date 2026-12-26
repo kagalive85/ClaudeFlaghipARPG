@@ -7,10 +7,10 @@ const TEX := {
 const LEAF := {"Leaves_TwistedTree": "Leaves_TwistedTree_C", "Leaves_NormalTree": "Leaves_NormalTree_C", "Leaves": "Leaves", "Leaves_Pine": "Leaf_Pine_C", "LeavesGreat": "Leaves_TwistedTree_C", "LeavesPink": "Leaves_NormalTree_C", "LeavesGold": "Leaves_TwistedTree_C", "Flowers": "Flowers", "MI_Vine": "T_VineLeaf_png", "Grass": "Grass"}
 ## Carved places, by name: which ground set they borrow and how it is tinted.
 const CAVE := {
-	"oak": {set = "amberwold", wall_col = "5c4230", wall_amt = 0.62, floor_col = "7a5a34", floor_amt = 0.30, moss_col = "76802c", moss_amt = 0.55, vein_col = "ffae40", vein_amt = 0.5, wet = 0.15},
-	"barrow": {set = "amberwold", layers = Vector4(3, 2, 2, 1), wall_col = "6a675f", wall_amt = 0.70, floor_col = "5c5348", floor_amt = 0.45, moss_col = "55623a", moss_amt = 0.35, wet = 0.45},
+	"oak": {set = "amberwold", layers = Vector4(3, 2, 2, 0), wall_col = "9a8064", wall_amt = 0.66, floor_col = "94805a", floor_amt = 0.40, moss_col = "86923e", moss_amt = 0.75, vein_col = "ffae40", vein_amt = 0.35, wet = 0.15},
+	"barrow": {set = "amberwold", layers = Vector4(3, 2, 2, 1), wall_col = "8f8c84", wall_amt = 0.72, floor_col = "857a6a", floor_amt = 0.45, moss_col = "55623a", moss_amt = 0.35, wet = 0.45},
 	"ice": {set = "waiting", wall_col = "3f78b8", wall_amt = 0.85, floor_col = "b8cfe4", floor_amt = 0.5, moss_amt = 0.0, ice = 1.0, wet = 0.0},
-	"bloom": {set = "overbloom", wall_col = "3f5c30", wall_amt = 0.62, floor_col = "4a5a2a", floor_amt = 0.30, moss_col = "6f9c36", moss_amt = 1.0, vein_col = "ff86c0", vein_amt = 0.8, wet = 0.35},
+	"bloom": {set = "overbloom", wall_col = "5a5e58", wall_amt = 0.62, floor_col = "5e5c38", floor_amt = 0.42, moss_col = "74903c", moss_amt = 0.8, vein_col = "ff86c0", vein_amt = 0.8, wet = 0.35},
 	"sand": {set = "glassnoon", wall_col = "c08a52", wall_amt = 0.55, floor_col = "d8b070", floor_amt = 0.35, moss_amt = 0.0, wet = 0.0}}
 const BARK := {"Bark_NormalTree": "Bark_NormalTree", "Bark_DeadTree": "Bark_DeadTree", "Bark_TwistedTree": "Bark_TwistedTree"}
 static var cache := {}
@@ -83,10 +83,12 @@ static func mat(n: String) -> Material:
 ## Painted single-colour material for modelled pieces: "stone:8a8078", "glow:ffaa44", "amber:", "ice:", "glass:".
 static func solid(n: String) -> Material:
 	if mats.has(n): return mats[n]
-	var p := n.split(":"); var k := p[0]; var c := Color(p[1]) if p.size() > 1 and p[1] != "" and k != "cave" else Color(0.5, 0.5, 0.5); var s := ShaderMaterial.new(); if k == "stone": c = c.darkened(0.20)
+	var p := n.split(":"); var k := p[0]; var c := Color(p[1]) if p.size() > 1 and p[1] != "" and k != "cave" and k != "pic" else Color(0.5, 0.5, 0.5); var s := ShaderMaterial.new(); if k == "stone": c = c.darkened(0.20)
 	if k == "cave":
 		var w: Dictionary = CAVE[p[1]]; s.shader = Mats.shader("cave"); s.set_shader_parameter("col_set", load("res://assets/textures/ground/%s_col.jpg" % w.set)); s.set_shader_parameter("nrm_set", load("res://assets/textures/ground/%s_nrm.jpg" % w.set))
 		for a in w: if a != "set": s.set_shader_parameter(a, Color(w[a]) if w[a] is String else w[a])
+	elif k == "pic":
+		var f := "res://assets/ui/paint/%s.jpg" % p[1]; s.shader = Mats.shader("prop"); s.set_shader_parameter("tex", load(f) if ResourceLoader.exists(f) else load("res://assets/ui/paint/the_waiting.jpg") if ResourceLoader.exists("res://assets/ui/paint/the_waiting.jpg") else null); s.set_shader_parameter("use_nrm", 0.0); s.set_shader_parameter("rough", 0.5); s.set_shader_parameter("use_ao", 0.0); s.set_shader_parameter("brush", 0.12)
 	elif k in ["amber", "crystal", "icewall", "sunglass"]:
 		s.shader = Mats.shader("glass"); s.set_shader_parameter("base", c); s.set_shader_parameter("deep", Color(c.r * 0.35, c.g * 0.25, c.b * 0.22) if k == "amber" else Color(c.r * 0.25, c.g * 0.35, c.b * 0.5)); s.set_shader_parameter("inner", c.lerp(Color(1.0, 0.85, 0.5) if k == "amber" else Color.WHITE, 0.6)); s.set_shader_parameter("glow", {"amber": 0.55, "crystal": 0.9, "icewall": 0.16, "sunglass": 0.35}[k]); s.set_shader_parameter("see", 0.45 if k != "icewall" else 0.25)
 	else:

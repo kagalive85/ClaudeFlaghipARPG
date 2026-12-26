@@ -70,6 +70,7 @@ func _build() -> void:
 		"bell": model = add("play/bell"); solid("play/bell"); reach = 3.0; spot = Vector3(0, 1.0, 0)
 		"key": model = add(it.get("model", "play/bundle")); reach = 2.6; visible = not used; _orb(Vector3(0, 0.5, 0), Color("ffd8a0"), 0.6)
 		"super": model = add(it.get("model", "play/super")); solid(it.get("model", "play/super")); reach = 3.6; spot = Vector3(0, 1.0, 0); if not G.done("super_" + String(it.boss)): _orb(Vector3(0, 1.8, 0), Color("ff7a50"), 1.4)
+		"dawn_door": model = add(it.k); solid(it.k); reach = 0.0; if G.test("hour:orrin"): swing(0.0)
 		"lantern": model = add("play/lantern_post"); solid("play/lantern_post"); reach = 2.6; spot = Vector3(0, 1.0, 0); if used: _light_shrine(1.4)
 		_: model = add(it.k); if it.get("block", 0) or it.k.begins_with("make/") or it.k.begins_with("fae/"): solid(it.k); reach = 0.0
 
@@ -192,11 +193,18 @@ func _wither(t := 0.0) -> void:
 	_dim()
 func open() -> void: if model: var d := model.find_child("*door*", true, false); if d: create_tween().tween_property(d, "scale", Vector3(0.05, 1, 1), 2.0)
 
+## The door the King was waiting at.
+func swing(t: float) -> void:
+	for q in [["leaf_l", 1.75], ["leaf_r", -1.75]]:
+		var l := model.find_child(q[0], true, false) as Node3D if model else null; if l == null: continue
+		if t <= 0.0: l.rotation.y = q[1]
+		else: create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).tween_property(l, "rotation:y", q[1], t)
+
 func _npc() -> void:
 	var w: String = it.who; if G.done("npc_" + w): reach = 0.0; return
-	var q: Dictionary = G.main.quests.npc(w) if G.main else {}; reach = 0.0; if q.is_empty(): return
+	var q: Dictionary = {model = it.model, title = "", pose = it.get("pose", "idle"), still = true, freeze = it.get("freeze", 0.0)} if it.has("model") else G.main.quests.npc(w) if G.main else {}; reach = 0.0; if q.is_empty(): return
 	var n := Npc.make(w, q.model, q); n.set_meta("thing", self); if q.has("verb"): n.set_meta("verb", q.verb)
-	G.main.stage.add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_position + Vector3(0, 0.05, 0), global_basis.get_euler().y); n.visible = shown; parts_.npc = n
+	(G.main.stage if G.main else get_parent()).add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_position + Vector3(0, 0.05, 0), global_basis.get_euler().y); n.visible = shown; parts_.npc = n
 
 ## Sanctuary buildings: a ruin until they are rebuilt.
 func _sanct() -> void:

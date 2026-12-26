@@ -91,7 +91,7 @@ def ball_dirs(n): i = np.arange(n) + 0.5; z = 1 - 2 * i / n; a = i * 2.399963; r
 def tint(mat):
     """Albedo and own light of a material name."""
     if ":" not in mat: return np.array([0.30, 0.22, 0.16]), np.zeros(3)
-    k = mat.split(":"); c = lin(k[1]) if len(k[1]) == 6 else np.array([0.2, 0.18, 0.15]); g = 0.0
+    k = mat.split(":"); c = lin(k[1]) if len(k[1]) == 6 and k[0] != "pic" else np.array([0.2, 0.18, 0.15]); g = 0.0
     for s in (k[2].split(",") if len(k) > 2 else []):
         if s.startswith("glow="): g = float(s[5:])
     if k[0] in ("glow", "crystal", "amber") and g == 0: g = 0.6 if k[0] == "glow" else 0.12
@@ -101,14 +101,17 @@ class Deep:
     def __init__(s, name, seed=1): s.name = name; s.items, s.marks, s.zones, s.lights, s.probes, s.shafts, s.shell, s.panels = [], {}, [], [], [], [], [], []; s.r = np.random.default_rng(seed); s.floor = None; s.under = None
 
     # ---- placing
-    def put(s, model, x, y, z, yaw=0.0, scale=1.0, **kw): s.items.append(dict(k=model, x=round(float(x), 2), z=round(float(z), 2), r=round(float(yaw), 1), s=round(float(scale), 3), y=round(float(y), 2), **kw)); return s.items[-1]
+    def put(s, mdl, x, y, z, yaw=0.0, scale=1.0, **kw): s.items.append(dict(k=mdl, x=round(float(x), 2), z=round(float(z), 2), r=round(float(yaw), 1), s=round(float(scale), 3), y=round(float(y), 2), **kw)); return s.items[-1]
     def mark(s, name, x, y, z, yaw=0.0, **kw): s.marks[name] = dict(x=round(float(x), 2), z=round(float(z), 2), yaw=round(float(yaw), 1), dy=round(float(y), 2), **kw)
     def zone(s, id, x, y, z, r, foes, lv, tier="camp", **kw): s.zones.append(dict(id=id, x=round(float(x), 2), y=round(float(y), 2), z=round(float(z), 2), r=r, foes=foes, lv=lv, tier=tier, **kw))
-    def light(s, x, y, z, col="ffb060", e=2.5, r=10.0, real=True, flick=0.0, shadow=False, aim=None, cone=35.0, fog=1.0):
+    def light(s, x, y, z, col="ffb060", e=2.5, r=10.0, real=True, flick=0.0, shadow=False, aim=None, cone=35.0, fog=None):
         """real lights also shine in the game; the others only colour the air and walls around them. aim makes a spotlight."""
-        s.lights.append(dict(x=round(float(x), 2), y=round(float(y), 2), z=round(float(z), 2), c=col, e=round(float(e), 2), r=round(float(r), 1), f=flick, sh=int(shadow), fog=fog, real=int(real), **(dict(d=[round(float(v), 3) for v in unit(aim)], a=cone) if aim is not None else {})))
+        fog = (0.0 if aim is None else 1.0) if fog is None else fog; s.lights.append(dict(x=round(float(x), 2), y=round(float(y), 2), z=round(float(z), 2), c=col, e=round(float(e), 2), r=round(float(r), 1), f=flick, sh=int(shadow), fog=fog, real=int(real), **(dict(d=[round(float(v), 3) for v in unit(aim)], a=cone) if aim is not None else {})))
     def panel(s, at, n, w, h, col, e): s.panels.append((np.array(at, float), unit(n), w, h, lin(col) * e))
     def shaft(s, top, bottom, r0, r1, col="ffe0a0", k=1.0): s.shafts.append(dict(a=[round(float(v), 2) for v in top], b=[round(float(v), 2) for v in bottom], r0=r0, r1=r1, c=col, k=k))
+    def skylight(s, f, at, top, r, r1, col="ffd9a0", e=7.0, reach=42.0, aim=(0.03, -1, -0.02), cone=20.0, k=1.0):
+        """A hole to the day above: a chimney cut upwards from at, bright at its mouth, with a beam falling to the floor. Call before f.mesh."""
+        x, y, z = at; f.cap((x, y - 2, z), (x, top + 1, z), r * 1.1, r, 0.8); m = M(5); m.lathe("glow:%s:glow=5" % col, [(0, 0), (r * 1.6, 0.05)], (x, top, z), (180, 0, 0), n=20, wob=0.1); s.shell.append((None, m, False, None, None, None)); a = unit(aim); s.light(x, top - 0.6, z, col, e, reach, aim=aim, cone=cone, shadow=True, fog=2.0); g = V3(x, top - 1.0, z); s.shaft(g, g + a * reach * 0.8, r * 0.75, r1, col, k); return m
     def probe(s, x, y, z, w, h, d): s.probes.append([round(float(v), 2) for v in (x, y, z, w, h, d)])
 
     def cave(s, f, mat, tris=90000, chan=None, wet=None, col=("5a4636", "4a3c2e")):
@@ -116,6 +119,14 @@ class Deep:
         V, F = f.mesh(tris); N = smooth_n(V, F); s.field = f; s.shell.append((mat, V, N, F, chan(V, N) if chan else None, col)); return V, N, F
     def solid(s, m, hit=True): s.shell.append((None, m, hit, None, None, None)); return m
     def fire(s, x, y, z, col="ff9a48", e=2.4, r=11.0): s.light(x, y, z, col, e, r, flick=0.35)
+
+    def bay(s, z, right, left, floor, pre="hall/", hw=6.0, sp=7.6, glow="7cc0ff", e=3.2, x0=0.0, y=0.0):
+        """One bay of a palace hall centred on z, running along z. Windows also shine into the baked light."""
+        for k, yaw, sx in ((right, 0, 1), (left, 180, -1)):
+            if k is None: continue
+            s.put(pre + k, x0, y, z, yaw)
+            if "window" in k: s.panel((x0 + sx * (hw + 0.1), y + sp * 0.75, z), (-sx, 0, 0), 4.6, sp * 0.95, glow, e)
+        if floor: s.put(pre + floor, x0, y, z, 0)
 
     # ---- everything that stops light, as triangles with colours
     def _tris(s):
@@ -133,12 +144,13 @@ class Deep:
             for p in cache[k]: I = np.asarray(p["I"]).reshape(-1, 3).astype(int); a, e = tint(p["mat"]); out.append(((p["P"] @ R.T + o)[I], (p["N"] @ (R / it["s"]).T)[I], a, e))
         return out
 
-    def bake(s, cell=0.3, gap=1.25, rays=160, sky="000000", skye=0.0, bounces=3, pad=1.0):
+    def bake(s, cell=0.3, gap=1.25, rays=160, sky="000000", skye=0.0, bounces=4, pad=1.0, amb="a098b0", ambe=0.17, lift=0.55, gain=1.6):
+        """amb: a little light that is always there, so nothing goes black. lift: how much paler than painted the walls count when light bounces."""
         T = s._tris(); lo = np.min([t[0].reshape(-1, 3).min(0) for t in T if len(t[0])], 0) - pad; hi = np.max([t[0].reshape(-1, 3).max(0) for t in T if len(t[0])], 0) + pad; dim = np.ceil((hi - lo) / cell).astype(int) + 1; G = np.zeros(dim, bool); SP, SN, SA, SE = [], [], [], []; r = np.random.default_rng(4)
         for t, n, a, e in T:
             if not len(t): continue
             ar = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2; m = np.clip((ar / (cell * cell) * 4).astype(int), 1, 6000); ix = np.repeat(np.arange(len(t)), m); u, v = r.random(len(ix)), r.random(len(ix)); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; w = np.stack([1 - u - v, u, v], 1); p = (t[ix] * w[:, :, None]).sum(1); q = ((p - lo) / cell).astype(int); G[q[:, 0], q[:, 1], q[:, 2]] = True; k = r.random(len(ix)) < min(1.0, 0.22 / max(cell, 0.01) * 0.3); p, nn = p[k], unit((n[ix[k]] * w[k][:, :, None]).sum(1)); SP.append(p); SN.append(nn); SA.append(np.broadcast_to(a, p.shape)); SE.append(np.broadcast_to(e, p.shape))
-        SP, SN, SA, SE = [np.concatenate(q).astype(np.float64) for q in (SP, SN, SA, SE)]; C = (nd.distance_transform_edt(~G) * cell).astype(np.float32); s.C, s.lo, s.cell = C, lo, cell
+        SP, SN, SA, SE = [np.concatenate(q).astype(np.float64) for q in (SP, SN, SA, SE)]; SA = SA ** (1 - lift) * 0.85; C = (nd.distance_transform_edt(~G) * cell).astype(np.float32); s.C, s.lo, s.cell = C, lo, cell
         rows = [[l["x"], l["y"], l["z"], *(lin(l["c"]) * l["e"]), l["r"], *(l.get("d", (0, -1, 0))), math.cos(math.radians(l["a"])) if "a" in l else -2.0, 0.1] for l in s.lights]; soft = [q for q, l in zip(rows, s.lights) if not l["real"]]
         for c, n, w, h, e in s.panels:
             u = unit(np.cross(n, (0, 1, 0) if abs(n[1]) < 0.9 else (1, 0, 0))); v = np.cross(u, n); a, b = max(1, round(w / 1.6)), max(1, round(h / 1.6))
@@ -150,7 +162,7 @@ class Deep:
         P = PP[ok]; E = np.zeros((len(P), 6, 3), np.float32); base = _direct(P, P, np.array(soft, float).reshape(-1, 12), C, lo, cell, True) if soft else 0; dirs = ball_dirs(rays); sk = lin(sky) * skye
         for b in range(bounces):
             inc = D1 if b == 0 else D1 + s._read(E, ok, pd, lo, gap, SP, SN); val = SA * inc + SE; R = np.zeros((int(np.prod(rd)), 4), np.float32); [R.__setitem__((slice(None), k), np.bincount(fi, val[:, k], len(R))) for k in range(3)]; R[:, 3] = np.bincount(fi, minlength=len(R)); E = _gather(P, dirs, C, lo, cell, R.reshape(*rd, 4), rc, sk, 60.0) + base
-        s.E, s.ok, s.pd, s.gap = E, ok, pd, gap; print(f"  light: {len(SP)} surface points, {len(P)} of {len(PP)} probes, mean {E.mean():.3f} max {E.max():.2f}"); return s
+        E = E * gain + (lin(amb) * ambe * 6)[None, None, :] * np.array([0.85, 0.85, 1.25, 0.6, 0.85, 0.85])[None, :, None]; near = nd.map_coordinates(s.C, ((P - lo) / cell).T, order=1, mode="nearest") < 3.0; s.E, s.ok, s.pd, s.gap = E.astype(np.float32), ok, pd, gap; print(f"  light: {len(SP)} surface points, {len(P)} of {len(PP)} probes, mean {E.mean():.3f} median by the walls {np.median(E[near].mean((1, 2))):.3f} max {E.max():.2f}"); return s
 
     def _fill(s, E, ok, pd):
         A = np.zeros((*pd, 6, 3), np.float32); A.reshape(-1, 6, 3)[ok] = E; W = ok.reshape(pd).astype(np.float32)

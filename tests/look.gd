@@ -26,4 +26,4 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = true; var t1 := Time.get_ticks_msec()
 		for f in settle: var t2 := Time.get_ticks_msec(); await RenderingServer.frame_post_draw; print("  frame ", Time.get_ticks_msec() - t2)
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(s[0]); print(s[0], " ", (Time.get_ticks_msec() - t1) / settle, " ms/frame  prims ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); i += 1
-	get_tree().quit()
+	print("SHOTSDONE"); get_tree().quit()

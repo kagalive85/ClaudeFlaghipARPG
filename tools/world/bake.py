@@ -21,7 +21,7 @@ def read(f):
         else:
             x, y, z, w = d.get("rotation", [0, 0, 0, 1]); R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]); L[:3, :3] = R * np.array(d.get("scale", [1, 1, 1])); L[:3, 3] = d.get("translation", [0, 0, 0])
         M = M @ L
-        if "mesh" in d and not d.get("name", "").endswith(("_L1", "_L2")):
+        if "mesh" in d and not d.get("name", "").endswith(("_L1", "_L2")) and not d.get("name", "").startswith("hitbox"):
             for p in j["meshes"][d["mesh"]]["primitives"]:
                 A = p["attributes"]; P = acc(A["POSITION"]) @ M[:3, :3].T + M[:3, 3]; N = acc(A["NORMAL"]) @ np.linalg.inv(M[:3, :3]); N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); out.append(dict(P=P, N=N, UV=acc(A["TEXCOORD_0"]) if "TEXCOORD_0" in A else np.zeros((len(P), 2)), C=acc(A["COLOR_0"]) if "COLOR_0" in A else None, I=acc(p["indices"]).reshape(-1), mat=j["materials"][p["material"]]["name"] if "material" in p else "stone:888888"))
         for c in d.get("children", []): walk(c, M)

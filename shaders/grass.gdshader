@@ -36,7 +36,7 @@ void vertex() {
 	vec2 wd = normalize(wind.xy); float front = textureLod(paint_noise, p * 0.012 - wd * wind.w * 0.045, 0.0).r; float gust = (front * front * 1.7 + 0.18 * sin(wind.w * 2.7 + r.y * 6.0 + p.x)) * wind.z; float bend = up_v * up_v; v.xz += wd * gust * bend * 0.42 * tall * 1.5; v.y -= gust * gust * bend * 0.10 * tall;
 	vec2 away = p - hero_pos.xz; float press = (1.0 - smoothstep(0.25, 1.05, length(away))) * step(abs(hero_pos.y - 0.0), 100000.0); v.xz += normalize(away + 0.001) * press * up_v * 0.45; v.y *= 1.0 - press * 0.55;
 	float y = textureLod(height_map, uv, 0.0).r * span + lo; vec3 w = vec3(p.x, y - 0.03, p.y) + v; if (k < 0.02) w = vec3(p.x, y - 30.0, p.y); VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); float t = textureLod(paint_noise, p * 0.009 + 0.3, 0.0).r; vec3 tip = mix(mix(tip_a, tip_b, smoothstep(0.3, 0.7, gr.g)), tip_c, smoothstep(0.62, 0.85, t + r.z * 0.15)); tip *= 0.8 + 0.4 * r.y + front * 0.16; tint_v = tip; fade_v = k;
+	NORMAL = nz((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); float t = textureLod(paint_noise, p * 0.009 + 0.3, 0.0).r; vec3 tip = mix(mix(tip_a, tip_b, smoothstep(0.3, 0.7, gr.g)), tip_c, smoothstep(0.62, 0.85, t + r.z * 0.15)); tip *= 0.8 + 0.4 * r.y + front * 0.16; tint_v = tip; fade_v = k;
 }
 
 void fragment() {

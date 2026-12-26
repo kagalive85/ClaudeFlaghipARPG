@@ -43,6 +43,22 @@ func breathe() -> void:
 func raw(f: String) -> PackedByteArray: return FileAccess.get_file_as_bytes("res://assets/world/%s/%s" % [id, f])
 
 # ------------------------------------------------------------------ under a roof
+## What each place looks like once its Hour has been given back: whose hour, the colour laid over the baked light, and which panes change.
+const DAWN := {"hollow_oak": ["", Color(1.2, 1.12, 0.95), "", ""], "gallery": ["orrin", Color(1.7, 1.12, 0.72), "glow:5ea8f4:glow=0.8", "ffb870"], "cradle": ["maelis", Color(1.25, 1.15, 0.95), "", ""], "mirrors": ["halcyon", Color(0.95, 0.58, 0.46), "glow:fff0c0:glow=1.2", "ff9a58"]}
+func dawn(over := 0.0) -> void:
+	if not DAWN.has(id): return
+	var d: Array = DAWN[id]; var c: Color = d[1]; var to := Vector4(c.r, c.g, c.b, 1.0); var set_ := func(v: Vector4): RenderingServer.global_shader_parameter_set("room_tone", v)
+	if over <= 0.0: set_.call(to)
+	else: create_tween().tween_method(set_, Vector4.ONE, to, over)
+	if d[2] != "":
+		var m := Kit.solid(d[2]) as ShaderMaterial; var a: Color = m.get_shader_parameter("base")
+		if over <= 0.0: m.set_shader_parameter("base", Color(d[3]))
+		else: create_tween().tween_method(func(k: float): m.set_shader_parameter("base", a.lerp(Color(d[3]), k)), 0.0, 1.0, over)
+	for l in get_children():
+		if not (l is Light3D and l.light_color.b > l.light_color.r * 1.05 or id == "mirrors" and l is SpotLight3D): continue
+		if over <= 0.0: l.light_color = Color("ffc48a")
+		else: create_tween().tween_property(l, "light_color", Color("ffc48a"), over)
+
 static func air_off() -> void: RenderingServer.global_shader_parameter_set("room_dim", Vector4(1, 1, 1, 0))
 func _exit_tree() -> void: if data.has("indoor"): air_off()
 
@@ -55,6 +71,8 @@ func _indoor() -> void:
 		for p in Kit.parts(data.shell): var m := MeshInstance3D.new(); m.mesh = p.mesh; m.transform = p.xf; m.name = p.name; m.gi_mode = GeometryInstance3D.GI_MODE_STATIC; add_child(m); if not String(p.name).begins_with("n_"): var c := CollisionShape3D.new(); c.shape = p.mesh.create_trimesh_shape(); c.transform = p.xf; body.add_child(c)
 	say("Setting things in their places", 0.5); await _items(); say("Lighting the lamps", 0.9); _lamps(data.get("lights", [])); _shafts()
 	for q in data.get("probes", []): var r := ReflectionProbe.new(); r.size = Vector3(q[3], q[4], q[5]); r.position = Vector3(q[0], q[1], q[2]); r.interior = true; r.box_projection = true; r.enable_shadows = true; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; r.max_distance = 120.0; r.blend_distance = 2.0; r.update_mode = ReflectionProbe.UPDATE_ONCE; add_child(r)
+	RenderingServer.global_shader_parameter_set("room_tone", Vector4.ONE)
+	if DAWN.has(id) and DAWN[id][0] != "" and G.s.get("hours", []).has(DAWN[id][0]): dawn()
 	say("", 1.0); built.emit()
 
 var flick := []
@@ -258,7 +276,7 @@ func _items() -> void:
 		if not Kit.has(k): continue
 		var c := Vector2i(floori(it.x / 96.0), floori(it.z / 96.0)); var key := [k, c]; if not batch.has(key): batch[key] = []
 		if k.contains("fence") or k.contains("Fence") or k.contains("drywall"): var f := Basis(Vector3.UP, deg_to_rad(it.r)); var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); xf.basis = f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0))
-		batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); if LAMP.has(k): var q: Array = LAMP[k]; var p: Vector3 = xf * q[0]; _lamps([{x = p.x, y = p.y, z = p.z, c = q[1], e = q[2], r = q[3], f = q[4], sh = 0}])
+		batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); if LAMP.has(k) and not data.has("indoor"): var q: Array = LAMP[k]; var p: Vector3 = xf * q[0]; _lamps([{x = p.x, y = p.y, z = p.z, c = q[1], e = q[2], r = q[3], f = q[4], sh = 0}])
 		await breathe()
 	for key in batch:
 		var far := clampf(Kit.bounds(key[0]).size.length() * 55.0, 60.0, 420.0)

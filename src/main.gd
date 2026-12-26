@@ -131,6 +131,8 @@ func mood_now() -> String:
 	var P: Dictionary = PLACES[G.s.region]; if not P.has("after"): return P.get("air", P.mood)
 	var done: bool = P.hour in G.s.hours or (P.hour == "all" and G.q("the_long_autumn") >= 9) or (P.hour == "end" and int(G.s.ending) > 0); return P.after if done else P.mood
 func season(place: String, k: float, over: float) -> void:
+	if k >= 1.0 and G.region and G.region.data.has("indoor") and PLACES[G.s.region].get("from", "") == place: G.region.dawn(over); if G.s.region == "mirrors": G.atmos.mood("mirrors_dusk", over)
+	if place != G.s.region and PLACES[G.s.region].has("from"): return
 	if place == "evergold": G.atmos.mood(["afternoon", "sunset", "clearspring"][int(k * 2.0)], over); return
 	if PLACES.has(place) and PLACES[place].has("after") and k >= 1.0: mood_name = PLACES[place].after; G.atmos.mood(mood_name, over)
 

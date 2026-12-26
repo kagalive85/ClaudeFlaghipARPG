@@ -271,7 +271,9 @@ func _fx(n: String, p: Vector3) -> void:
 		"steam": Vfx.puff("smoke", p, "phys", {k = 0.5, a = Color(1, 1, 1, 0.5), b = Color(0.9, 0.9, 0.9, 0.3)})
 		"snow_start": G.atmos._drift("snow", 1.0)
 		"ice_shatter": Vfx.ice(p, 3.0); G.cam.shake(0.5)
-		"wheel_glow", "sun_flare", "dawn_light", "gold_flash_hill", "crown_release", "candles_pass": Vfx.light(p, Color("ffd890"), 14.0, 16.0, 2.4); Vfx.puff("bigstar", p, "sun", {k = 2.4}); Vfx.puff("motes", p, "gold", {more = 3.0})
+		"wheel_glow", "sun_flare", "dawn_light", "gold_flash_hill", "crown_release", "candles_pass":
+			if n == "dawn_light": for q in Thing.list: if q.kind == "dawn_door": q.swing(3.2)
+			Vfx.light(p, Color("ffd890"), 14.0, 16.0, 2.4); Vfx.puff("bigstar", p, "sun", {k = 2.4}); Vfx.puff("motes", p, "gold", {more = 3.0})
 		"seasons_burst": for k in ["ice", "rot", "sun", "soul"]: Vfx.puff("motes", p, k, {more = 2.0}); Vfx.shock(p, 7.0, k)
 		"scythe_appear": Vfx.pillar(p - Vector3(0, 1.2, 0), "soul", 9.0, 1.2, 1.4); Vfx.puff("motes", p, "soul", {more = 2.5}); Vfx.light(p, Color("ffcf80"), 8.0, 9.0, 1.2)
 		"roots_open": G.cam.shake(0.5); Vfx.dust(p, 3.0); for t in Thing.list: if t.kind == "hollow_oak": t.open()

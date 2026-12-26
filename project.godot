@@ -76,6 +76,10 @@ room_lo={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 1)
 }
+room_tone={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
 room_dim={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)

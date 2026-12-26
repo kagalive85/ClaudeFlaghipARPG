@@ -7,17 +7,21 @@ global uniform vec4 shade_tint;// rgb colour of shadow edges, a strength
 
 global uniform sampler3D room_tex : repeat_disable, filter_linear; // indoors: bounced light, six directions one after another along z
 global uniform vec4 room_lo;   // xyz first probe, w spacing
+global uniform vec4 room_tone; // the whole room can warm or cool when the story turns
 global uniform vec4 room_dim;  // xyz how many probes, w 1 when there is a roof overhead
 
 varying float soft_v;
+
+// A normalise that never divides by nought: one bad pixel would bloom into a white ball.
+vec3 nz(vec3 v) { float q = dot(v, v); return q > 1e-14 ? v * inversesqrt(q) : vec3(0.0, 1.0, 0.0); }
 
 // Light that has already bounced round the room, for a point and the way it faces. a 0 outdoors, where the sky does the work.
 vec4 room(vec3 p, vec3 n) {
 	if (room_dim.w < 0.5) return vec4(0.0);
 	vec3 d = room_dim.xyz; vec3 q = clamp((p + n * room_lo.w * 0.55 - room_lo.xyz) / room_lo.w, vec3(0.0), d - 1.0); vec2 u = (q.xy + 0.5) / d.xy; float k = 1.0 / (d.z * 6.0); float z = (q.z + 0.5) * k; vec3 w = n * n; float f = 1.0 / 6.0;
-	vec3 c = textureLod(room_tex, vec3(u, z + (n.x > 0.0 ? 0.0 : f)), 0.0).rgb * w.x + textureLod(room_tex, vec3(u, z + (n.y > 0.0 ? 2.0 : 3.0) * f), 0.0).rgb * w.y + textureLod(room_tex, vec3(u, z + (n.z > 0.0 ? 4.0 : 5.0) * f), 0.0).rgb * w.z; return vec4(c, 1.0);
+	vec3 c = textureLod(room_tex, vec3(u, z + (n.x > 0.0 ? 0.0 : f)), 0.0).rgb * w.x + textureLod(room_tex, vec3(u, z + (n.y > 0.0 ? 2.0 : 3.0) * f), 0.0).rgb * w.y + textureLod(room_tex, vec3(u, z + (n.z > 0.0 ? 4.0 : 5.0) * f), 0.0).rgb * w.z; return vec4(c * room_tone.rgb, 1.0);
 }
-#define ROOM_LIGHT IRRADIANCE = room((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+#define ROOM_LIGHT IRRADIANCE = room((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, nz((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 
 vec3 to_srgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(0.4545)); }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -36,7 +40,7 @@ vec3 stroke(vec3 c, vec2 uv, float amt) {
 vec3 bump(vec3 n, vec3 p, float h, float s) {
 	vec3 dx = dFdx(p), dy = dFdy(p); vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1);
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	return normalize(abs(det) * n - s * g);
+	return nz(mix(n, abs(det) * n - s * g, step(1e-20, abs(det))));
 }
 
 vec4 tri(sampler2D t, vec3 p, vec3 n, float k) {
@@ -45,7 +49,7 @@ vec4 tri(sampler2D t, vec3 p, vec3 n, float k) {
 }
 
 float ggx(vec3 n, vec3 v, vec3 l, float r, out float ldh) {
-	vec3 h = normalize(v + l); float ndh = max(dot(n, h), 0.0); ldh = max(dot(l, h), 0.0);
+	vec3 h = nz(v + l); float ndh = clamp(dot(n, h), 0.0, 1.0); ldh = clamp(dot(l, h), 0.0, 1.0);
 	float a = max(r * r, 0.0025); float a2 = a * a; float d = ndh * ndh * (a2 - 1.0) + 1.0;
 	return a2 / (3.14159 * d * d) / (max(0.1, ldh * ldh) * (r * 4.0 + 2.0));
 }

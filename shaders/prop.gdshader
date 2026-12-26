@@ -28,12 +28,12 @@ void vertex() {
 
 void fragment() {
 	if (lod_drop(FRAGCOORD.xy)) discard; vec3 c = texture(tex, UV).rgb * tint * bright; vec3 o = texture(orm, UV).rgb; float ao = 1.0, r = rough, m = metal; float bk = mix(1.0, vao, use_ao); if (use_orm > 1.5) { ao = o.r; r = o.g; m = o.b; } else if (use_orm > 0.5) r = o.r;
-	vec3 n = normalize(NORMAL); if (use_nrm > 0.5) { vec3 t = texture(nrm, UV).rgb * 2.0 - 1.0; vec3 p1 = dFdx(VERTEX), p2 = dFdy(VERTEX); vec2 u1 = dFdx(UV), u2 = dFdy(UV); vec3 q2 = cross(p2, n), q1 = cross(n, p1); vec3 T = q2 * u1.x + q1 * u2.x, B = q2 * u1.y + q1 * u2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); n = normalize(T * k * t.x * 0.9 - B * k * t.y * 0.9 + n); NORMAL = n; }
-	float l = lum(c); c = stroke(c, wpos.xz * 0.31 + wpos.y * vec2(0.23, 0.29), brush); vec3 em = vec3(0.0); vec3 wn = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz); float low = 1.0; weather(wpos, wn, l, c, r, m, em);
+	vec3 n = nz(NORMAL); if (use_nrm > 0.5) { vec3 t = texture(nrm, UV).rgb * 2.0 - 1.0; vec3 p1 = dFdx(VERTEX), p2 = dFdy(VERTEX); vec2 u1 = dFdx(UV), u2 = dFdy(UV); vec3 q2 = cross(p2, n), q1 = cross(n, p1); vec3 T = q2 * u1.x + q1 * u2.x, B = q2 * u1.y + q1 * u2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); n = normalize(T * k * t.x * 0.9 - B * k * t.y * 0.9 + n); NORMAL = n; }
+	float l = lum(c); c = stroke(c, wpos.xz * 0.31 + wpos.y * vec2(0.23, 0.29), brush); vec3 em = vec3(0.0); vec3 wn = nz((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz); float low = 1.0; weather(wpos, wn, l, c, r, m, em);
 	ALBEDO = c * mix(vec3(0.42, 0.36, 0.40), vec3(1.0), bk); ao *= bk; ROUGHNESS = clamp(r, 0.08, 1.0); METALLIC = m; SPECULAR = 0.35; AO = ao; AO_LIGHT_AFFECT = 0.3; EMISSION = em; ROOM_LIGHT
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * ATTENUATION / 3.14159;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += s * (f0 + (1.0 - f0) * pow(1.0 - ldh, 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }

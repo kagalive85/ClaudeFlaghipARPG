@@ -17,7 +17,7 @@ varying vec4 chan;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_srgb(COLOR.rgb), COLOR.a); }
 
 void fragment() {
-	vec4 d = texture(detail, UV * 22.0); vec2 nx = (d.rg * 2.0 - 1.0) * 0.32; vec3 n = normalize(normalize(NORMAL) + TANGENT * nx.x + BINORMAL * nx.y); NORMAL = n;
+	vec4 d = texture(detail, UV * 22.0); vec2 nx = (d.rg * 2.0 - 1.0) * 0.32; vec3 n = normalize(nz(NORMAL) + TANGENT * nx.x + BINORMAL * nx.y); NORMAL = n;
 	vec3 c = texture(skin, UV).rgb * tint; c = sat(c, satur); c = stroke(c, UV * 7.0, 0.13);
 	float g = lum(c); c = mix(c, mood * (0.35 + g * 1.5), mood_amt); float r = clamp(0.50 - gloss * 0.25 + (d.a - 0.5) * 0.30, 0.1, 1.0); float m = 0.0;
 	float f = 1.0 - max(dot(n, VIEW), 0.0); c *= mix(vec3(1.0), vec3(1.12, 0.92, 0.88), f * 0.4 * (1.0 - mood_amt));
@@ -30,5 +30,5 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159;
 	vec3 w = clamp((vec3(ndl) + vec3(0.42, 0.20, 0.12)) / vec3(1.42, 1.20, 1.12), 0.0, 1.0); DIFFUSE_LIGHT += w * w * (1.55 - 0.55 * w) * L;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh) * 0.75 + ggx(NORMAL, VIEW, LIGHT, ROUGHNESS * 0.6, ldh) * 0.25; SPECULAR_LIGHT += s * (0.03 + 0.97 * pow(1.0 - ldh, 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh) * 0.75 + ggx(NORMAL, VIEW, LIGHT, ROUGHNESS * 0.6, ldh) * 0.25; SPECULAR_LIGHT += s * (0.03 + 0.97 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }
