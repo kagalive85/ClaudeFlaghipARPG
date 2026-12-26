@@ -49,7 +49,7 @@ def make(name):
     eyes = add("eyes", "high-poly", "Eyes", "eye:" + sp.get("eyes", "brown"))
     add("teeth", "teeth_base", "Teeth", "teeth")
     if sp.get("brows"): add("eyebrows", sp["brows"], "Eyebrows", "brows:" + sp["haircol"])
-    if sp.get("lashes", True): add("eyelashes", sp.get("lash", "eyelashes01"), "Eyelashes", "lashes:1a1410")
+    if sp.get("lashes", True): add("eyelashes", sp.get("lash", "eyelashes01"), "Eyelashes", "lashes:" + sp.get("lashcol", "1a1410"))
     hair = add("hair", sp["hair"], "Hair", "hair:" + sp["haircol"]) if sp.get("hair") else None
     beard = add("clothes", sp["beard"], "Clothes", "beard:" + sp.get("beardcol", sp["haircol"])) if sp.get("beard") else None
     shapes = A.face_shapes(h); rig = add_rig(h); rig.name = "Skeleton3D"; A.eye_bones(rig, eyes)
