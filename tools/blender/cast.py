@@ -69,6 +69,7 @@ def make(name):
     if hair is not None and "hairfront" in sp:   # no lock of hair farther forward than this: under a hood it would hang in the air
         import bmesh
         bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if -(hair.matrix_world @ v.co).y > sp["hairfront"]], context="VERTS"); bm.to_mesh(hair.data); bm.free()
+    if hair is not None: W.loose(hair, b)
     if hair is not None and b.__dict__.get("worn_hat"): W.tuck(hair, b, [] if modular else [p.ob for k, p in cx.p.items() if k != "head"])
     head = A.build_head(b, h, parts, shapes, skinmat, cov, name="face", masked=sp.get("masked", "head" in cx.p and not modular))
     h.hide_set(True); h.hide_render = True

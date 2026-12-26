@@ -576,6 +576,32 @@ def hat(pc, b, mat, band="cloth:2f5a5a", brim=0.215, crown=0.120, tilt=(4, 3), p
     b.__dict__["worn_hat"] = (c, ax, rx, ov, crown); return c, ax
 
 
+def loose(hair, b, gap=0.0035):
+    """Trimming can leave the end of a curl hanging in the air: a strand that touches neither skin nor another strand goes."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(hair.data); bm.verts.ensure_lookup_table(); M = hair.matrix_world; seen = set(); parts = []
+    for v in bm.verts:
+        if v.index in seen: continue
+        seen.add(v.index); todo = [v]; part = []
+        while todo:
+            x = todo.pop(); part.append(x)
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y.index not in seen: seen.add(y.index); todo.append(y)
+        parts.append(part)
+    body = BVHTree.FromPolygons([Vector(p) for p in b.co], b.polys); gone = []; own = np.empty(len(bm.verts), int)
+    for i, part in enumerate(parts):
+        for v in part: own[v.index] = i
+    V = [M @ v.co for v in bm.verts]; F = [[v.index for v in f.verts] for f in bm.faces]
+    for i, part in enumerate(parts):
+        P = [V[v.index] for v in part]; near = min(body.find_nearest(p)[3] for p in P)
+        if near < gap or len(part) > 40: continue
+        rest = [f for f in F if own[f[0]] != i]; tree = BVHTree.FromPolygons(V, rest) if rest else None
+        if tree is None or min((tree.find_nearest(p)[3] or 9.0) for p in P) > gap: gone += part
+    if gone: print("  loose hair cut away:", len(gone), "points"); bmesh.ops.delete(bm, geom=gone, context="VERTS"); bm.to_mesh(hair.data)
+    bm.free()
+
+
 def tuck(hair, b, garments=()):
     """Hair goes inside the hat, and what comes down on the shoulders goes inside the collar."""
     M = hair.matrix_world; I = M.inverted(); V = np.array([M @ v.co for v in hair.data.vertices]); n0 = V.copy()
