@@ -28,10 +28,21 @@ def bleed(im):
     rgb = np.where(w > 0.02, a[..., :3], out); rgb = np.where(ww < 0.02, (c.sum((0, 1)) / max(w.sum(), 1)), rgb); return Image.fromarray((np.clip(np.concatenate([rgb, w], -1), 0, 1) * 255).astype(np.uint8), "RGBA")
 
 
+def aged(im, calm=0.0):
+    """Old faces keep every line. Creases are deepened (mostly towards the dark side) on the head part of the sheet, and the stubble on the scalp turns grey."""
+    a = np.asarray(im, np.float32) / 255; h, w = a.shape[:2]; q = w / 2048.0; l = a @ np.array([.30, .59, .11], np.float32); G = lambda x, s: cv2.GaussianBlur(x, (0, 0), s * q)
+    a = a + (l[..., None] * np.array([1.12, .96, .84], np.float32) - a) * calm   # some of the sheets are far too orange
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32); x /= w; y /= h; st = lambda e0, e1, v: np.clip((v - e0) / (e1 - e0), 0, 1); head = st(.63, .66, x) * st(.17, .20, y) * st(.87, .84, y); hands = np.maximum(st(.78, .82, y) * st(.62, .58, x), 0)
+    dark = ((G(l, 13) < .86 * np.median(l[(x > .80) & (x < .97) & (abs(y - .515) < .12)])) & (head > .5) & (x < .93)).astype(np.uint8); n, lab, stat, _ = cv2.connectedComponentsWithStats(dark); hair = G(np.isin(lab, [i for i in range(1, n) if stat[i, 4] > .004 * h * w]).astype(np.float32), 9) * st(.040, .054, np.minimum(np.hypot(x - .852, y - .372), np.hypot(x - .852, y - .660)))   # ears are not hair
+    line = G(l, 1.6) - G(l, 7); fold = G(l, 6) - G(l, 30); k = np.minimum(line, 0) * 2.7 + np.maximum(line, 0) * 1.3 + np.minimum(fold, 0) * 1.7 + np.maximum(fold, 0) * .7
+    a = a * (1 + (k / np.maximum(l, .3) * np.maximum(head, hands * .7) * (1 - hair))[..., None]); grey = (l * .75 + .30)[..., None] * np.array([1.0, .97, .93]); a = a + (grey - a) * (hair * .85)[..., None]
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+
+
 for k, n in need:
     if k == "skin":
         fs = [x for x in glob.glob(f"{D}/skins/{n}/*") if x.lower().endswith((".png", ".jpg", ".jpeg")) and not any(q in x.lower() for q in ("norm", "spec", "thumb", "bump"))]
-        im = opened(sorted(fs, key=os.path.getsize)[-1]).convert("RGB"); s = 2048 if any(b in n for b in big) or n.startswith("middleage_caucasian") else 1024; im.resize((s, s), Image.LANCZOS).filter(ImageFilter.MedianFilter(3)).save(f"{O}/skin_{n}.jpg", quality=92)
+        im = opened(sorted(fs, key=os.path.getsize)[-1]).convert("RGB"); old = n.startswith("old_"); s = 2048 if any(b in n for b in big) or old or n.startswith("middleage_caucasian") else 1024; im = im.resize((s, s), Image.LANCZOS); (aged(im, {"old_asian_male": .55, "old_asian_female": .25}.get(n, 0)) if old else im.filter(ImageFilter.MedianFilter(3))).save(f"{O}/skin_{n}.jpg", quality=92)
     elif k == "eye": Image.open(f"{D}/eyes/materials/{n}_eye.png").convert("RGB").resize((512, 512), Image.LANCZOS).save(f"{O}/eye_{n}.png")
     else:
         fs = glob.glob(f"{D}/{k}/**/{n}.*", recursive=True); fs = [x for x in fs if x.lower().endswith((".png", ".tga", ".jpg"))]

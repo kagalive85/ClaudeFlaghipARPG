@@ -66,6 +66,7 @@ def make(name):
     if hair is not None and sp.get("hairtop"):
         import bmesh
         z = b.height + sp["hairtop"]; bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (hair.matrix_world @ v.co).z > z], context="VERTS"); bm.to_mesh(hair.data); bm.free()
+    if hair is not None and not modular and b.__dict__.get("worn_hat"): W.tuck(hair, b, [p.ob for k, p in cx.p.items() if k != "head"])
     head = A.build_head(b, h, parts, shapes, skinmat, cov, name="face", masked=sp.get("masked", "head" in cx.p and not modular))
     h.hide_set(True); h.hide_render = True
     print(f"[{name}] built {time.time() - t0:.1f}s", {k: len(p.ob.data.vertices) for k, p in cx.p.items()}, {o.name: len(o.data.vertices) for o in head})

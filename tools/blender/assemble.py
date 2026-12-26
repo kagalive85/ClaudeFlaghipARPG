@@ -132,6 +132,11 @@ def build_head(b, h, parts, shapes, skin_mat, cov=None, name="face", masked=Fals
     reg = region_of(b)["head"]
     if cov is not None:
         if not masked: cov = cov & (b.co[:, 2] < b.head("neck_01")[2] + 0.012)  # never bite into the jaw
+        for _ in range(2):   # a margin of skin stays under every edge, or slanting looks find a hole
+            keep = cov.copy()
+            for p in b.polys:
+                if not all(cov[i] for i in p): keep[list(p)] = False
+            cov = keep
         reg = [f for f in reg if not all(cov[i] for i in f)]
     pc = Piece(name, b); skin_part(pc, b, h, reg, skin_mat, sink=None if cov is None else cov.astype(float)); face = pc.build(); used = {i for f in reg for i in f}
     kd = KDTree(len(used))

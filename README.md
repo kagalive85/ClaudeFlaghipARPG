@@ -61,7 +61,7 @@ Every key can be changed in the settings. Saves are in `%APPDATA%\TheLongAutumn`
 ## If something is wrong
 
 * **It does not start, or the screen stays black:** update the graphics driver first. If that does not help, start it once with `TheLongAutumn.exe --rendering-driver d3d12`.
-* **It is slow:** Settings → Picture. The costliest options are light bounces, volumetric mist and the render scale, in that order.
+* **It is slow:** Settings → Picture. Leave *Render size* on *Automatic*, set *Frame limit* to 30 or 40, and if that is not enough, lower *Quality* by one step.
 * **It says files are missing:** run `Play The Long Autumn.bat` again; it repairs the folder.
 * Logs are in `%APPDATA%\TheLongAutumn\logs`.
 

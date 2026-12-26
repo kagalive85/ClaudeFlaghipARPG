@@ -2,6 +2,7 @@
 import bpy, math
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from lib_garment import *
 
 ARM = {s: ("clavicle_" + s, "upperarm_" + s, "lowerarm_" + s, "hand_" + s) for s in "lr"}
@@ -316,7 +317,27 @@ def hat(pc, b, mat, band="cloth:2f5a5a", brim=0.215, crown=0.120, tilt=(4, 3), p
     pr += [(r_, 0.0) for r_ in np.linspace(rx * 1.35, brim * 0.985, 9)] + [(brim, -0.003), (brim * 0.985, -0.0065)] + [(r_, -0.006) for r_ in np.linspace(brim * 0.95, rx * 1.12, 8)] + [(rx * 0.99, 0.01)]
     lathe(pc, pr, c, ax, mat, "head", n=64, deform=deform)
     lathe(pc, [(rx * 1.012, 0.006), (rx * 1.045, 0.010), (rx * 1.040, 0.034), (rx * 1.0, 0.037)], c, ax, band, "head", n=64, deform=deform, edge=0.3)
-    return c, ax
+    b.__dict__["worn_hat"] = (c, ax, rx, ov, crown); return c, ax
+
+
+def tuck(hair, b, garments=()):
+    """Hair goes inside the hat, and what comes down on the shoulders goes inside the collar."""
+    M = hair.matrix_world; I = M.inverted(); V = np.array([M @ v.co for v in hair.data.vertices]); n0 = V.copy()
+    if b.__dict__.get("worn_hat"):
+        c, ax, rx, ov, crown = b.worn_hat; d = V - c; H = d @ ax; R = d - H[:, None] * ax; r = np.hypot(R[:, 0], R[:, 1] / ov); lim = np.interp(H, [-0.034, -0.004, crown * .45, crown * .72, crown * .9, crown * 1.5], [rx + .06, rx - .009, rx * .97 - .009, rx * .93 - .009, rx * .80 - .009, rx * .6])
+        k = np.where((r > lim) & (H > -0.034), lim / np.maximum(r, 1e-6), 1.0); H2 = np.where(H > 0, np.minimum(H, crown * .95 - .052), H); V = c + R * k[:, None] + H2[:, None] * ax
+    if garments:
+        vs, fs = [], []
+        for ob in garments:
+            o = len(vs); vs += [ob.matrix_world @ v.co for v in ob.data.vertices]; fs += [tuple(i + o for i in p.vertices) for p in ob.data.polygons if not ob.data.materials[p.material_index].name.startswith("skin")]
+        bv = BVHTree.FromPolygons(vs, fs); zn = b.head("neck_01")[2] + 0.03; ctr = np.array([0, b.head("neck_01")[1], 0])
+        for i in np.nonzero(V[:, 2] < zn)[0]:
+            q = Vector(V[i]); hit = bv.find_nearest(q, 0.05)
+            if hit[0] is None: continue
+            out = Vector(((V[i] - ctr) * [1, 1, 0]).tolist()).normalized(); n = hit[1] if hit[1].dot(out) > 0 else -hit[1]; sd = (q - hit[0]).dot(n)
+            if sd < 0.016: V[i] = np.array(hit[0] - n * 0.014)
+    for v, p, q in zip(hair.data.vertices, V, n0):
+        if abs(p - q).max() > 1e-6: v.co = I @ Vector(p)
 
 
 def lay_down(b, P):

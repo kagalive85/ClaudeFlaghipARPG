@@ -40,6 +40,7 @@ static func get_mat(name: String) -> Material:
 	match kind:
 		"skin":
 			m.shader = shader("skin"); m.set_shader_parameter("skin", tex("res://assets/textures/people/skin_" + p[1])); m.set_shader_parameter("detail", tex("res://assets/textures/detail/skin"))
+			if p[1].begins_with("old_"): m.set_shader_parameter("crease", 3.4)
 			if p.size() > 2: _mood(m, p[2])
 		"eye":
 			m.shader = shader("eye"); m.set_shader_parameter("iris", tex("res://assets/textures/people/eye_" + p[1]))

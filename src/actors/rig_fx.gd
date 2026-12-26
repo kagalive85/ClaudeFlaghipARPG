@@ -52,7 +52,19 @@ func _process_modification_with_delta(dt: float) -> void:
 	if nod_t < 1.1: nod_t += dt; var u := clampf(nod_t / 1.1, 0.0, 1.0); var k := sin(u * PI); var q := Quaternion(Vector3.UP, sin(u * TAU * 1.5) * k * 0.20) if nod_no else Quaternion(Vector3.RIGHT, sin(u * TAU * 1.5) * k * 0.13 + k * 0.03); turn(sk, ix.neck_01, Quaternion.IDENTITY.slerp(q, 0.4)); turn(sk, ix.head, q)
 	lively = lerpf(lively, 1.0 if speak > 0.02 else 0.0, 1.0 - exp(-dt * (6.0 if speak > 0.02 else 0.8))); spoken = lerpf(spoken, speak, 1.0 - exp(-dt * 10.0))
 	if lively > 0.01: clock += dt; var c := clock; turn(sk, ix.head, Quaternion(Vector3.UP, sin(c * 1.13) * 0.045 * lively) * Quaternion(Vector3.RIGHT, -spoken * 0.055 + sin(c * 1.9 + 1.0) * 0.024 * lively) * Quaternion(Vector3.BACK, sin(c * 0.81 + 2.0) * 0.035 * lively)); turn(sk, ix.spine_03, Quaternion(Vector3.UP, sin(c * 0.61) * 0.030 * lively))
-	_eyes(sk, dt)
+	_eyes(sk, dt); _solid(sk)
+
+## The skin has to know where the head is, so that light from behind it does not shine through to the lips.
+var faces := []
+var skull := -1.0
+func _solid(sk: Skeleton3D) -> void:
+	if ix.head < 0 or skull == 0.0: return
+	if skull < 0.0:
+		skull = 0.0
+		for m in body.meshes: if is_instance_valid(m) and String(m.name).begins_with("face"): faces.append(m); skull = maxf(0.0, m.mesh.get_aabb().end.y - sk.get_bone_global_rest(ix.head).origin.y)
+		if skull == 0.0 or skull > 0.6: skull = 0.0; return
+	var h := sk.get_bone_global_pose(ix.head); var q := h.basis.get_rotation_quaternion() * sk.get_bone_global_rest(ix.head).basis.get_rotation_quaternion().inverse(); var c: Vector3 = sk.global_transform * (h.origin + q * Vector3(0, 0.27, 0.06) * skull)
+	for m in faces: if is_instance_valid(m): m.set_instance_shader_parameter("head_c", Vector4(c.x, c.y, c.z, skull * 0.92))
 
 static func angles(v: Vector3) -> Vector2: return Vector2(atan2(v.x, v.z), atan2(v.y, Vector2(v.x, v.z).length()))
 
