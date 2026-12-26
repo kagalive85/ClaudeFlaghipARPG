@@ -37,7 +37,7 @@ func _run() -> void:
 	for cs in cases:
 		var p: PackedStringArray = cs.split(","); var lvl := int(p[1]); var flv := int(p[3]) if p.size() > 3 else lvl; var res := []
 		for r in runs:
-			seed(100 + r); _kit(lvl, p[2]); var h := Hero.new(); world.add_child(h); G.hero = h; h.build(); h.global_position = Vector3(0, 0.05, 0); h.hp = h.max_hp; var cam := Cam.new(); world.add_child(cam); cam.hero = h; G.cam = cam; cam.zoom = 5.0; cam.snap()
+			seed(100 + r); _kit(lvl, p[2]); var h := Hero.new(); world.add_child(h); G.hero = h; h.build(); h.global_position = Vector3(0, 0.05, 0); h.hp = h.max_hp; h.landed_hit.connect(func(_t, _h): cur["landed"] = cur.get("landed", 0) + 1); var cam := Cam.new(); world.add_child(cam); cam.hero = h; G.cam = cam; cam.zoom = 5.0; cam.snap()
 			var names: PackedStringArray = p[0].split("+"); var i := 0; for n in names: var an := (i - (names.size() - 1) * 0.5) * 0.7; Foe.spawn(n.trim_suffix("!"), Vector3(sin(an) * 9.0, 0.05, cos(an) * 9.0), flv, {elite = n.ends_with("!"), awake = true, zone = "a", yaw = PI, arena = true, hidden = false}); i += 1
 			await get_tree().physics_frame; await get_tree().physics_frame; hurt_n = 0; drunk = 0; cur = {t0 = t, taken = 0.0}; seen_mv = {}; plan = {}; ai = true
 			while Foe.list.any(func(f): return is_instance_valid(f) and f.alive()) and not h.dead and t - cur.t0 < float(o2.secs): await get_tree().physics_frame
@@ -48,6 +48,7 @@ func _run() -> void:
 			await get_tree().physics_frame; await get_tree().physics_frame; Foe.list.clear()
 		var w := res.filter(func(q): return q.won).size(); var n_ := 0
 		print("%-34s hero %2d foe %2d | won %d of %d | %s" % [p[0], lvl, flv, w, runs, "  ".join(res.map(func(q): return "%s %3.0f s, %d blows taken (%.1f lives), %d draughts%s" % ["won " if q.won else "LOST", q.t, q.hits, q.taken, q.drunk, "" if q.won else ", foe at %d%%" % int(q.left * 100)]))])
+		if o2.has("me"): print("      last: blows landed %d; %s" % [cur.get("landed", 0), "  ".join(cur.keys().filter(func(k): return k.begins_with("me_")).map(func(k): return "%s %.0fs x%d" % [k.substr(3), cur[k], cur.get("n_" + k.substr(3), 0)]))])
 		if o2.has("detail"): for q in res: print("      moves begun %d; foe spends its time: %s" % [q.moves, q.sts])
 	print("DUELS"); get_tree().quit()
 
@@ -59,8 +60,11 @@ func _bot(dt: float) -> void:
 	for f in Foe.list: if is_instance_valid(f) and f.alive() and f.st != "hidden" and h.dist(f) < bs: bs = h.dist(f); e = f
 	if e == null: Keys.stick = Vector2.ZERO; return
 	if h.hp < h.max_hp * 0.38 and int(G.s.potions.get("heal", 0)) > 0 and plan.get("sip", 0.0) < t: plan.sip = t + 2.0; drunk += 1; Keys.fake("heal")
+	if o2.has("kite"): var w := h.flat_to(e.global_position); G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-w.x, -w.z), 0.25); G.cam.pitch = -0.12
 	var d := h.flat_to(e.global_position); var l := Basis(Vector3.UP, -G.cam.yaw) * d.normalized(); var rng: float = 2.0 + e.radius; Keys.stick = Vector2(l.x, l.z) if d.length() > rng else Vector2.ZERO
+	if o2.has("kite"): var side := Vector2(-l.z, l.x) * (1.0 if fmod(t, 9.0) < 4.5 else -1.0); Keys.stick = (Vector2(-l.x, -l.z) + side * 0.6).limit_length(1.0) if d.length() < 9.0 else side * 0.5 if d.length() < 15.0 else Vector2(l.x, l.z); var hp2 := h.flat_to(Vector3.ZERO); if hp2.length() > 24.0: var b := Basis(Vector3.UP, -G.cam.yaw) * hp2.normalized(); Keys.stick = Vector2(b.x, b.z)
 	for f in Foe.list: if is_instance_valid(f) and f.alive(): cur["st_" + f.st] = cur.get("st_" + f.st, 0.0) + dt
+	if o2.has("me"): cur["me_" + h.st] = cur.get("me_" + h.st, 0.0) + dt; if h.st != cur.get("mst", ""): cur.mst = h.st; cur["n_" + h.st] = cur.get("n_" + h.st, 0) + 1
 	if o2.has("trace"): for f in Foe.list: if is_instance_valid(f) and f.boss and f.st + f.mid != String(f.get_meta("was", "")): f.set_meta("was", f.st + f.mid); print("      %.2f %s %s hp %d%% poise %d; hero %s" % [t - cur.t0, f.st, f.mid, int(100 * f.hp / f.max_hp), int(f.poise), h.st])
 	for f in Foe.list:
 		if not is_instance_valid(f) or not f.alive() or f.st != "atk" or not f.mv.has("hs"): continue
@@ -68,7 +72,7 @@ func _bot(dt: float) -> void:
 		if not seen_mv.has(id): seen_mv[id] = randf() < skill
 		if seen_mv[id] and f.mv.t > f.mv.hs - 0.17 and f.mv.t < f.mv.hs and h.dist(f) < 7.0: seen_mv[id] = false; Keys.stick = Vector2(-l.z, l.x) if randf() < 0.5 else Vector2(l.z, -l.x); Keys.fake("dodge"); bt = 0.3; return
 	if h.st == "dodge": return
-	if bt <= 0.0: bt = 0.2; if d.length() < 3.0 + e.radius: Keys.fake("attack1")
+	if bt <= 0.0: bt = 0.2; if d.length() < 3.0 + e.radius or o2.has("kite"): Keys.fake("attack1")
 	elif d.length() > 6.0 and randf() < 0.3: Keys.fake("attack2")
 	if randf() < 0.012: Keys.fake("ab%d" % randi_range(1, 4))
 	if h.toll >= 100.0: Keys.fake("reap")

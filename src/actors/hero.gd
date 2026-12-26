@@ -321,13 +321,21 @@ func _swim(dt: float) -> void:
 # ------------------------------------------------------------------ choosing who to hit
 func seek(reach: float, half := 1.3, d := Vector3.ZERO) -> Actor:
 	if lock and lock.alive() and dist(lock) < reach + 8.0: return lock
-	if d == Vector3.ZERO: d = want if want.length() > 0.2 else dir()
+	return _nearest(reach, half, d if d != Vector3.ZERO else want if want.length() > 0.2 else dir(), 1.4)
+
+## What a shot goes for: first whoever the player looks at, then whoever the feet point at.
+func spy(reach: float) -> Actor:
+	if lock and lock.alive() and dist(lock) < reach + 8.0: return lock
+	var a := _nearest(reach, 0.75, look(), 3.5); return a if a else seek(reach, 0.9)
+func look() -> Vector3: var f: Vector3 = -G.cam.global_basis.z if G.cam else dir(); f.y = 0.0; return f.normalized() if f.length() > 0.05 else dir()
+
+func _nearest(reach: float, half: float, d: Vector3, bend: float) -> Actor:
 	var best: Actor = null; var bs := INF
 	for a in Actor.all:
 		if not a.alive() or not hostile(a) or a.st == "hidden": continue
 		var to := flat_to(a.global_position); var l := to.length() - a.radius; if l > reach: continue
 		var w := absf(d.angle_to(to)) if to.length() > 0.3 else 0.0; if w > half: continue
-		var s := l * (1.0 + w * 1.4); if s < bs: bs = s; best = a
+		var s := maxf(l, 0.5) * (1.0 + w * bend); if s < bs: bs = s; best = a
 	return best
 
 func toggle_lock() -> void:
@@ -354,9 +362,11 @@ func swing(s: String, forced := "") -> void:
 func begin(clip: String, o: Dictionary) -> void:
 	var ev: Dictionary = body.clips[clip].get("ev", {}); var spd: float = quick() * o.get("speed", 1.0) * (1.12 if o.fam in ["great"] else 1.06); var F: Dictionary = Arms.FAM[o.fam]; go("atk"); trails(false)
 	mv = o.merged({clip = clip, t = 0.0, spd = spd, hit = ev.get("hit", []), cancel = ev.get("cancel", 0.5), multi = ev.get("multi", 1), passes = 0, struck = {}, len = body.length(clip), reach = F.reach, arc = F.arc, ev = ev, fired = {}, heavy = o.mul >= 1.5}); body.play(clip, {speed = spd, blend = 0.07})
-	var melee: bool = o.fam in Arms.MELEE; target = seek(F.reach + 3.4 if melee else F.reach, 1.35 if melee else 0.9); mv.reach_in = 0.0; var hs: float = mv.hit[0] if mv.hit.size() else 0.25
+	var melee: bool = o.fam in Arms.MELEE; target = seek(F.reach + 3.4, 1.35) if melee else spy(F.reach); if melee and target == null and want.length() < 0.2: target = _nearest(F.reach + 2.0, PI, look(), 0.6)
+	mv.reach_in = 0.0; var hs: float = mv.hit[0] if mv.hit.size() else 0.25
 	if target:
 		mv.yaw = yaw_of(flat_to(target.global_position)); if melee: var g = dist(target) - target.radius - F.reach * 0.66 - (body.advance_at(clip, hs)); mv.reach_in = clampf(g, -0.4, 3.2) / maxf(hs, 0.1)
+	elif not melee: mv.yaw = yaw_of(look())
 	elif want.length() > 0.2: mv.yaw = yaw_of(want)
 	else: mv.yaw = facing
 	Snd.at("grunt" if mv.heavy else "effort", head(), -7.0 if mv.heavy else -13.0, 0.08) if randf() < (0.9 if mv.heavy else 0.35) else null
@@ -436,7 +446,7 @@ func landed(t: Actor, hit: Dictionary, o: Dictionary) -> void:
 # ------------------------------------------------------------------ bow, staff and rings
 func aim_dir(from: Vector3, reach := 30.0) -> Vector3:
 	if st == "aim" or aim_w > 0.5: return (G.cam.aim_point() - from).normalized()
-	var a := target if target and target.alive() else seek(reach, 0.8); if a: return (a.chest() - from).normalized()
+	var a := target if target and target.alive() else spy(reach); if a: return (a.chest() - from).normalized()
 	return dir()
 
 func shoot_bow(mul: float, n := 1, pierce := false) -> void:
@@ -595,7 +605,8 @@ func use_ability(i: int) -> void:
 	var d: Dictionary = Skills.AB[id]; var free: bool = d.path == "sorcery" and Skills.calling("magus") and spell_n % 4 == 3
 	if not free and not spend(d.cost): return
 	trails(false); end_guard(); aim_w = 0.0; body.fx.aim_w = 0.0; if d.path == "sorcery": spell_n += 1
-	cds[id] = d.cd * (1.0 - minf(stat("cool"), 50.0) / 100.0); fight_t = 0.0; target = seek(20.0, 1.2); if target: facing = yaw_of(flat_to(target.global_position))
+	cds[id] = d.cd * (1.0 - minf(stat("cool"), 50.0) / 100.0); fight_t = 0.0; target = seek(20.0, 1.2); if target == null: target = spy(20.0)
+	if target: facing = yaw_of(flat_to(target.global_position))
 	elif want.length() > 0.2: facing = yaw_of(want)
 	go("cast"); mv = {len = 1.0, cancel = 0.6, v = Vector3.ZERO}; if uniq("ysmeres_leaf"): heal(max_hp * 0.1)
 	Abilities.cast(self, id, Skills.rank(id), 2.0 if free and Skills.calling("magus", 2) else 1.0)
