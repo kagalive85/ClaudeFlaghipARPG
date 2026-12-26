@@ -49,12 +49,17 @@ static func get_mat(name: String) -> Material:
 			if kind == "brows": m.set_shader_parameter("shine", 0.15); m.set_shader_parameter("cut", 0.3)
 		"teeth":
 			m.shader = shader("skin"); m.set_shader_parameter("skin", tex("res://assets/textures/people/teeth")); m.set_shader_parameter("tint", Color(0.88, 0.84, 0.78)); m.set_shader_parameter("scatter", 0.2); m.set_shader_parameter("gloss", 0.8)
+		"crystal", "sunglass", "amber", "icewall": m = Kit.solid(name).duplicate(); m.set_shader_parameter("own_uv", 1.0)
+		"wing":
+			m.shader = shader("wing"); m.set_shader_parameter("base", Color(p[1])); m.set_shader_parameter("mark", Color(p[2]))
 		_:
 			var k: Dictionary = KINDS.get(kind, KINDS.cloth); var c := Color(p[1]) if p.size() > 1 else Color(0.5, 0.5, 0.5); m.shader = shader("cloth"); m.set_shader_parameter("base", c); m.set_shader_parameter("detail", tex("res://assets/textures/detail/" + k.d))
 			for q in ["scale", "bumpy", "rough", "metal", "sheen", "cavity", "brush", "wear", "glow"]:
 				if k.has(q): m.set_shader_parameter(q, k[q])
 			var w: float = k.worn; m.set_shader_parameter("worn", Color(minf(c.r * w + 0.04 * (w - 1.0), 1.0), minf(c.g * w + 0.035 * (w - 1.0), 1.0), minf(c.b * w + 0.03 * (w - 1.0), 1.0)))
 			if kind == "glow": m.set_shader_parameter("grime", 0.0)
+			if p.size() > 2: # extra switches: glow=5, moss=0.4 ...
+				for e in p[2].split(","): var kv := e.split("="); if kv.size() == 2: m.set_shader_parameter(kv[0], float(kv[1]))
 	cache[name] = m; return m
 
 ## Skin variants: "frost", "gold", "drowned", "husk", "sun", "moss".

@@ -76,3 +76,7 @@ func _process(dt: float) -> void:
 	if is_instance_valid(follow): RenderingServer.global_shader_parameter_set("hero_pos", Vector4(follow.global_position.x, follow.global_position.y, follow.global_position.z, 0))
 
 func pp(k: String, v) -> void: post.set_shader_parameter(k, v)
+
+var state := {"reap": 0.0, "hurt": 0.0, "mono": 0.0, "fade": 0.0}
+func ease_to(k: String, v: float, t := 0.4) -> void: var tw := create_tween().set_ignore_time_scale(true); tw.tween_method(func(x: float): state[k] = x; pp(k, x), state.get(k, 0.0), v, t)
+func reap(on: bool) -> void: ease_to("reap", 1.0 if on else 0.0, 0.5 if on else 0.9)

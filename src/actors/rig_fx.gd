@@ -37,7 +37,7 @@ func _process_modification_with_delta(dt: float) -> void:
 
 func _gaze(sk: Skeleton3D, dt: float) -> void:
 	if ix.head < 0: return
-	var pt := look_at_point; if is_instance_valid(look_to): pt = look_to.global_position
+	var pt := look_at_point; if is_instance_valid(look_to): pt = look_to.head() if look_to is Actor else look_to.global_position
 	var want := Vector2.ZERO; var w := 0.0
 	if pt.is_finite():
 		var h := sk.global_transform * sk.get_bone_global_pose(ix.head).origin; var l := body.global_basis.inverse() * (pt - h - Vector3(0, 0.08, 0)); want = Vector2(atan2(l.x, l.z), atan2(l.y, Vector2(l.x, l.z).length()))

@@ -56,7 +56,7 @@ static func test(c: String) -> bool:
 		var l := p; var r := 1.0; if op != "": l = p.split(op)[0].strip_edges(); r = float(p.split(op)[1])
 		var v := 0.0; var k := l.get_slice(":", 0); var n := l.get_slice(":", 1) if l.contains(":") else ""
 		match k:
-			"quest": v = q(n)
+			"quest", "q": v = q(n)
 			"flag": var f = flag(n); v = float(f) if f is int or f is float or f is bool else 1.0
 			"hours": v = hours()
 			"fires": v = s.fires.size()

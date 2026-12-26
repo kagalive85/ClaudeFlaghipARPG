@@ -17,6 +17,8 @@ static var forced := {}    # the test player presses keys here
 static var stick := Vector2.ZERO
 static var look := Vector2.ZERO
 static var wheel := 0
+static var now := 0.0       # milliseconds of real play, advanced by tick()
+static func tick(dt: float) -> void: now += dt * 1000.0 / maxf(Engine.time_scale, 0.01)
 static var on := true      # false while menus or scenes own the input
 
 static func setup(saved := {}) -> void:
@@ -30,7 +32,8 @@ static func code(e: InputEvent):
 	return null
 
 static func feed(e: InputEvent) -> void:
-	if e is InputEventMouseMotion: look += e.relative; if e.relative.length() > 2.0: pad = false
+	if e is InputEventMouseMotion:
+		look += e.relative; if e.relative.length() > 2.0: pad = false
 	elif e is InputEventMouseButton or e is InputEventKey:
 		pad = false
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: wheel += 1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1; return
@@ -61,7 +64,7 @@ static func _pad(b: int, d: bool) -> void:
 		elif p == "rb+" + n: set_down(a[0], d and raw.get("rb", false))
 
 static func set_down(a: String, d: bool) -> void:
-	if d and not held.get(a, false): press[a] = Time.get_ticks_msec()
+	if d and not held.get(a, false): press[a] = now
 	held[a] = d
 
 static func down(a: String) -> bool: return on and (held.get(a, false) or forced.get(a, false))
@@ -69,12 +72,12 @@ static func down(a: String) -> bool: return on and (held.get(a, false) or forced
 ## True once per press, within a short memory so early taps still count.
 static func tap(a: String, memory := 0.18) -> bool:
 	if not on or not press.has(a): return false
-	if Time.get_ticks_msec() - press[a] <= memory * 1000.0: press.erase(a); return true
+	if now - press[a] <= memory * 1000.0: press.erase(a); return true
 	return false
 
-static func peek(a: String, memory := 0.18) -> bool: return on and press.has(a) and Time.get_ticks_msec() - press[a] <= memory * 1000.0
+static func peek(a: String, memory := 0.18) -> bool: return on and press.has(a) and now - press[a] <= memory * 1000.0
 
-static func fake(a: String) -> void: press[a] = Time.get_ticks_msec()
+static func fake(a: String) -> void: press[a] = now
 
 static func clear() -> void: press.clear(); held.clear(); forced.clear(); look = Vector2.ZERO; wheel = 0
 

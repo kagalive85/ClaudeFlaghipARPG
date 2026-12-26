@@ -8,11 +8,12 @@ signal clip_done(name: String)
 
 const SPINE := ["spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 static var libs := {}
-static var clips := {}      # name -> {len, loop, adv, ev, stride}
+static var tables := {}     # family -> {clip name -> {len, loop, adv, ev, stride}}
 static var hands := {}
 static var grip := {}
 static var packed := {}
 
+var clips := {}             # this family's table
 var skel: Skeleton3D
 var player: AnimationPlayer
 var tree: AnimationTree
@@ -50,10 +51,11 @@ var mouth_to := {}
 var blink_t := 2.0
 var mood := {}
 var base_clip := "idle"
+var size := 1.0             # leg length against the hero's, so borrowed clips keep their feet on the ground
 
 static func boot() -> void:
-	if clips.size(): return
-	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/clips.json")); clips = j.clips
+	if tables.size(): return
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/clips.json")); tables["human"] = j.clips
 	for h in j.hands: hands[h] = {}; for b in j.hands[h]: var q: Array = j.hands[h][b]; hands[h][b] = Quaternion(q[0], q[1], q[2], q[3])
 	for s in j.grip:
 		var g: Dictionary = j.grip[s]; var u := Vector3(g.up[0], g.up[1], g.up[2]).normalized(); var e := Vector3(g.edge[0], g.edge[1], g.edge[2]); e = (e - u * e.dot(u)).normalized(); grip[s] = Transform3D(Basis(u.cross(e), u, e), Vector3(g.pos[0], g.pos[1], g.pos[2]))
@@ -63,7 +65,7 @@ static func boot() -> void:
 	for f in packed:
 		if f == "human": continue
 		var p := "res://data/clips_%s.json" % f
-		if FileAccess.file_exists(p): clips.merge(JSON.parse_string(FileAccess.get_file_as_string(p)).clips)
+		if FileAccess.file_exists(p): tables[f] = JSON.parse_string(FileAccess.get_file_as_string(p)).clips
 
 ## A trimmed library so small actors do not pay for every clip in the game.
 static func library(fam: String, names: Array) -> AnimationLibrary:
@@ -78,14 +80,17 @@ static func library(fam: String, names: Array) -> AnimationLibrary:
 	libs[key] = l; return l
 
 static func create(model: String, opts := {}) -> Body:
-	boot(); var b := Body.new(); b.name = model; b.family = opts.get("family", "human"); b._build("res://assets/characters/%s.glb" % model if not model.begins_with("res://") else model, opts); return b
+	boot(); var b := Body.new(); b.name = model; b.family = opts.get("family", "human"); b.clips = tables[b.family]; b.size = opts.get("motion", 1.0); b._build("res://assets/characters/%s.glb" % model if not model.begins_with("res://") else model, opts); return b
 
 func _build(path: String, opts: Dictionary) -> void:
 	var s: Node = load(path).instantiate(); skel = s.find_child("Skeleton3D", true, false); if skel == null: skel = _find_skel(s)
-	var holder := skel.get_parent(); skel.owner = null; holder.remove_child(skel); add_child(skel); skel.name = "Skeleton3D"; s.queue_free()
+	var holder := skel.get_parent(); skel.owner = null; holder.remove_child(skel); add_child(skel); skel.name = "Skeleton3D"; skel.motion_scale = size; s.queue_free()
 	for c in skel.get_children(): if c is MeshInstance3D: _adopt(c)
 	for i in skel.get_bone_count(): bones[skel.get_bone_name(i)] = i
 	player = AnimationPlayer.new(); player.name = "Player"; add_child(player); player.root_node = NodePath(".."); player.add_animation_library("", library(family, opts.get("clips", []))); player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; player.deterministic = false
+	if family != "human" and not opts.has("gait"):
+		opts.gait = {Vector2.ZERO: "idle"}
+		for g in ["walk", "trot", "run", "fly"]: if clips.has(g): opts.gait[Vector2(0, clips[g].stride * {"walk": 1.0, "trot": 1.5, "run": 1.7, "fly": 1.0}[g])] = g
 	gait = opts.get("gait", {Vector2(0, 0): "idle", Vector2(0, 1.2): "walk", Vector2(0, 5.6): "jog", Vector2(0, 9.0): "sprint", Vector2(0, -1.3): "walk_back", Vector2(-4.6, 0.3): "strafe_l", Vector2(4.6, 0.3): "strafe_r"}); base_clip = gait.get(Vector2.ZERO, "idle")
 	_graph(opts); if family == "human": hand("l", "relax"); hand("r", "relax")
 	fx = load("res://src/actors/rig_fx.gd").new(); fx.name = "Fx"; skel.add_child(fx); fx.setup(self); _springs(opts)
@@ -180,7 +185,7 @@ func length(n := "") -> float: return clips.get(n if n != "" else cur, {}).get("
 ## Metres travelled along the facing direction by the current clip at time t.
 func advance_at(n: String, t: float) -> float:
 	var a: Array = clips.get(n, {}).get("adv", []); if a.is_empty(): return 0.0
-	var f := clampf(t / clips[n].len, 0.0, 1.0) * (a.size() - 1); var i := int(f); return a[i] if i >= a.size() - 1 else lerpf(a[i], a[i + 1], f - i)
+	var f := clampf(t / clips[n].len, 0.0, 1.0) * (a.size() - 1); var i := int(f); return size * (a[i] if i >= a.size() - 1 else lerpf(a[i], a[i + 1], f - i))
 
 func play_upper(n: String, o := {}) -> void:
 	if not graph.has_node("up"): return
@@ -196,7 +201,7 @@ func tick(dt: float) -> void:
 	var d := dt * speed_mul; var v := loco; tree.set("parameters/loco/blend_position", v); var sp := v.length(); var stride := 1.0; var rate := 1.0
 	if sp > 0.15:
 		var pts := gait.keys(); var ws := 0.0; stride = 0.0
-		for p in pts: if p != Vector2.ZERO: var w: float = 1.0 / (0.05 + p.distance_squared_to(v)); ws += w; stride += w * clips.get(gait[p], {}).get("stride", 1.5)
+		for p in pts: if p != Vector2.ZERO: var w: float = 1.0 / (0.05 + p.distance_squared_to(v)); ws += w; stride += w * clips.get(gait[p], {}).get("stride", 1.5) * size
 		rate = clampf(sp / maxf(stride / ws, 0.2), 0.55, 2.4)
 	tree.set("parameters/loco_ts/scale", rate)
 	if graph.has_node("air"): air_w = move_toward(air_w, air_to, dt * 7.0); tree.set("parameters/air_mix/blend_amount", smoothstep(0.0, 1.0, air_w))

@@ -50,7 +50,8 @@ static func _callings() -> void:
 	for c in CALL:
 		var r := call_rank(c); var k := "%s%d" % [c, r]
 		if r > 0 and not k in G.s.callings: G.s.callings.append(k); G.toast(("Calling unlocked: %s" if r == 1 else "Calling grows: %s") % CALL[c].name, "calling")
-	if G.s.calling == "": for c in CALL: if call_rank(c) > 0: G.s.calling = c; break
+	if G.s.calling == "":
+		for c in CALL: if call_rank(c) > 0: G.s.calling = c; break
 	elif call_rank(G.s.calling) == 0: G.s.calling = ""
 static func calling(c: String, r := 1) -> bool: return G.s.calling == c and call_rank(c) >= r
 static func respec() -> void:
