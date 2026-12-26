@@ -140,9 +140,11 @@ func travel(region: String, mark := "", o := {}) -> void:
 	c.hero = h; c.scene = false; c.still = false; c.make_current(); c.snap(); _load_zones(); bring_wren(); refresh_things(); G.ui.track(); Vfx.warm(); Snd.room(1.0 if P.mood == "indoors" else 0.0)
 	for i in 8: await get_tree().process_frame
 	if not o.get("dark", false): Snd.music(tune_for())
-	Snd.amb(P.amb); G.busy -= 1; loading = false; playing = true; Keys.clear(); near_t = 0.5; zone_t = 0.2; save_t = 0.0
+	Snd.amb(P.amb); loading = false; playing = true; near_t = 0.5; zone_t = 0.2; save_t = 0.0
 	if not o.get("quiet", false): G.save()
+	# Hands off until the picture is there: otherwise a last press of the key walks straight back through the gate.
 	if not o.get("dark", false): await G.ui.loading(false, P)
+	G.busy -= 1; Keys.clear()
 	if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, P.sub)
 
 func put_hero(xf: Transform3D) -> void:

@@ -248,4 +248,4 @@ func show_title() -> void:
 	title_on = true; if title_c: title_c.queue_free()
 	title_c = Title.new(); add_child(title_c); move_child(title_c, veil.get_index()); Pen.full(title_c); black(0.0, 1.2); hud.modulate.a = 0.0; Snd.music("title", 2.0); Snd.muffle(0.0)
 func hide_title() -> void: title_on = false; if title_c: title_c.queue_free(); title_c = null
-func credits(e := 0) -> void: var c := Credits.new(); c.ending = e; add_child(c); move_child(c, fade.get_index()); Pen.full(c); await c.done; c.queue_free()
+func credits(e := 0) -> void: var c := Credits.new(); c.ending = e; add_child(c); move_child(c, fade.get_index()); Pen.full(c); G.busy += 1; black(0.0, 2.0); await c.done; G.busy = maxi(0, G.busy - 1); c.queue_free(); Keys.clear()

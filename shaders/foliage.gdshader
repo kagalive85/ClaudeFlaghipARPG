@@ -27,7 +27,7 @@ void fragment() {
 	float l = lum(t.rgb); vec3 c = mix(tint_v * (0.42 + l * 1.35), t.rgb, own_colour); c = mix(c, c * mix(vec3(0.62, 0.50, 0.62), vec3(1.10, 1.06, 0.96), smoothstep(0.15, 0.95, vc.r)), 0.85); c = stroke(c, UV * 2.0 + wpos.xz * 0.05, 0.20); vec3 n = nz(NORMAL);
 	// Clumps of lighter and darker leaves, so that a crown in the shade still reads as leaves and not as one brown shape.
 	float cl = texture(paint_noise, wpos.xz * 0.21 + vec2(wpos.y * 0.33, wpos.y * -0.27)).r + (texture(paint_noise, wpos.zy * 0.62 + wpos.x * 0.4).g - 0.5) * 0.55 + (l - 0.5) * 0.4; c *= mix(vec3(0.62, 0.55, 0.70), vec3(1.26, 1.20, 1.02), smoothstep(0.30, 0.72, cl)) * mix(1.0, 0.96, own_colour);
-	float up = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; float sn = season.x * smoothstep(0.25, 0.75, up + l * 0.2 - 0.1); c = mix(c, vec3(0.88, 0.92, 0.98), sn); NORMAL = n; ALBEDO = c; ROUGHNESS = 0.78; SPECULAR = 0.2; AO = mix(0.40, 1.0, vc.r); AO_LIGHT_AFFECT = 0.45; EMISSION = tint_v * glow * l * vc.r; ROOM_LIGHT
+	float up = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; float flake = texture(paint_noise, wpos.xz * 0.83 + wpos.y * 0.31).g; float sn = season.x * smoothstep(0.0, 0.16, up * 0.95 + (flake - 0.5) * 0.85 + (l - 0.5) * 0.40 - 0.40) * smoothstep(0.12, 0.50, vc.r); c = mix(c, vec3(0.80, 0.86, 0.96) * (0.82 + 0.36 * l), sn); NORMAL = n; ALBEDO = c; ROUGHNESS = 0.78; SPECULAR = 0.2; AO = mix(0.40, 1.0, vc.r); AO_LIGHT_AFFECT = 0.45; EMISSION = tint_v * glow * l * vc.r; ROOM_LIGHT
 }
 
 void light() {

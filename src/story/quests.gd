@@ -113,6 +113,7 @@ func _way_out(v: String, id: String):
 	if v == "": return null
 	var to: String = {"the_patient_king": "waiting", "mother_of_may": "overbloom", "the_noon_prince": "glassnoon", "choir_under_ice": "waiting", "gardeners_apology": "overbloom", "tea_at_battle": "glassnoon"}.get(id, "amberwold"); if v == "mercy_shrine": to = "overbloom"
 	elif v == "isaura" and G.q("the_noon_prince") < 9: to = "glassnoon"
+	if id == "the_long_autumn" and here == "amberwold" and G.q(id) >= 3 and T.has("gold_door"): return T["gold_door"].global_position
 	if to == here: return null
 	if here != "amberwold": to = "amberwold"
 	return T["gate_" + to].global_position if T.has("gate_" + to) else null
