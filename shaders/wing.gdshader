@@ -16,7 +16,7 @@ void fragment() {
 	vec2 e = (uv - vec2(0.60, 0.46)) * vec2(1.0, 1.15); float r = length(e) * (1.0 + 0.10 * (nz.b - 0.5)); float iris = smoothstep(0.17, 0.155, r); vec3 eye = mix(vec3(0.04, 0.02, 0.03), mark, smoothstep(0.055, 0.075, r)); eye = mix(eye, vec3(0.05, 0.03, 0.04), smoothstep(0.125, 0.135, r)); eye = mix(eye, vec3(0.95, 0.88, 0.72), smoothstep(0.148, 0.156, r));
 	c = mix(c, eye, iris); c = mix(c, vec3(1.0), smoothstep(0.022, 0.012, length(e - vec2(0.022, -0.024))) * 0.9); float glow = iris * smoothstep(0.055, 0.075, r) * smoothstep(0.135, 0.120, r);
 	c *= 0.75 + 0.5 * fine.r; vec3 n = normalize(NORMAL + (fine.g - 0.5) * 0.35 * TANGENT); NORMAL = n; float rough = 0.92; float metal = 0.0; vec3 em; if (!actor_fx(wpos, FRAGCOORD.xy, n, VIEW, c, rough, metal, em)) discard;
-	ALBEDO = c * mix(0.6, 1.0, chan.r); ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.2; EMISSION = em + mark * glow * 1.6; BACKLIGHT = c * 0.7; soft_v = 0.35;
+	ALBEDO = c * mix(0.6, 1.0, chan.r); ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.2; EMISSION = em + mark * glow * 1.6; BACKLIGHT = c * 0.7; soft_v = 0.35; ROOM_LIGHT
 }
 
 void light() {

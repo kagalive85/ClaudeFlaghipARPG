@@ -17,7 +17,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL); if (!FRONT_FACING) n = -n * vec3(1.0, 1.0, 1.0);
 	float l = lum(t.rgb); vec3 c = base * mix(0.35, gain, clamp(l * 1.35, 0.0, 1.0)); c = stroke(c, UV * 4.0, 0.22); float r = 0.48; float m = 0.0; vec3 em;
 	if (a < cut || !actor_fx(wpos, FRAGCOORD.xy, n, VIEW, c, r, m, em)) discard;
-	NORMAL = n; ALBEDO = c * mix(0.45, 1.0, ao_v); ROUGHNESS = r; SPECULAR = 0.35; AO = ao_v; AO_LIGHT_AFFECT = 0.4; EMISSION = em + base * glow * (0.4 + l);
+	NORMAL = n; ALBEDO = c * mix(0.45, 1.0, ao_v); ROUGHNESS = r; SPECULAR = 0.35; AO = ao_v; AO_LIGHT_AFFECT = 0.4; EMISSION = em + base * glow * (0.4 + l); ROOM_LIGHT
 }
 
 void light() {

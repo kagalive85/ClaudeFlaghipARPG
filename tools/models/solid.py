@@ -49,7 +49,11 @@ def normals(V, F, crease=38):
 
 
 class M:
-    def __init__(s, seed=1): s.d, s.r = {}, np.random.default_rng(seed); s.xf = [(np.eye(3), np.zeros(3))]
+    def __init__(s, seed=1): s.d, s.r = {}, np.random.default_rng(seed); s.xf = [(np.eye(3), np.zeros(3))]; s.hits = []; s.colm = []; s.ao_min = 0.0
+
+    def hit(s, size, at=(0, 0, 0), rot=None, base=False):
+        """A plain block that stands in for the detailed mesh when things collide with it. A model with any of these collides with nothing else."""
+        R, o = s.xf[-1]; Q = np.eye(3) if rot is None else euler(*rot) if isinstance(rot, tuple) else rot; sz = np.asarray(size, float); c = np.asarray(at, float) + ([0, sz[1] / 2, 0] if base else 0); V = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * sz / 2; s.hits.append((V @ Q.T + c) @ R.T + o); return s
 
     # ---- transform stack, so assemblies can be built in place
     def push(s, at=(0, 0, 0), rot=None, sc=1.0): R, o = s.xf[-1]; Q = (euler(*rot) if isinstance(rot, tuple) else np.eye(3) if rot is None else rot) * sc; s.xf.append((R @ Q, R @ np.asarray(at, float) + o)); return s
@@ -91,7 +95,7 @@ class M:
         V = np.array(V)
         if jitter: V = V + (s.r.random((len(V), 3)) - 0.5) * jitter * 0.0 + np.repeat((s.r.random((8, 3)) - 0.5) * jitter, 3, 0)
         if base: V = V + [0, y, 0]
-        FF = np.array(F); FF = np.vstack([FF[:, [0, 1, 2]], FF[:, [0, 2, 3]], np.array(T)]); return s.add(mat, V, FF, edge=0.85, tone=s.r.uniform(0.3, 0.7) if tone is None else tone, crease=25, at=at, rot=rot)
+        FF = np.array(F); FF = np.vstack([FF[:, [0, 1, 2]], FF[:, [0, 2, 3]], np.array(T)]); A = V[FF]; bad = (np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]) * (A.mean(1) - V.mean(0))).sum(1) < 0; FF[bad] = FF[bad][:, ::-1]; return s.add(mat, V, FF, edge=0.85, tone=s.r.uniform(0.3, 0.7) if tone is None else tone, crease=25, at=at, rot=rot)
 
     def stone(s, mat, size, at=(0, 0, 0), rot=None, rough=0.02, n=4, tone=None, seed=None, round_=0.35, base=False):
         """A dressed or weathered block: subdivided, rounded, gently lumpy."""
@@ -105,6 +109,7 @@ class M:
 
     def lathe(s, mat, prof, at=(0, 0, 0), rot=None, n=20, tone=0.5, crease=40, sweep=TAU, wob=0.0, edge=None, flute=0):
         prof = np.asarray(prof, float); a = np.linspace(0, sweep, n, endpoint=sweep < TAU - 1e-6); cl = sweep >= TAU - 1e-6; r = prof[:, None, 0] * (1 + wob * np.sin(a * 3 + prof[:, None, 1] * 2)) * (1 - (0.06 * (np.cos(a * flute) > 0.2) if flute else 0)); V = np.stack([r * np.sin(a), prof[:, None, 1] * np.ones(len(a)), r * np.cos(a)], -1).reshape(-1, 3); m, k = len(prof), len(a); i, j = np.meshgrid(np.arange(m - 1), np.arange(k if cl else k - 1), indexing="ij"); a0 = i * k + j; a1 = i * k + (j + 1) % k; F = np.stack([a0, a1, a1 + k, a0 + k], -1).reshape(-1, 4)
+        q = ((prof[1:, 0] ** 2 + prof[1:, 0] * prof[:-1, 0] + prof[:-1, 0] ** 2) * np.diff(prof[:, 1])).sum(); F = F[:, ::-1] if q < -1e-7 or (abs(q) <= 1e-7 and prof[-1, 0] > prof[0, 0]) else F
         d1 = unit(np.diff(prof, axis=0)); bend = np.zeros(m); bend[1:-1] = np.clip(1 - (d1[1:] * d1[:-1]).sum(1), 0, 1); E = np.repeat(np.clip(bend * 2.5, 0, 0.9) if edge is None else np.full(m, edge), k); return s.add(mat, V, F, edge=E, tone=tone, crease=crease, at=at, rot=rot)
 
     def tube(s, mat, pts, rad, n=8, tone=0.5, flat=1.0, caps=True, edge=0.15, crease=60, wob=0.0, sway=0.0, seed=0):
@@ -124,7 +129,7 @@ class M:
 
     def prism(s, mat, poly, depth, at=(0, 0, 0), rot=None, bevel=0.015, tone=None):
         """Extrudes a convex or star-shaped outline (x,y, counter-clockwise) along z, chamfered."""
-        P = np.asarray(poly, float); n = len(P); c = P.mean(0); e1 = unit(P - np.roll(P, 1, 0)); e2 = unit(np.roll(P, -1, 0) - P); nn = unit(np.stack([e1[:, 1] + e2[:, 1], -(e1[:, 0] + e2[:, 0])], 1)); I = P - nn * bevel; d = depth / 2; L = [np.c_[I, np.full(n, d)], np.c_[P, np.full(n, d - bevel)], np.c_[P, np.full(n, -d + bevel)], np.c_[I, np.full(n, -d)]]; V = np.vstack(L + [np.array([[*c, d], [*c, -d]])]); F = []; k = np.arange(n); k2 = (k + 1) % n
+        P = np.asarray(poly, float); P = P if (P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]).sum() > 0 else P[::-1]; n = len(P); c = P.mean(0); e1 = unit(P - np.roll(P, 1, 0)); e2 = unit(np.roll(P, -1, 0) - P); nn = unit(np.stack([e1[:, 1] + e2[:, 1], -(e1[:, 0] + e2[:, 0])], 1)); I = P - nn * bevel; d = depth / 2; L = [np.c_[I, np.full(n, d)], np.c_[P, np.full(n, d - bevel)], np.c_[P, np.full(n, -d + bevel)], np.c_[I, np.full(n, -d)]]; V = np.vstack(L + [np.array([[*c, d], [*c, -d]])]); F = []; k = np.arange(n); k2 = (k + 1) % n
         for a in range(3): F += [np.stack([a * n + k2, a * n + k, (a + 1) * n + k], 1), np.stack([a * n + k2, (a + 1) * n + k, (a + 1) * n + k2], 1)]
         F += [np.stack([np.full(n, 4 * n), k, k2], 1), np.stack([np.full(n, 4 * n + 1), 3 * n + k2, 3 * n + k], 1)]; ed = np.r_[np.full(4 * n, 0.8), 0, 0]; return s.add(mat, V, np.vstack(F), edge=ed, tone=s.r.uniform(0.35, 0.65) if tone is None else tone, crease=28, at=at, rot=rot)
 
@@ -145,6 +150,20 @@ class M:
                 if x2 - x1 < 0.06 or (broken and y + c * 0.6 > top) or (skip and skip((x1 + x2) / 2, y + c / 2)): continue
                 s.stone(mat, (x2 - x1 - 0.014, c - 0.014, t * r.uniform(0.94, 1.05)), ((x1 + x2) / 2, y + c / 2, r.uniform(-0.012, 0.012)), None, rough, 3)
             y += c; row += 1
+        k = max(1, round(w / 0.34)); dx = w / k; last = None; run = 0
+        for i in range(k + 1):
+            iv = None
+            if i < k:
+                x = -w / 2 + (i + 0.5) * dx; top = h * (1 - broken * (0.45 + 0.55 * math.sin(x * 1.9 + seed) + 0.17)); iv = []; a = None
+                for yy in np.arange(0.075, h, 0.15):
+                    ok = yy < top + 0.1 and not (skip and skip(x, yy))
+                    if ok and a is None: a = yy - 0.075
+                    if not ok and a is not None: iv.append((round(a, 2), round(yy - 0.075, 2))); a = None
+                if a is not None: iv.append((round(a, 2), round(h if top >= h else min(top, h), 2) if not broken else round(yy + 0.075, 2)))
+                iv = tuple(iv)
+            if iv != last:
+                if last: x0, x1 = -w / 2 + run * dx, -w / 2 + i * dx; [s.hit((x1 - x0, b - a, t), ((x0 + x1) / 2, (a + b) / 2, 0)) for a, b in last if b - a > 0.1]
+                last, run = iv, i
         return s.pop()
 
     def arch(s, mat, span, spring, t=0.5, depth=0.5, at=(0, 0, 0), rot=None, pointed=0.0, n=11, seed=0, legs=True, key=None):
@@ -178,10 +197,10 @@ class M:
     def rope(s, mat, a, b, sag=0.2, r=0.015, n=12): t = np.linspace(0, 1, n)[:, None]; P = np.asarray(a, float) * (1 - t) + np.asarray(b, float) * t; P[:, 1] -= sag * 4 * t[:, 0] * (1 - t[:, 0]); return s.tube(mat, P, r, 6)
 
     def join(s, o, at=(0, 0, 0), rot=None, sc=1.0):
-        R = (euler(*rot) if isinstance(rot, tuple) else np.eye(3) if rot is None else rot)
+        R = (euler(*rot) if isinstance(rot, tuple) else np.eye(3) if rot is None else rot); Q, t = s.xf[-1]; q = np.cbrt(np.linalg.det(Q)); f = lambda V: (V @ (R * sc).T + np.asarray(at, float)) @ Q.T + t
         for m, L in o.d.items():
-            for V, N, U, C in L: s.d.setdefault(m, []).append((V @ (R * sc).T + np.asarray(at, float), N @ R.T, U, C))
-        return s
+            for V, N, U, C in L: s.d.setdefault(m, []).append((f(V), N @ R.T @ (Q / q).T, U, C))
+        s.hits += [f(V) for V in o.hits]; s.colm += [(f(V), F) for V, F in o.colm]; return s
 
     def merged(s): return {m: [np.vstack([q[i] for q in L]) for i in range(4)] for m, L in s.d.items()}
 
@@ -205,7 +224,7 @@ def save(path, objs, ao=True, floor=True, cell=None, reach=None, extras=None):
         V = np.vstack([p[2] for p in parts]); N = np.vstack([p[3] for p in parts]); o = 0; T = []
         for p in parts: T.append(p[6].reshape(-1, 3) + o); o += len(p[2])
         ext = float((V.max(0) - V.min(0)).max()); a = bake.occlusion(V, N, np.vstack(T), cell=cell or max(0.02, min(0.16, ext / 60)), reach=reach or max(0.25, min(2.6, ext * 0.28)), floor=floor and V[:, 1].min() > -0.3); o = 0
-        for p in parts: p[5] = p[5].copy(); p[5][:, 0] *= a[o:o + len(p[2])]; o += len(p[2])
+        for p in parts: p[5] = p[5].copy(); lo = objs[p[0]].ao_min; p[5][:, 0] *= lo + (1 - lo) * a[o:o + len(p[2])]; o += len(p[2])
 
     def put(a, ct, ty, tgt=None, norm=False, mm=False):
         while len(blob) % 4: blob.append(0)
@@ -220,5 +239,10 @@ def save(path, objs, ao=True, floor=True, cell=None, reach=None, extras=None):
             if mat not in mats: mats[mat] = len(J["materials"]); J["materials"].append(dict(name=mat, pbrMetallicRoughness=dict(baseColorFactor=[0.6, 0.6, 0.6, 1])))
             c = C.copy(); c[:, :3] = np.clip(c[:, :3], 0, 1) ** 2.2; pr.append(dict(attributes=dict(POSITION=put(V.astype("<f4"), 5126, "VEC3", 34962, mm=True), NORMAL=put(N.astype("<f4"), 5126, "VEC3", 34962), TEXCOORD_0=put(U.astype("<f4"), 5126, "VEC2", 34962), COLOR_0=put((np.clip(c, 0, 1) * 65535).astype("<u2"), 5123, "VEC4", 34962, norm=True)), indices=put(I.astype("<u4"), 5125, "SCALAR", 34963), material=mats[mat])); tot += len(I) // 3
         J["meshes"].append(dict(name=name, primitives=pr)); J["nodes"].append(dict(name=name, mesh=len(J["meshes"]) - 1, **({"translation": [float(v) for v in extras[name]]} if extras and name in extras else {}))); J["scenes"][0]["nodes"].append(len(J["nodes"]) - 1)
+    H = [h for m in objs.values() for h in m.hits]; K = [c for m in objs.values() for c in m.colm]
+    if H or K:
+        V = np.array(H).reshape(-1, 3); q = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]); I = (q[None] + (np.arange(len(H)) * 8)[:, None, None]).reshape(-1, 1)
+        for v, f in K: I = np.vstack([I, np.asarray(f).reshape(-1, 1) + len(V)]); V = np.vstack([V, v])
+        J["materials"].append(dict(name="stone:ff00ff")); J["meshes"].append(dict(name="hitbox", primitives=[dict(attributes=dict(POSITION=put(V.astype("<f4"), 5126, "VEC3", 34962, mm=True)), indices=put(I.astype("<u4"), 5125, "SCALAR", 34963), material=len(J["materials"]) - 1)])); J["nodes"].append(dict(name="hitbox", mesh=len(J["meshes"]) - 1)); J["scenes"][0]["nodes"].append(len(J["nodes"]) - 1)
     while len(blob) % 4: blob.append(0)
     J["buffers"].append(dict(byteLength=len(blob))); js = json.dumps(J, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); os.makedirs(os.path.dirname(f"{ROOT}/assets/models/{path}.glb"), exist_ok=True); open(f"{ROOT}/assets/models/{path}.glb", "wb").write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob)); print(f"{path:28s} {tot:6d} tris"); return tot

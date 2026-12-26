@@ -4,7 +4,14 @@ class_name Kit
 const TEX := {
 	"MI_WoodTrim": ["T_WoodTrim", 2, 0.9], "MI_WoodTrim_Wear": ["T_WoodTrim", 2, 1.2], "MI_RockTrim": ["T_RockTrim", 2, 1.0], "MI_Brick": ["T_Brick", 1, 1.0], "MI_RedBrick": ["T_RedBrick", 0, 1.0], "MI_UnevenBrick": ["T_UnevenBrick", 1, 1.0], "MI_Plaster": ["T_Plaster", 2, 1.0], "MI_RoundTiles": ["T_RoundTiles", 1, 1.0], "MI_MetalOrnaments": ["T_MetalOrnaments", 1, 1.0],
 	"MI_Trim_Metal": ["T_Trim_Metal", 2, 1.0], "MI_Trim_Furniture": ["T_Trim_Furniture", 2, 1.0], "MI_Trim_Props": ["T_Trim_Props", 2, 1.0], "MI_Trim_Cloth": ["T_Trim_Cloth", 2, 1.0], "MI_Trim_Props_Vertex": ["T_Trim_Props", 2, 1.0], "MI_Trim_Metal_Vertex": ["T_Trim_Metal", 2, 1.0], "MI_Banner": ["T_Trim_Cloth", 2, 1.0], "MI_Page_Empty": ["T_Page_Noise", 0, 1.0]}
-const LEAF := {"Leaves_TwistedTree": "Leaves_TwistedTree_C", "Leaves_NormalTree": "Leaves_NormalTree_C", "Leaves": "Leaves", "Leaves_Pine": "Leaf_Pine_C", "Flowers": "Flowers", "MI_Vine": "T_VineLeaf_png", "Grass": "Grass"}
+const LEAF := {"Leaves_TwistedTree": "Leaves_TwistedTree_C", "Leaves_NormalTree": "Leaves_NormalTree_C", "Leaves": "Leaves", "Leaves_Pine": "Leaf_Pine_C", "LeavesGreat": "Leaves_TwistedTree_C", "LeavesPink": "Leaves_NormalTree_C", "LeavesGold": "Leaves_TwistedTree_C", "Flowers": "Flowers", "MI_Vine": "T_VineLeaf_png", "Grass": "Grass"}
+## Carved places, by name: which ground set they borrow and how it is tinted.
+const CAVE := {
+	"oak": {set = "amberwold", wall_col = "5c4230", wall_amt = 0.62, floor_col = "7a5a34", floor_amt = 0.30, moss_col = "76802c", moss_amt = 0.55, vein_col = "ffae40", vein_amt = 0.5, wet = 0.15},
+	"barrow": {set = "amberwold", layers = Vector4(3, 2, 2, 1), wall_col = "6a675f", wall_amt = 0.70, floor_col = "5c5348", floor_amt = 0.45, moss_col = "55623a", moss_amt = 0.35, wet = 0.45},
+	"ice": {set = "waiting", wall_col = "3f78b8", wall_amt = 0.85, floor_col = "b8cfe4", floor_amt = 0.5, moss_amt = 0.0, ice = 1.0, wet = 0.0},
+	"bloom": {set = "overbloom", wall_col = "3f5c30", wall_amt = 0.62, floor_col = "4a5a2a", floor_amt = 0.30, moss_col = "6f9c36", moss_amt = 1.0, vein_col = "ff86c0", vein_amt = 0.8, wet = 0.35},
+	"sand": {set = "glassnoon", wall_col = "c08a52", wall_amt = 0.55, floor_col = "d8b070", floor_amt = 0.35, moss_amt = 0.0, wet = 0.0}}
 const BARK := {"Bark_NormalTree": "Bark_NormalTree", "Bark_DeadTree": "Bark_DeadTree", "Bark_TwistedTree": "Bark_TwistedTree"}
 static var cache := {}
 static var mats := {}
@@ -32,7 +39,7 @@ static func _walk(n: Node, xf: Transform3D, out: Array) -> void:
 		var m: Mesh = n.mesh
 		for i in m.get_surface_count():
 			var s := m.surface_get_material(i); if s and s.resource_name != "": m.surface_set_material(i, mat(s.resource_name))
-		var nm := String(n.name); out.append({mesh = m, xf = xf, name = nm, lod = int(nm.right(1)) if nm.length() > 3 and nm.substr(nm.length() - 3, 2) == "_L" else 0})
+		var nm := String(n.name); out.append({mesh = m, xf = xf, name = nm, lod = 9 if nm.begins_with("hitbox") else int(nm.right(1)) if nm.length() > 3 and nm.substr(nm.length() - 3, 2) == "_L" else 0})
 	for c in n.get_children(): _walk(c, xf, out)
 
 static func lod(k: String, l: int) -> Mesh:
@@ -52,6 +59,9 @@ static func mat(n: String) -> Material:
 		var s := ShaderMaterial.new(); s.shader = Mats.shader("foliage"); s.set_shader_parameter("leaf", t(LEAF[n])); m = s
 		if n == "Flowers": s.set_shader_parameter("own_colour", 1.0)
 		if n == "MI_Vine" or n == "Grass": s.set_shader_parameter("ramp_a", Color("8a4a22")); s.set_shader_parameter("ramp_b", Color("7a7a2e")); s.set_shader_parameter("ramp_c", Color("56702a")); s.set_shader_parameter("sway", 0.0)
+		if n == "LeavesGreat": s.set_shader_parameter("ramp_a", Color("c2401a")); s.set_shader_parameter("ramp_b", Color("e8892a")); s.set_shader_parameter("ramp_c", Color("8f2412")); s.set_shader_parameter("sway", 0.5)
+		if n == "LeavesPink": s.set_shader_parameter("ramp_a", Color("e889a8")); s.set_shader_parameter("ramp_b", Color("f6b8c8")); s.set_shader_parameter("ramp_c", Color("c94f86")); s.set_shader_parameter("sway", 0.5)
+		if n == "LeavesGold": s.set_shader_parameter("ramp_a", Color("ffcf5a")); s.set_shader_parameter("ramp_b", Color("ffe08a")); s.set_shader_parameter("ramp_c", Color("e0942a")); s.set_shader_parameter("sway", 0.4); s.set_shader_parameter("glow", 0.25)
 		if n == "Leaves_Pine": s.set_shader_parameter("ramp_a", Color("5f6a2a")); s.set_shader_parameter("ramp_b", Color("4a5c2c")); s.set_shader_parameter("ramp_c", Color("7a6a26")); s.set_shader_parameter("sway", 0.6)
 		if n in ["Leaves_TwistedTree", "Leaves_NormalTree", "Leaves_Pine", "Flowers"]: s.set_shader_parameter("use_lod", 1.0)
 	else:
@@ -73,8 +83,11 @@ static func mat(n: String) -> Material:
 ## Painted single-colour material for modelled pieces: "stone:8a8078", "glow:ffaa44", "amber:", "ice:", "glass:".
 static func solid(n: String) -> Material:
 	if mats.has(n): return mats[n]
-	var p := n.split(":"); var k := p[0]; var c := Color(p[1]) if p.size() > 1 and p[1] != "" else Color(0.5, 0.5, 0.5); var s := ShaderMaterial.new()
-	if k in ["amber", "crystal", "icewall", "sunglass"]:
+	var p := n.split(":"); var k := p[0]; var c := Color(p[1]) if p.size() > 1 and p[1] != "" and k != "cave" else Color(0.5, 0.5, 0.5); var s := ShaderMaterial.new(); if k == "stone": c = c.darkened(0.20)
+	if k == "cave":
+		var w: Dictionary = CAVE[p[1]]; s.shader = Mats.shader("cave"); s.set_shader_parameter("col_set", load("res://assets/textures/ground/%s_col.jpg" % w.set)); s.set_shader_parameter("nrm_set", load("res://assets/textures/ground/%s_nrm.jpg" % w.set))
+		for a in w: if a != "set": s.set_shader_parameter(a, Color(w[a]) if w[a] is String else w[a])
+	elif k in ["amber", "crystal", "icewall", "sunglass"]:
 		s.shader = Mats.shader("glass"); s.set_shader_parameter("base", c); s.set_shader_parameter("deep", Color(c.r * 0.35, c.g * 0.25, c.b * 0.22) if k == "amber" else Color(c.r * 0.25, c.g * 0.35, c.b * 0.5)); s.set_shader_parameter("inner", c.lerp(Color(1.0, 0.85, 0.5) if k == "amber" else Color.WHITE, 0.6)); s.set_shader_parameter("glow", {"amber": 0.55, "crystal": 0.9, "icewall": 0.16, "sunglass": 0.35}[k]); s.set_shader_parameter("see", 0.45 if k != "icewall" else 0.25)
 	else:
 		var q: Dictionary = Mats.KINDS.get(k, Mats.KINDS.stone); s.shader = Mats.shader("solid"); s.set_shader_parameter("base", c); s.set_shader_parameter("detail", Mats.tex("res://assets/textures/detail/" + q.d))
@@ -124,5 +137,8 @@ static func shape(k: String) -> Array:
 			var c := CylinderShape3D.new(); c.radius = 0.62 if k.contains("Twisted") else 0.30; c.height = 4.0; out.append({shape = c, xf = Transform3D(Basis(), Vector3(0, 2.0, 0))})
 		elif k.contains("Rock_"): out.append({shape = lod(k, 2).create_convex_shape(true, true), xf = Transform3D()})
 		elif boxy: var c := BoxShape3D.new(); c.size = b.size.max(Vector3(0.12, 0.12, 0.12)); out.append({shape = c, xf = Transform3D(Basis(), b.get_center())})
-		else: for p in parts(k): if p.lod == 0 and not String(p.name).contains("_nc"): out.append({shape = p.mesh.create_trimesh_shape(), xf = p.xf})
+		else:
+			var own := parts(k).any(func(q): return q.lod == 9)
+			for p in parts(k):
+				if p.lod == (9 if own else 0) and (own or not String(p.name).contains("_nc")): out.append({shape = p.mesh.create_trimesh_shape(), xf = p.xf})
 	shapes[k] = out; return out

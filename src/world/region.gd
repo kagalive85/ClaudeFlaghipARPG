@@ -30,6 +30,8 @@ const LOOK := {
 	"stillwater": {ramp = ["5f6468", "777d80", "4a4f55"], ramp2 = ["6b7074", "565c60", "7f8588"], bush = ["585e60", "6f7577", "474c50"], tone = ["6a6e70", "585c60"], grass = ["26282a", "8a8e8e", "6f7475", "9a9e9e"], amt = 0.5, rock = "6a6c74"},
 	"evergold": {ramp = ["f2b63c", "ffd873", "e08a24"], ramp2 = ["ffcf5a", "eaa030", "ffe39a"], bush = ["e8b040", "c98a2a", "ffd66a"], tone = ["d8a83e", "b98a34"], grass = ["5a3f10", "f0c452", "d8a83a", "ffe08a"], amt = 0.45, rock = "c9b48a"}}
 
+## Pieces that shine: where the flame is, colour, strength, reach, flicker.
+const LAMP := {"make/lamp": [Vector3(0, 2.55, 0.42), "ffb45a", 1.5, 8.5, 0.15], "fae/lamp": [Vector3(0, 2.4, 0), "ffc860", 1.6, 9.0, 0.0], "make/lamp_hand": [Vector3(0, -0.28, 0), "ffb45a", 1.4, 8.0, 0.2], "hall/lamp_ice": [Vector3(0, 2.3, 0), "8fd0ff", 2.0, 9.0, 0.0], "hall/brazier": [Vector3(0, 1.35, 0), "ff9a48", 2.4, 11.0, 0.35], "hall/lamp_sun": [Vector3(0, 2.4, 0), "ffdf90", 2.2, 10.0, 0.0], "deep/shroom": [Vector3(0, 0.5, 0), "8affc0", 0.8, 5.0, 0.0]}
 var clock := 0
 func say(t: String, p: float) -> void:
 	if OS.has_environment("TIMES"): print("  %5d ms  %s" % [Time.get_ticks_msec() - clock, said])
@@ -40,8 +42,42 @@ func breathe() -> void:
 
 func raw(f: String) -> PackedByteArray: return FileAccess.get_file_as_bytes("res://assets/world/%s/%s" % [id, f])
 
+# ------------------------------------------------------------------ under a roof
+static func air_off() -> void: RenderingServer.global_shader_parameter_set("room_dim", Vector4(1, 1, 1, 0))
+func _exit_tree() -> void: if data.has("indoor"): air_off()
+
+func _indoor() -> void:
+	var a: Dictionary = data.air; var d := Vector3i(int(a.dim[0]), int(a.dim[1]), int(a.dim[2])); var sl := d.x * d.y * 4; var b := raw("light.bin").decompress(sl * d.z * 6, FileAccess.COMPRESSION_DEFLATE); var S: Array[Image] = []
+	for i in d.z * 6: S.append(Image.create_from_data(d.x, d.y, false, Image.FORMAT_RGBE9995, b.slice(i * sl, (i + 1) * sl)))
+	var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBE9995, d.x, d.y, d.z * 6, false, S); tex.room = t; RenderingServer.global_shader_parameter_set("room_tex", t.get_rid()); RenderingServer.global_shader_parameter_set("room_lo", Vector4(a.lo[0], a.lo[1], a.lo[2], a.gap)); RenderingServer.global_shader_parameter_set("room_dim", Vector4(d.x, d.y, d.z, 1)); await breathe()
+	say("Finding the way down", 0.2); if data.shell != "":
+		var body := StaticBody3D.new(); body.collision_layer = 1 | 64; body.collision_mask = 0; body.name = "Shell"; add_child(body)
+		for p in Kit.parts(data.shell): var m := MeshInstance3D.new(); m.mesh = p.mesh; m.transform = p.xf; m.name = p.name; m.gi_mode = GeometryInstance3D.GI_MODE_STATIC; add_child(m); if not String(p.name).begins_with("n_"): var c := CollisionShape3D.new(); c.shape = p.mesh.create_trimesh_shape(); c.transform = p.xf; body.add_child(c)
+	say("Setting things in their places", 0.5); await _items(); say("Lighting the lamps", 0.9); _lamps(data.get("lights", [])); _shafts()
+	for q in data.get("probes", []): var r := ReflectionProbe.new(); r.size = Vector3(q[3], q[4], q[5]); r.position = Vector3(q[0], q[1], q[2]); r.interior = true; r.box_projection = true; r.enable_shadows = true; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; r.max_distance = 120.0; r.blend_distance = 2.0; r.update_mode = ReflectionProbe.UPDATE_ONCE; add_child(r)
+	say("", 1.0); built.emit()
+
+var flick := []
+func _lamps(L: Array) -> void:
+	for l in L:
+		var n: Light3D
+		if l.has("d"): var s := SpotLight3D.new(); s.spot_range = l.r; s.spot_angle = l.a; s.spot_attenuation = 1.0; s.spot_angle_attenuation = 0.7; n = s; var d := Vector3(l.d[0], l.d[1], l.d[2]); s.basis = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT)
+		else: var o := OmniLight3D.new(); o.omni_range = l.r; n = o
+		n.light_color = Color(l.c); n.light_energy = l.e; n.position = Vector3(l.x, l.y, l.z); n.shadow_enabled = bool(l.sh); n.shadow_bias = 0.05; n.light_volumetric_fog_energy = l.get("fog", 1.0); n.light_size = 0.15; n.distance_fade_enabled = true; n.distance_fade_begin = 42.0; n.distance_fade_length = 14.0; n.distance_fade_shadow = 26.0; add_child(n); if l.f > 0.0: flick.append([n, l.e, l.f, randf() * 50.0])
+
+func _shafts() -> void:
+	for q in data.get("shafts", []):
+		var a := Vector3(q.a[0], q.a[1], q.a[2]); var b := Vector3(q.b[0], q.b[1], q.b[2]); var c := CylinderMesh.new(); c.top_radius = q.r0; c.bottom_radius = q.r1; c.height = a.distance_to(b); c.cap_top = false; c.cap_bottom = false; c.radial_segments = 28; c.rings = 1; var m := MeshInstance3D.new(); m.mesh = c; var s := ShaderMaterial.new(); s.shader = Mats.shader("shaft"); s.set_shader_parameter("col", Color(q.c)); s.set_shader_parameter("k", q.k); m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.position = (a + b) * 0.5; m.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized())); add_child(m)
+
+func _process(_dt: float) -> void:
+	if flick.is_empty(): return
+	var t := Time.get_ticks_msec() * 0.001
+	for f in flick: var u: float = t * 7.0 + f[3]; f[0].light_energy = f[1] * (1.0 + f[2] * (sin(u) * 0.35 + sin(u * 2.7 + 1.0) * 0.25 + sin(u * 0.43) * 0.4))
+
 func build(which: String) -> void:
-	id = which; name = "Region"; last = Time.get_ticks_msec(); say("Reading the lie of the land", 0.0); data = JSON.parse_string(raw("region.json").get_string_from_utf8()); size = data.size; n = int(size) + 1; lo = data.lo; hi = data.hi
+	id = which; name = "Region"; last = Time.get_ticks_msec(); say("Reading the lie of the land", 0.0); data = JSON.parse_string(raw("region.json").get_string_from_utf8()); size = data.size
+	if data.has("indoor"): await _indoor(); return
+	air_off(); n = int(size) + 1; lo = data.lo; hi = data.hi
 	var hb := raw("height.bin").decompress(n * n * 2, FileAccess.COMPRESSION_DEFLATE); H.resize(n * n); var F := PackedFloat32Array(); F.resize(n * n)
 	for i in n * n: var v := hb.decode_u16(i * 2) / 65535.0; F[i] = v; H[i] = lo + v * (hi - lo)
 	tex.height = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, F.to_byte_array())); cover = Image.new(); cover.load_png_from_buffer(raw("cover.dat")); tex.cover = ImageTexture.create_from_image(cover); var gi := Image.new(); gi.load_png_from_buffer(raw("growth.dat")); tex.growth = ImageTexture.create_from_image(gi)
@@ -90,7 +126,7 @@ func _terrain() -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = ground; mi.position = Vector3(x, 0, z); mi.custom_aabb = AABB(Vector3(0, a - 8, 0), Vector3(T, b - a + 14, T)); mi.visibility_range_begin = near; mi.visibility_range_end = far; mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if lv == 1 else GeometryInstance3D.GI_MODE_DISABLED; add_child(mi)
 	var sh := HeightMapShape3D.new(); sh.map_width = n; sh.map_depth = n; sh.map_data = H; var b := StaticBody3D.new(); b.name = "Ground"; b.collision_layer = 1 | 64; b.collision_mask = 0; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs); add_child(b)
 	# grass: near tufts, far clumps, litter scraps, flowers
-	var c: Array = L.grass; var kinds: Array = data.get("sward", [["blade", 0.36, 200, 34.0, 0.0, 0.50, 0.22, 0.0, 1.0], ["clump", 0.95, 210, 96.0, 32.0, 0.62, 0.30, 0.0, 1.0], ["leaf", 0.55, 110, 30.0, 0.0, 0.16, 0.30, 1.0, 0.55], ["flower", 1.35, 80, 52.0, 0.0, 0.62, 0.55, 0.0, 0.20]])
+	var c: Array = L.grass; var kinds: Array = data.get("sward", [["blade", 0.36, 200, 34.0, 0.0, 0.40, 0.22, 0.0, 1.0], ["clump", 0.95, 210, 96.0, 32.0, 0.52, 0.30, 0.0, 1.0], ["leaf", 0.55, 110, 30.0, 0.0, 0.16, 0.30, 1.0, 0.55], ["flower", 1.35, 80, 52.0, 0.0, 0.46, 0.55, 0.0, 0.18]])
 	for q in kinds:
 		var m := ShaderMaterial.new(); m.shader = Mats.shader("grass"); _feed(m); var i := 0
 		for p in ["cell", "count", "reach", "inner", "tall", "need", "litter_like", "rare"]: m.set_shader_parameter(p, float(q[i + 1])); i += 1
@@ -222,7 +258,8 @@ func _items() -> void:
 		if not Kit.has(k): continue
 		var c := Vector2i(floori(it.x / 96.0), floori(it.z / 96.0)); var key := [k, c]; if not batch.has(key): batch[key] = []
 		if k.contains("fence") or k.contains("Fence") or k.contains("drywall"): var f := Basis(Vector3.UP, deg_to_rad(it.r)); var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); xf.basis = f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0))
-		batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); await breathe()
+		batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); if LAMP.has(k): var q: Array = LAMP[k]; var p: Vector3 = xf * q[0]; _lamps([{x = p.x, y = p.y, z = p.z, c = q[1], e = q[2], r = q[3], f = q[4], sh = 0}])
+		await breathe()
 	for key in batch:
 		var far := clampf(Kit.bounds(key[0]).size.length() * 55.0, 60.0, 420.0)
 		for p in Kit.parts(key[0]):

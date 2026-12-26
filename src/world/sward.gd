@@ -6,14 +6,14 @@ static func mesh(k: String) -> ArrayMesh:
 	if cache.has(k): return cache[k]
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = hash(k)
 	match k:
-		"blade": for i in 6: _blade(st, r, Vector3(r.randf_range(-0.22, 0.22), 0, r.randf_range(-0.22, 0.22)), r.randf_range(0.65, 1.05), 0.034, r.randf() * TAU, r.randf_range(0.15, 0.5), 3)
+		"blade": for i in 9: _blade(st, r, Vector3(r.randf_range(-0.30, 0.30), 0, r.randf_range(-0.30, 0.30)), r.randf_range(0.55, 1.1), r.randf_range(0.018, 0.030), r.randf() * TAU, r.randf_range(0.2, 0.75), 2)
 		"clump": for i in 7: _blade(st, r, Vector3(r.randf_range(-0.5, 0.5), 0, r.randf_range(-0.5, 0.5)), r.randf_range(0.6, 1.0), 0.085, r.randf() * TAU, r.randf_range(0.15, 0.45), 1)
 		"reed": for i in 5: _blade(st, r, Vector3(r.randf_range(-0.2, 0.2), 0, r.randf_range(-0.2, 0.2)), r.randf_range(1.3, 2.2), 0.03, r.randf() * TAU, r.randf_range(0.1, 0.35), 3)
 		"leaf": for i in 5: _leaf(st, r, Vector3(r.randf_range(-0.9, 0.9), r.randf_range(0.10, 0.30), r.randf_range(-0.9, 0.9)), r.randf_range(0.28, 0.5))
 		"flower":
 			for i in 3:
 				var p := Vector3(r.randf_range(-0.3, 0.3), 0, r.randf_range(-0.3, 0.3)); var hh := r.randf_range(0.5, 0.95); _blade(st, r, p, hh, 0.014, r.randf() * TAU, 0.1, 2, 0.35)
-				for q in 6: var a := q * TAU / 6 + r.randf() * 0.3; var d := Vector3(cos(a), 0.35, sin(a)); var s := d.cross(Vector3.UP).normalized() * 0.05; var c := p + Vector3(0, hh, 0); _tri(st, [c, c + d * 0.11 + s, c + d * 0.17, c, c + d * 0.17, c + d * 0.11 - s], Vector3.UP, 1.0)
+				for q in 6: var a := q * TAU / 6 + r.randf() * 0.3; var d := Vector3(cos(a), 0.45, sin(a)); var s := d.cross(Vector3.UP).normalized() * 0.034; var c := p + Vector3(0, hh, 0); _tri(st, [c, c + d * 0.07 + s, c + d * 0.115, c, c + d * 0.115, c + d * 0.07 - s], Vector3.UP, 1.0)
 	var m := st.commit(); cache[k] = m; return m
 
 static func _tri(st: SurfaceTool, P: Array, nn: Vector3, _u: float) -> void:

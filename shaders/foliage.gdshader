@@ -25,7 +25,7 @@ void vertex() {
 void fragment() {
 	if (lod_drop(FRAGCOORD.xy)) discard; vec4 t = texture(leaf, UV); vec2 ts = vec2(textureSize(leaf, 0)); vec2 dx = dFdx(UV * ts), dy = dFdy(UV * ts); float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); float a = t.a * (1.0 + mip * 0.28); if (a < cut + bare * step(0.5 - bare * 0.5, texture(paint_noise, wpos.xy * 0.9 + wpos.z).a) * 0.6) discard;
 	float l = lum(t.rgb); vec3 c = mix(tint_v * (0.42 + l * 1.35), t.rgb, own_colour); c = mix(c, c * mix(vec3(0.62, 0.50, 0.62), vec3(1.10, 1.06, 0.96), smoothstep(0.15, 0.95, vc.r)), 0.85); c = stroke(c, UV * 2.0 + wpos.xz * 0.05, 0.20); vec3 n = normalize(NORMAL);
-	float up = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; float sn = season.x * smoothstep(0.25, 0.75, up + l * 0.2 - 0.1); c = mix(c, vec3(0.88, 0.92, 0.98), sn); NORMAL = n; ALBEDO = c; ROUGHNESS = 0.78; SPECULAR = 0.2; AO = mix(0.40, 1.0, vc.r); AO_LIGHT_AFFECT = 0.45; EMISSION = tint_v * glow * l * vc.r;
+	float up = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; float sn = season.x * smoothstep(0.25, 0.75, up + l * 0.2 - 0.1); c = mix(c, vec3(0.88, 0.92, 0.98), sn); NORMAL = n; ALBEDO = c; ROUGHNESS = 0.78; SPECULAR = 0.2; AO = mix(0.40, 1.0, vc.r); AO_LIGHT_AFFECT = 0.45; EMISSION = tint_v * glow * l * vc.r; ROOM_LIGHT
 }
 
 void light() {

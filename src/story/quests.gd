@@ -20,7 +20,7 @@ const BOOK := {
 	"unanswered": {name = "Unanswered", steps = {1: ["Find the shrine on the hill in the Overbloom", "m:mercy_shrine"], 2: ["Tell Odile what you found", "n:odile"]}, note = "Thirty years of prayers. Odile would settle for a no."},
 	"tea_at_battle": {name = "Tea at the Endless Battle", steps = {1: ["Find the tea chest", "t:tea_chest"], 2: ["Bring it to Tibb", "n:tibb"]}, note = "It is always nearly four."},
 	"man_who_sells_shade": {name = "A Man Who Sells Shade", steps = {}, note = "The only shadow in the Glassnoon, a penny a minute."},
-	"unpaid_toll": {name = "The Unpaid Toll", steps = {1: ["Something under Alder Mere has started ringing", "m:toll_ring"]}, note = "A ferry that never came is still a debt."},
+	"unpaid_toll": {name = "The Unpaid Toll", steps = {1: ["Something by Alder Mere has started ringing", "m:drowned_bell"]}, note = "A ferry that never came is still a debt."},
 	"moth": {name = "Grandmother Moth", steps = {1: ["Follow the dust to where the lamps went out", "m:moth_ring"]}, note = "She only wants the light."},
 	"first_grave": {name = "The First Grave", steps = {1: ["Dig where the oldest stone was", "m:grave_ring"]}, note = "Somebody had to be first. Nobody asked how they took it."}}
 
@@ -145,7 +145,9 @@ func _amber() -> void:
 	for k in ["odile", "nettle", "finch", "isaura"]:
 		var b: String = {"odile": "chapel", "nettle": "still", "finch": "library", "isaura": "ring"}[k]
 		if int(G.s.sanct.get(b, 0)) > 0 and once(k + ".arrive") and near("ash_" + b, 11.0): await G.dir.play(k + ".arrive"); return
-	if G.q("moth") == 0 and int(G.s.hours.size()) >= 2 and near("moth_ring", 16.0): G.quest("moth", 1)
+	if G.q("moth") == 0 and G.hours() >= 2 and near("moth_ring", 18.0): G.quest("moth", 1)
+	if G.q("unpaid_toll") == 0 and G.hours() >= 1 and near("drowned_bell", 34.0): G.quest("unpaid_toll", 1)
+	if G.q("first_grave") == 0 and G.hours() >= 3 and near("grave_ring", 18.0): G.quest("first_grave", 1)
 
 func _lit() -> int:
 	var n := 0; for t in Thing.list: if t.kind == "shrine" and t.used: n += 1
@@ -471,8 +473,8 @@ func restore(k: String) -> bool:
 func settle_sanct(t: Thing, k: String) -> void:
 	var w: String = SANCT[k].who; if w == "" or t.parts_.has("npc") and is_instance_valid(t.parts_.npc): return
 	if not G.region or not G.region.data.marks.has("ash_" + k): return
-	var n := Npc.make(w, w, {title = Tale.who(w), node = "x"}); G.main.stage.add_child.call_deferred(n); await n.ready; if is_instance_valid(n) and is_instance_valid(t): n.set_meta("thing", t); var m := G.region.mark("ash_" + k); n.place(m.origin + m.basis.z * 1.7 + Vector3(0, 0.05, 0), m.basis.get_euler().y + PI); t.parts_.npc = n
-	if k == "chapel" and is_instance_valid(t): var d := Npc.make("death", "death", {title = "Death", node = "x"}); G.main.stage.add_child.call_deferred(d); await d.ready; if is_instance_valid(d) and is_instance_valid(t): d.set_meta("thing", t); var m := G.region.mark("ash_chapel"); d.place(m * Vector3(2.6, 0.05, 0.8), m.basis.get_euler().y + PI * 0.75)
+	var n := Npc.make(w, w, {title = Tale.who(w), node = "x"}); G.main.stage.add_child.call_deferred(n); await n.ready; if is_instance_valid(n) and is_instance_valid(t): n.set_meta("thing", t); var m := G.region.mark("ash_" + k); n.place(m.origin - m.basis.z * 1.5 + Vector3(0, 0.05, 0), m.basis.get_euler().y); t.parts_.npc = n
+	if k == "chapel" and is_instance_valid(t): var d := Npc.make("death", "death", {title = "Death", node = "x"}); G.main.stage.add_child.call_deferred(d); await d.ready; if is_instance_valid(d) and is_instance_valid(t): d.set_meta("thing", t); var m := G.region.mark("ash_chapel"); d.place(m * Vector3(-2.8, 0.05, -0.8), m.basis.get_euler().y + PI * 0.2)
 
 func fire_ready() -> bool: return G.flag("wren_with") and G.s.fires.size() < 4 and G.hours() > G.s.fires.size() and G.q("first_funeral") >= 9
 func fireside() -> void:

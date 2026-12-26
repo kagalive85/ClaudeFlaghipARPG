@@ -35,7 +35,7 @@ void fragment() {
 	float up = smoothstep(0.45, 0.9, (INV_VIEW_MATRIX * vec4(nn, 0.0)).y + (d.b - 0.5) * 0.3) * season.x * 0.0; c = mix(c, vec3(0.86, 0.9, 0.96), up);
 	c = mix(c, c * 0.62, season.y * (1.0 - metal) * 0.6); r = mix(r, r * 0.55, season.y * 0.7);
 	vec3 em; if (!actor_fx(wpos, FRAGCOORD.xy, nn, VIEW, c, r, m, em)) discard;
-	ALBEDO = c * mix(vec3(1.0), vec3(0.80, 0.72, 0.74), (1.0 - ao) * 0.5) * mix(0.55, 1.0, ao); ROUGHNESS = r; METALLIC = m; SPECULAR = 0.42; AO = ao; AO_LIGHT_AFFECT = 0.35; EMISSION = em + base * glow; soft_v = wrap;
+	ALBEDO = c * mix(vec3(1.0), vec3(0.80, 0.72, 0.74), (1.0 - ao) * 0.5) * mix(0.55, 1.0, ao); ROUGHNESS = r; METALLIC = m; SPECULAR = 0.42; AO = ao; AO_LIGHT_AFFECT = 0.35; EMISSION = em + base * glow; soft_v = wrap; ROOM_LIGHT
 }
 
 void light() {

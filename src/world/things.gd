@@ -40,7 +40,7 @@ func solid(k: String, on := true) -> void:
 	if not on or not Kit.has(k): return
 	var sh := Kit.shape(k); if sh.is_empty(): return
 	var b := StaticBody3D.new(); b.collision_layer = 1 | 64; b.collision_mask = 0
-	for q in sh: var c := CollisionShape3D.new(); c.shape = q[0]; c.transform = q[1]; b.add_child(c)
+	for q in sh: var c := CollisionShape3D.new(); c.shape = q.shape; c.transform = q.xf; b.add_child(c)
 	add_child(b); parts_.body = b
 
 func _build() -> void:

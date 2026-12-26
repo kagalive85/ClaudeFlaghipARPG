@@ -33,7 +33,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL); if (!FRONT_FACING) n = -n; vec2 t = d.rg * 2.0 - 1.0; vec3 up3 = abs(n.y) > 0.9 ? vec3(1, 0, 0) : vec3(0, 1, 0); vec3 tx = normalize(cross(up3, n)); vec3 ty = cross(n, tx); n = normalize(n + (tx * t.x + ty * t.y) * bumpy * 0.8);
 	vec3 c = stroke(base, opos.xz * 0.21 + opos.y * vec2(0.17, 0.33), brush); c *= mix(1.0, 0.45 + d.b * 1.1, cavity) * (0.78 + 0.44 * mix(tone, chan.b, 0.5)); float e = smoothstep(0.30, 0.95, chan.g * (0.55 + 0.8 * texture(paint_noise, opos.xy * 1.3 + opos.z).b)) * wear; c = mix(c, worn, e);
 	float r = clamp(rough + (d.a - 0.5) * 0.7 - e * metal * 0.15, 0.05, 1.0); float m = metal; vec3 em = base * glow * (1.0 + pulse * sin(TIME * 1.7 + wpos.x)); vec3 wn = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz); weather(wpos, wn, d.b, c, r, m, em); float ao = mix(1.0, chan.r, 0.9);
-	float f = pow(1.0 - max(dot(n, VIEW), 0.0), 2.0); em += flash.rgb * flash.a * (0.25 + f); NORMAL = n; ALBEDO = c * mix(vec3(1.0), vec3(0.80, 0.72, 0.74), (1.0 - ao) * 0.5) * mix(0.5, 1.0, ao); ROUGHNESS = r; METALLIC = m; SPECULAR = 0.4; AO = ao; AO_LIGHT_AFFECT = 0.35; EMISSION = em; soft_v = sheen;
+	float f = pow(1.0 - max(dot(n, VIEW), 0.0), 2.0); em += flash.rgb * flash.a * (0.25 + f); NORMAL = n; ALBEDO = c * mix(vec3(1.0), vec3(0.80, 0.72, 0.74), (1.0 - ao) * 0.5) * mix(0.5, 1.0, ao); ROUGHNESS = r; METALLIC = m; SPECULAR = 0.4; AO = ao; AO_LIGHT_AFFECT = 0.35; EMISSION = em; soft_v = sheen; ROOM_LIGHT
 }
 
 void light() {

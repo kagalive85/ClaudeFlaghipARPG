@@ -68,6 +68,18 @@ shade_tint={
 "type": "vec4",
 "value": Vector4(1.15, 0.72, 0.52, 1)
 }
+room_tex={
+"type": "sampler3D",
+"value": ""
+}
+room_lo={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+room_dim={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
 
 [importer_defaults]
 

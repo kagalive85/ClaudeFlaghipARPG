@@ -7,7 +7,7 @@ def load(p):
         a = J["accessors"][i]; v = J["bufferViews"][a["bufferView"]]; dt = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]]; k = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]; r = np.frombuffer(B, dt, a["count"] * k, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, k)
         return r / 65535.0 if a.get("normalized") and dt == "<u2" else r
     for nd in J["nodes"]:
-        if "mesh" not in nd: continue
+        if "mesh" not in nd or nd.get("name", "").endswith("_col"): continue
         t = np.array(nd.get("translation", [0, 0, 0]))
         for pr in J["meshes"][nd["mesh"]]["primitives"]:
             m = J["materials"][pr["material"]]["name"] if "material" in pr else "x:999999"; h = m.split(":")[1][:6] if ":" in m else "999999"

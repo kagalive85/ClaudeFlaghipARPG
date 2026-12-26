@@ -2,7 +2,9 @@ extends Node3D
 ## Landscape photographer. Args after --: region, then shots "out.png|x,height,z|yaw|pitch|fov|mood"; options --hero x,z,yaw,clip,t  --settle n
 func _ready() -> void:
 	load("res://tests/soft.gd").apply(get_viewport())
-	var a := OS.get_cmdline_user_args(); var r := Region.new(); add_child(r); var at := Atmos.new(); add_child(at); at.mood("golden"); var t0 := Time.get_ticks_msec(); r.step_ms = 1e9; RenderingServer.render_loop_enabled = false; await r.build(a[0]); print("built in ", Time.get_ticks_msec() - t0, " ms, nodes ", get_tree().get_node_count()); for w in OS.get_environment("NO").split(","):
+	G.fresh("wayfarer"); var a := OS.get_cmdline_user_args(); if OS.has_environment("SANCT"): for k in ["gate", "forge", "garden", "chapel", "still", "library", "hall", "ring"]: G.s.sanct[k] = 1
+	if OS.has_environment("QUEST"): for q in OS.get_environment("QUEST").split(","): G.s.quests[q.get_slice(":", 0)] = int(q.get_slice(":", 1))
+	var r := Region.new(); add_child(r); var at := Atmos.new(); add_child(at); at.mood("golden"); var t0 := Time.get_ticks_msec(); r.step_ms = 1e9; RenderingServer.render_loop_enabled = false; await r.build(a[0]); print("built in ", Time.get_ticks_msec() - t0, " ms, nodes ", get_tree().get_node_count()); for w in OS.get_environment("NO").split(","):
 		if w == "grass": for c in r.get_children(): if String(c.name).begins_with("Sward"): c.visible = false
 		if w == "trees": for c in r.get_children(): if c is MultiMeshInstance3D and not String(c.name).begins_with("Sward"): c.visible = false
 		if w == "vol": at.env.volumetric_fog_enabled = false
