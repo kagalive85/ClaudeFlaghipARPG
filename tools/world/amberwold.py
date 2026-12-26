@@ -104,4 +104,7 @@ L.scatter({"nature/Bush_Common": 2, "nature/Bush_Common_Flowers": 1}, np.clip(wo
 # ---------------------------------------------------------------- the last touches to the ground: the ploughed field, and yards that hens have scratched bare
 L.flat(76, 217, 0, square=(31, 20), yaw=-12, fall=13); L.till(76, 217, 30.6, 19.6, 12)
 for x, z, r in ((-55.5, 167.5, 2.4), (-52.6, 171.0, 1.4), (4.0, 181.0, 2.6), (7.4, 184.0, 1.5), (-251.0, 276.0, 2.4), (-247.6, 279.0, 1.4)): L.yard(x, z, r, 3.0, 0.9)
+short = 0.34 * L.blob(-30, 156, 44, 34)      # where people live the grass is trodden and cut, and a burial ground is kept
+for it in L.houses: short = np.maximum(short, 0.52 * L.blob(it["x"], it["z"], 5.5, 7.5))
+short = np.maximum(short, 0.46 * L.blob(-235, 291, 27, 14)); L.grass *= 1 - short
 L.save(dict(title="The Amberwold", ground="amberwold", music="amberwold", start="ashgrove_plot", places=[["Harrowdene", -30, 150], ["Ashgrove", ax, az], ["The Hollow Oak", 20, -404], ["Alder Mere", 345, 190], ["The Old Priory", 245, -235], ["Watcher's Ridge", -250, -190], ["The Gilders' Quarry", 196, 6], ["The Mustering Field", -352, 66], ["The Quiet Barrow", -420, 172], ["The Crossroads", -30, -62], ["Fool's Dawn", -119, -128], ["The Old Orchard", -70, 330], ["Gnarl's Hollow", 300, -400], ["The Waiting", -392, -430], ["The Overbloom", 478, -160], ["The Glassnoon", 424, 466]], paved=[[-30, 150, 20], [-250, -190, 9], [402, 66, 11], [245, -235, 17], [20, -374, 12], [-235, 268, 8]]), dict(tree="a4522a"))
