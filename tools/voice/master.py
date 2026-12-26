@@ -6,7 +6,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1"); HERE = os.path.dirname(os.path.ab
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, "tools", "audio"))
 from lines import all_lines
 import scipy.signal as S
-from bench import SR, hp, lp, bell, shift, verb, tube, lay, pad, level, soft, dbl
+from bench import speed, SR, hp, lp, bell, shift, verb, tube, lay, pad, level, soft, dbl
 
 # Who sounds like what. The room itself (hall, cave, open air) is added by the game.
 def death(y): d = lp(shift(y, -12), 900); return verb(lay((bell(bell(shift(y, -0.7), 110, 3.5), 2600, -2.0), 0), (d, -15)), 2.2, 0.16, 3600)
@@ -50,7 +50,7 @@ def one(a):
     x, src = a; f = "%s/%s.wav" % (src, x["id"])
     if not os.path.exists(f): return None
     y, r = sf.read(f, dtype="float32", always_2d=True); y = y.mean(1); y = S.resample_poly(y, SR // np.gcd(SR, r), r // np.gcd(SR, r)).astype(np.float32) if r != SR else y
-    y = hp(cut(y), 70); y = even(y); m = mouth(y); fx = stone if x["file"].startswith("60_") and x["who"] not in ("hollis", "wren") else WHO.get(x["who"]); y = fx(y) if fx else y
+    y = hp(cut(y), 70); y = even(y); m = mouth(y); y = speed(y, 1.7) if x["who"] == "elspeth" else y; fx = stone if x["file"].startswith("60_") and x["who"] not in ("hollis", "wren") else WHO.get(x["who"]); y = fx(y) if fx else y
     y = soft(y * dbl(LEVEL[x["style"]] - lufs(y)), 0.92); d = "%s/assets/voice/%s" % (ROOT, x["who"]); os.makedirs(d, exist_ok=True); z = S.resample_poly(y, 32000 // np.gcd(SR, 32000), SR // np.gcd(SR, 32000)); z = np.clip(z, -0.98, 0.98).astype(np.float32)
     with sf.SoundFile("%s/%s.ogg" % (d, x["id"]), "w", 32000, 1, format="OGG", subtype="VORBIS") as o:
         for k in range(0, len(z), 8192): o.write(z[k:k + 8192])

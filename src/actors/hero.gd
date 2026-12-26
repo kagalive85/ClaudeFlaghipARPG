@@ -235,6 +235,7 @@ func _read(dt: float) -> void:
 	if st in ["hurt", "down", "rise", "use", "hold"]: return
 	if Keys.tap("lock", 0.1): toggle_lock()
 	if Keys.tap("swap", 0.1): next_lock()
+	if Keys.pad: var side := Keys.flick(); if lock and side != 0.0: next_lock(int(side))
 	if lock and (not is_instance_valid(lock) or not lock.alive() or dist(lock) > 30.0): lock = null; if fighting(): toggle_lock()
 	if Keys.tap("reap", 0.3): start_reap()
 	for i in 4: if Keys.peek("ab%d" % (i + 1), 0.3) and _free(): Keys.tap("ab%d" % (i + 1), 0.4); use_ability(i); return
@@ -339,9 +340,9 @@ func toggle_lock() -> void:
 		if not a.alive() or not hostile(a) or a.st == "hidden" or dist(a) > 26.0: continue
 		var w := absf(f.angle_to(flat_to(a.global_position))); var s := dist(a) * (1.0 + w * 2.5); if w < 1.4 and s < bs: bs = s; best = a
 	lock = best; if lock: Snd.ui("lock")
-func next_lock() -> void:
+func next_lock(n := 1) -> void:
 	var L := Actor.all.filter(func(a): return a.alive() and hostile(a) and a.st != "hidden" and dist(a) < 26.0); if L.is_empty(): lock = null; return
-	L.sort_custom(func(a, b): return _side(a) < _side(b)); lock = L[(L.find(lock) + 1) % L.size()]; Snd.ui("lock")
+	L.sort_custom(func(a, b): return _side(a) < _side(b)); lock = L[wrapi(L.find(lock) + n, 0, L.size())]; Snd.ui("lock")
 func _side(a: Actor) -> float: return G.cam.global_basis.x.dot(flat_to(a.global_position).normalized())
 
 # ------------------------------------------------------------------ swinging

@@ -6,6 +6,7 @@ from qwen_tts import Qwen3TTSModel
 from lines import all_lines
 import design_text as D
 REFS, HEARD, OUT = sys.argv[1:4]; B = int(sys.argv[4]) if len(sys.argv) > 4 else 12; os.makedirs(OUT, exist_ok=True); H = json.load(open(HEARD))
+SAME = {"elspeth": "wren"}   # the girl in the whisperstones grew up to be Wren; master.py makes her younger
 def norm(t): return re.sub(r"[^a-z0-9 ]", "", t.lower().replace("-", " ")).split()
 def like(a, b): return difflib.SequenceMatcher(None, " ".join(norm(a)), " ".join(norm(b))).ratio()
 if __name__ == "__main__":
@@ -29,7 +30,7 @@ if __name__ == "__main__":
     print(pick, flush=True); G = lambda x: 0 if x["file"][0] in "01234" else 1
     jobs = [x for x in L if not os.path.exists(f"{OUT}/{x['id']}.wav") or x["id"] in redo]; jobs.sort(key=lambda x: (G(x), len(x["text"]))); print(len(jobs), "lines to record,", len(redo), "again", flush=True); t0 = time.time(); tot = 0
     for i in range(0, len(jobs), B):
-        b = jobs[i:i + B]; t = time.time(); torch.manual_seed(7 + i + (int(time.time()) if redo else 0)); pr = [P.get((x["who"], x["style"]), P[(x["who"], "base")]) for x in b]
+        b = jobs[i:i + B]; t = time.time(); torch.manual_seed(7 + i + (int(time.time()) if redo else 0)); pr = [P.get((SAME.get(x["who"], x["who"]), x["style"])) or P[(SAME.get(x["who"], x["who"]), "base")] for x in b]
         w, sr = m.generate_voice_clone(text=[x["text"] for x in b], language=["English"] * len(b), voice_clone_prompt=pr, max_new_tokens=int(max(len(x["text"].split()) for x in b) * 9 + 50))
         for x, a in zip(b, w): sf.write(f"{OUT}/{x['id']}.wav", a, sr); tot += len(a) / sr
         print(f"{i + len(b)}/{len(jobs)} {time.time() - t0:.0f}s made {tot:.0f}s", flush=True)

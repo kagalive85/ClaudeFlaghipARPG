@@ -106,5 +106,6 @@ static func tip() -> String:
 
 static func known(e: Dictionary) -> bool: return G.test(e.g)
 static func fill(t: String) -> String:
+	if Keys.pad: t = t.replace("{fwd} {left} {back} {right}", "[k]Left Stick[/k]").replace(" Roll the wheel to step closer or further back.", "")
 	for a in Keys.info: if t.contains("{%s}" % a): t = t.replace("{%s}" % a, "[k]%s[/k]" % Keys.label(a))
 	return t.replace("{mouse}", "[k]%s[/k]" % ("Right Stick" if Keys.pad else "Mouse"))
