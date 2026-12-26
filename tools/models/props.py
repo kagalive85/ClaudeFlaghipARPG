@@ -36,6 +36,7 @@ def make__well():
         for r in range(5):
             for i in range(7): m.box(WL if (i + r) % 3 else WM, (0.36, 0.035, 0.34), ((sx * (0.13 + r * 0.23)), 2.95 - r * 0.175, (i - 3) * 0.335 + (0.1 if r % 2 else 0)), (0, 0, -sx * 37), 0.01, jitter=0.02)
     m.box(WD, (0.12, 0.12, 2.5), (0, 3.06, 0), bevel=0.02); return m
+PATCH = ["wool:b07a34", "wool:58662e", "wool:9c3a26", "wool:3e4e62", "wool:c89a54", "wool:7a4a58"]
 @model
 def make__bed_square():
     m = M(4)
@@ -43,27 +44,39 @@ def make__bed_square():
         for z, h in ((-1.25, 1.55), (1.25, 0.95)): m.lathe(WD, [(0.0, 0), (0.075, 0), (0.085, 0.12), (0.055, 0.2), (0.075, 0.5), (0.06, h - 0.2), (0.09, h - 0.12), (0.05, h - 0.05), (0.07, h), (0, h + 0.05)], (x, 0, z), n=12)
         m.box(WM, (0.08, 0.28, 2.45), (x, 0.5, 0), bevel=0.02)
     m.box(WM, (1.9, 0.75, 0.08), (0, 0.95, -1.25), bevel=0.02); m.box(WM, (1.9, 0.42, 0.08), (0, 0.6, 1.25), bevel=0.02); m.prism(WM, [(-0.95, 0), (0.95, 0), (0.5, 0.25), (0, 0.33), (-0.5, 0.25)], 0.08, (0, 1.3, -1.25)); m.box(CRM, (1.78, 0.28, 2.35), (0, 0.62, 0), bevel=0.1)
-    m.sheet("wool:7d4630:shelter=0.9", lambda u, v: np.stack([(u - 0.5) * 2.15 * 1.0, 0.86 - 0.42 * smooths(np.abs(u - 0.5) * 2, 0.82, 1.0) + 0.03 * np.sin(u * 23) * np.sin(v * 17) + 0.06 * np.exp(-((u - 0.5) / 0.22) ** 2), -0.35 + v * 1.65], -1), 28, 18, 0.03)
-    for i in range(7): m.sheet(["wool:b07a34", "wool:58662e", "wool:9c3a26", "wool:3e4e62"][i % 4] + ":shelter=0.9", lambda u, v, i=i: np.stack([(u - 0.5) * 2.17, 0.868 - 0.42 * smooths(np.abs(u - 0.5) * 2, 0.82, 1.0) + 0.03 * np.sin(u * 23) * np.sin((0.10 + i * 0.13 + v * 0.05) * 17) + 0.06 * np.exp(-((u - 0.5) / 0.22) ** 2), -0.35 + (0.10 + i * 0.13 + v * 0.05) * 1.65], -1), 28, 1, 0, 0.6)
+    def quilt(up, x0=0.0, x1=1.0, z0=0.0, z1=1.0):
+        def f(v, u): U = x0 + u * (x1 - x0); V = z0 + v * (z1 - z0); return np.stack([(U - 0.5) * (2.15 + up), 0.875 + up - 0.42 * smooths(np.abs(U - 0.5) * 2, 0.82, 1.0) + 0.03 * np.sin(U * 23) * np.sin(V * 17) + 0.04 * np.exp(-((U - 0.5) / 0.22) ** 2), -0.35 + V * 1.65], -1)
+        return f
+    m.sheet("wool:7d4630:shelter=0.9", quilt(0.0), 18, 28, 0.03); r = np.random.default_rng(3); last = -1
+    for i in range(9):
+        for j in range(6):
+            k = (i * 2 + j * 3 + int(r.integers(0, 2))) % 6; k = (k + 1) % 6 if k == last else k; last = k; m.sheet(PATCH[k] + ":shelter=0.9", quilt(0.009, i / 9 + 0.004, (i + 1) / 9 - 0.004, 0.11 + j * 0.148 + 0.005, 0.11 + (j + 1) * 0.148 - 0.005), 5, 6, 0, r.uniform(0.35, 0.65))
+    m.sheet("linen:efe6cf:shelter=0.9", quilt(0.014, 0, 1, -0.01, 0.105), 4, 28, 0.02)
     for x in (-0.42, 0.42): m.rock("linen:e4d8bc:shelter=0.9", (0.72, 0.24, 0.46), (x, 0.88, -0.9), (18, x * 20, 0), seed=int(x * 10) + 9, n=8, lump=0.15, facet=False)
     m.box(WD, (0.5, 0.62, 0.42), (1.35, 0, -0.9), bevel=0.02, base=True); m.lathe("linen:efe6cf", [(0, 0), (0.035, 0), (0.03, 0.16), (0, 0.17)], (1.3, 0.62, -0.85), n=8); m.crystal("glow:ffc070:glow=5", 0.06, 0.014, (1.3, 0.79, -0.85)); m.lathe(BZ, [(0, 0), (0.07, 0), (0.09, 0.09), (0.08, 0.1), (0.05, 0.02)], (1.45, 0.62, -1.0), n=12); return m
 def smooths(x, a, b): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 @model
-def make__quilt_over():
-    """The same quilt with somebody small asleep on her side beneath it, patch by patch. Lies on make/bed_square."""
-    m = M(11); r = np.random.default_rng(3); Z0, Z1, W = -0.60, 1.34, 2.20
+def make__quilt_lap():
+    """A patchwork quilt over somebody small who sits up against her pillows. Lies on make/bed_square; she sits at x 0.30."""
+    m = M(12); r = np.random.default_rng(5); Z0, Z1, W, X = -0.50, 1.34, 2.20, 0.30
     def top(x, z):
-        y = 0.895 + 0.02 * np.sin(x * 9 + z * 4) * np.sin(z * 8)
-        for cx, cz, h, rx, rz in ((0.25, -0.50, 0.23, 0.24, 0.26), (0.27, -0.26, 0.27, 0.25, 0.24), (0.42, -0.03, 0.17, 0.22, 0.17), (0.18, 0.17, 0.12, 0.17, 0.20)): y = np.maximum(y, 0.895 + h * np.exp(-(np.abs((x - cx) / rx) ** 2.4 + np.abs((z - cz) / rz) ** 2.4) * 0.72)) + 0.10 * h * np.exp(-((x - cx) / rx / 1.5) ** 2 - ((z - cz) / rz / 1.5) ** 2)
+        U = np.clip(x / 2.15 + 0.5, 0, 1); own = 0.875 + 0.03 * np.sin(U * 23) * np.sin((z + 0.35) / 1.65 * 17) * (z > -0.35) + 0.04 * np.exp(-((U - 0.5) / 0.22) ** 2)   # the bed's own quilt lies beneath
+        wide = 0.26 + 0.15 * smooths(-z, -0.02, 0.26); y = own + 0.034 + 0.008 * np.sin(x * 9 + z * 4) * np.sin(z * 8); lap = np.exp(-(np.abs((x - X) / wide) ** 3.4)); k = 0.0
+        for cz, h, rz in ((-0.50, 0.20, 0.30), (-0.30, 0.235, 0.26), (0.02, 0.15, 0.24)): k = np.maximum(k, h * np.exp(-(np.abs((z - cz) / rz) ** 2.2) * 0.8))
+        y = y + k * lap - 0.028 * np.exp(-((x - X) / 0.045) ** 2) * np.exp(-((z + 0.10) / 0.24) ** 2) + 0.016 * np.sin((x - X) * 26 + z * 7) * np.exp(-((z + 0.30) / 0.22) ** 2) * lap
         side = np.clip((np.abs(x) - 0.90) / 0.20, 0, 1); return y - 0.46 * side ** 2 * (3 - 2 * side) * (0.92 + 0.08 * np.sin(z * 11))
-    def bit(u0, u1, v0, v1, up):
-        def f(u, v): U = u0 + u * (u1 - u0); V = v0 + v * (v1 - v0); x = (U - 0.5) * W; z = Z0 + V * (Z1 - Z0); out = np.clip((np.abs(x) - 0.92) / 0.2, 0, 1) * np.sign(x) * 0.015; return np.stack([np.clip(x, -1.075, 1.075) + out, top(x, z) + up, z], -1)
+    def bit(u0, u1, v0, v1, up):   # (v, u) so that the good side is on top
+        def f(v, u):
+            U = u0 + u * (u1 - u0); V = v0 + v * (v1 - v0); x = (U - 0.5) * W; z = Z0 + V * (Z1 - Z0) - 0.17 * (1 - V) ** 3 * smooths(np.abs(x - X), 0.16, 0.36); out = np.clip((np.abs(x) - 0.92) / 0.2, 0, 1) * np.sign(x) * 0.015
+            return np.stack([np.clip(x, -1.075, 1.075) + out * (1 + 40 * up), top(x, z) + up, z], -1)
         return f
-    m.sheet("wool:7d4630:shelter=0.9", bit(0, 1, 0, 1, 0.0), 44, 40, 0.03); C = ["wool:b07a34", "wool:58662e", "wool:9c3a26", "wool:3e4e62", "wool:c89a54", "wool:7a4a58"]; nx, nz = 8, 7; last = -1
+    m.sheet("wool:7d4630:shelter=0.9", bit(0, 1, 0, 1, 0.0), 40, 44, 0.03); C = PATCH; nx, nz = 9, 7; last = -1
     for i in range(nx):
         for j in range(nz):
-            k = (i * 2 + j * 3 + int(r.integers(0, 2))) % 6; k = (k + 1) % 6 if k == last else k; last = k; g = 0.0045; m.sheet(C[k] + ":shelter=0.9", bit(i / nx + g, (i + 1) / nx - g, 0.10 + j * 0.9 / nz + g, 0.10 + (j + 1) * 0.9 / nz - g, 0.011), 6, 6, 0, r.uniform(0.35, 0.65))
-    m.sheet("linen:efe6cf:shelter=0.9", bit(0, 1, -0.012, 0.105, 0.020), 44, 4, 0.02); return m
+            k = (i * 2 + j * 3 + int(r.integers(0, 2))) % 6; k = (k + 1) % 6 if k == last else k; last = k; g = 0.004; m.sheet(C[k] + ":shelter=0.9", bit(i / nx + g, (i + 1) / nx - g, 0.10 + j * 0.9 / nz + g, 0.10 + (j + 1) * 0.9 / nz - g, 0.009), 6, 6, 0, r.uniform(0.35, 0.65))
+    m.sheet("linen:efe6cf:shelter=0.9", bit(0, 1, -0.012, 0.105, 0.016), 4, 44, 0.02)
+    for (x, y, z), s, tilt, turn, sd in (((X + 0.02, 1.02, -0.99), (0.74, 0.22, 0.50), 42, 4, 21), ((X - 0.03, 1.20, -1.08), (0.70, 0.20, 0.48), 63, -6, 22), ((X - 0.06, 1.00, -0.90), (0.62, 0.17, 0.40), 30, -12, 23)): m.rock("linen:e4d8bc:shelter=0.9", s, (x, y, z), (tilt, turn, 0), seed=sd, n=10, lump=0.12, facet=False)
+    return m
 @model
 def make__market():
     m = M(5)

@@ -1,5 +1,5 @@
 extends Node3D
-## Photo studio for checking characters. Args after --: out.png, then specs "model|clip|time|yaw|key=val,..."; options --cam x,y,z --at x,y,z --fov f --gap m --sets a:b --settle n
+## Photo studio for checking characters. Args after --: out.png, then specs "model|clip|time|yaw|key=val,..."; options --cam x,y,z --at x,y,z --fov f --gap m --sets a:b --settle n --props "make/bed_square;make/quilt_lap"
 var opt := {"cam": "0,1.35,5.2", "at": "0,0.95,0", "fov": "32", "gap": "1.5", "settle": "16", "gear": "", "weapon": ""}
 var specs := []
 var out := "/tmp/studio.png"
@@ -20,15 +20,16 @@ func _ready() -> void:
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-25, 200, 0); rim.light_color = Color(0.55, 0.72, 1.0); rim.light_energy = 1.1; add_child(rim)
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(40, 40); fl.mesh = pm; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.24, 0.20, 0.17); m.roughness = 0.9; fl.material_override = m; add_child(fl)
 	var cam := Camera3D.new(); add_child(cam); cam.position = v3(opt.cam); cam.look_at(v3(opt.at)); cam.fov = float(opt.fov); cam.make_current(); var n := specs.size(); var g := float(opt.gap)
+	for q in String(opt.get("props", "")).split(";", false): add_child(Kit.spawn(q))
 	for k in n:
 		var s: PackedStringArray = specs[k].split("|"); var fam := "human"; var o := {}
 		if s.size() > 4: for kv in s[4].split(","): var q: PackedStringArray = kv.split("="); o[q[0]] = q[1]
 		if o.has("fam"): fam = o.fam
-		var b: Body = Body.create(s[0], {"family": fam} if fam == "human" else load("res://src/actors/bestiary.gd").rig(o.fam)); add_child(b); b.position.x = (k - (n - 1) * 0.5) * g; b.rotation_degrees.y = float(s[3]) if s.size() > 3 else 0.0
+		var b: Body = Body.create(s[0], {"family": fam} if fam == "human" else load("res://src/actors/bestiary.gd").rig(o.fam)); add_child(b); b.position.x = (k - (n - 1) * 0.5) * g; b.position += Vector3(float(o.get("x", 0)), float(o.get("y", 0)), float(o.get("z", 0))); b.rotation_degrees.y = float(s[3]) if s.size() > 3 else 0.0
 		if s[0] == "hollis": for w in (opt.gear if opt.gear != "" else "chest:gravedigger,legs:gravedigger,feet:gravedigger,hands:gravedigger,head:gravedigger").split(","): var q: PackedStringArray = w.split(":"); b.wear(q[0], q[1])
 		if o.has("grip"): b.hand("r", "grip"); if o.has("l"): b.hand("l", "grip")
 		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")
-		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh]))
+		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh])); b.mood[String(sh).substr(2)] = float(o[sh])
 		if s.size() > 1 and s[1] != "": b.set_meta("clip", [s[1], float(s[2])]); b.set_process(false)
 		bodies.append(b)
 

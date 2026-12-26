@@ -49,6 +49,7 @@ var air_to := 0.0
 var shape_ix := {}
 var mouth := {}
 var mouth_to := {}
+var skirts: SkeletonModifier3D
 var blink_t := 2.0
 var mood := {}
 var base_clip := "idle"
@@ -140,7 +141,7 @@ func _springs(opts: Dictionary) -> void:
 		for q in [["thigh_", 0.085, 0.46, 0.22], ["calf_", 0.075, 0.44, 0.20]]:
 			var c := SpringBoneCollisionCapsule3D.new(); spring.add_child(c); c.bone_name = q[0] + s; c.radius = q[1] * size; c.height = q[2] * size; c.position_offset = Vector3(0, q[3] * size, 0)
 	var hem = load("res://src/actors/hem.gd").new(); hem.name = "Hem"
-	if hem.setup(self, o.get("tip", 0.16)): skel.add_child(hem)
+	if hem.setup(self, o.get("tip", 0.16)): skel.add_child(hem); skirts = hem
 	else: hem.free()
 
 # ------------------------------------------------------------------ clothes
@@ -215,7 +216,8 @@ func tick(dt: float) -> void:
 	for k in 2: tree.set("parameters/s%d/scale" % k, cur_speed if k == slot else 0.6)
 	mix = move_toward(mix, float(slot), dt * mix_rate); tree.set("parameters/ab/blend_amount", smoothstep(0.0, 1.0, mix)); act_w = move_toward(act_w, act_to, dt * act_rate); tree.set("parameters/act/blend_amount", smoothstep(0.0, 1.0, act_w))
 	# A chair or a bed is as high as it is, whoever uses it.
-	var seated := cur in ["sit_chair", "sit_talk", "sit_down", "lie"]; if seated or skel.motion_scale != size: skel.motion_scale = move_toward(skel.motion_scale, 1.0 if seated else size, dt * 2.4)
+	if skirts and skirts.active == cur.begins_with("propped"): skirts.active = not skirts.active   # in bed, skirts are the quilt's business
+	var seated := cur in ["sit_chair", "sit_talk", "sit_down", "lie", "propped", "propped_talk", "propped_hand", "propped_rest"]; if seated or skel.motion_scale != size: skel.motion_scale = move_toward(skel.motion_scale, 1.0 if seated else size, dt * 2.4)
 	if graph.has_node("up"): up_w = move_toward(up_w, up_to, dt * 6.0); tree.set("parameters/up/blend_amount", smoothstep(0.0, 1.0, up_w)); up_t += d; if up_cur != "" and up_t > up_len - 0.15: stop_upper()
 	tree.advance(d)
 	if cur != "":
@@ -237,6 +239,6 @@ func _face(dt: float) -> void:
 	if faces.is_empty(): return
 	blink_t -= dt; var b := clampf(1.0 - absf(blink_t + 0.07) / 0.07, 0.0, 1.0)
 	if blink_t < -0.14: blink_t = randf_range(1.6, 5.5)
-	var bl: float = maxf(b, mood.get("eyeBlink", 0.0)); shape("eyeBlinkLeft", bl); shape("eyeBlinkRight", bl)
+	var bl: float = maxf(maxf(b, mood.get("eyeBlink", 0.0)), smoothstep(0.8, 2.2, cur_t) if cur == "propped_rest" else 0.0); shape("eyeBlinkLeft", bl); shape("eyeBlinkRight", bl)
 	for k in mouth_to: mouth[k] = lerpf(mouth.get(k, 0.0), mouth_to[k], 1.0 - exp(-dt * 18.0)); shape(k, mouth[k])
 	for k in mood: if k != "eyeBlink": mouth["m_" + k] = lerpf(mouth.get("m_" + k, 0.0), mood[k], 1.0 - exp(-dt * 5.0)); shape(k, mouth["m_" + k])

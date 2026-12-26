@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://pa46lrffmdki"
-path="res://.godot/imported/quilt_over.glb-055485c49921c3690da271f15311a16f.scn"
+uid="uid://bjbnw2s441x56"
+path="res://.godot/imported/quilt_lap.glb-84956eee0b31518208bee8630e438688.scn"
 
 [deps]
 
-source_file="res://assets/models/make/quilt_over.glb"
-dest_files=["res://.godot/imported/quilt_over.glb-055485c49921c3690da271f15311a16f.scn"]
+source_file="res://assets/models/make/quilt_lap.glb"
+dest_files=["res://.godot/imported/quilt_lap.glb-84956eee0b31518208bee8630e438688.scn"]
 
 [params]
 

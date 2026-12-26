@@ -28,7 +28,7 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159;
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR / 3.14159; L *= ATTENUATION / (1.0 + 0.34 * max(max(L.r, max(L.g, L.b)) - 1.2, 0.0));   // strong sun does not burn a face out
 	vec3 w = clamp((vec3(ndl) + vec3(0.42, 0.20, 0.12)) / vec3(1.42, 1.20, 1.12), 0.0, 1.0); DIFFUSE_LIGHT += w * w * (1.55 - 0.55 * w) * L;
 	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh) * 0.75 + ggx(NORMAL, VIEW, LIGHT, ROUGHNESS * 0.6, ldh) * 0.25; SPECULAR_LIGHT += s * (0.03 + 0.97 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }

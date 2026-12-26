@@ -18,3 +18,5 @@
 game/files.txt text eol=crlf
 game/version.txt text eol=crlf
 *.dat binary
+game/*.zip binary -delta
+*.ogg binary -delta

@@ -6,7 +6,7 @@ signal over(node: String)
 const MODELS := {"enchanter": "enchanter", "gilded1": "sentinel", "gilded2": "duellist", "marshal": "courtier_m", "cupbearer": "courtier_m", "chamberlain": "courtier_m", "corvane": "legionary", "marga": "folk_f1", "tobin": "folk_m1", "cass": "duellist", "edric": "sentinel", "ines": "folk_f2", "mistress": "courtier_f", "gardener": "folk_m2", "tibb": "folk_m3", "sabbas": "folk_m2", "spearman": "linger_soldier", "watchman": "linger", "beekeeper": "linger_f", "private": "legionary", "lover": "linger_f", "midwife": "linger_f", "footman": "courtier_m", "trader": "folk_m2", "villager_m": "folk_m1", "villager_f": "folk_f3"}
 const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "sit_ground", "lean_sword": "lean_rail", "lean_spade": "lean_rail", "idle_sword": "sword_idle", "idle_read": "idle_lantern", "idle_proud": "fold_arms"}
 const ANIM := {"dying": "kneel_fall", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "page": "interact", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_a", "collapse": "kneel_fall", "climb_out": "lie_to_idle", "kneel": "kneel_down"}
-const HOLD := ["dying", "kneel_fall", "kneel", "fall_back", "collapse", "lie"]
+const HOLD := ["dying", "kneel_fall", "kneel", "fall_back", "collapse", "lie", "propped_rest"]
 var on := false                 # a scene or conversation has the floor
 var node := ""
 var kind := ""
@@ -111,6 +111,7 @@ const FEEL := {"warm": {"mouthSmileLeft": 0.45, "mouthSmileRight": 0.45, "cheekS
 func _gesture(a: Actor, l: Dictionary) -> void:
 	var m := {}; for k in ["mouthSmileLeft", "mouthSmileRight", "browInnerUp", "browDownLeft", "browDownRight", "eyeWideLeft", "eyeWideRight", "mouthFrownLeft", "mouthFrownRight", "browOuterUpLeft", "browOuterUpRight", "noseSneerLeft", "noseSneerRight", "eyeBlink", "cheekSquintLeft", "cheekSquintRight", "mouthPressLeft", "mouthPressRight"]: m[k] = 0.0
 	a.body.feel(m.merged(FEEL.get(l.tone, {}), true)); beat += 1
+	if a.body.cur == "propped" and not l.tone in ["soft", "weary", "grief"]: a.body.play("propped_talk", {hold = true, blend = 0.6})
 	if a.body.family != "human" or a.body.cur != "" and a.body.hold or not a.body.graph.has_node("up"): return
 	var g: Array = {"angry": ["talk!", "shake"], "amused": ["talk", "nod"], "warm": ["nod", "talk"], "soft": ["nod", "", ""], "grand": ["receive", "talk"], "urgent": ["talk!", "nod"], "grief": ["shake", ""], "cold": ["fold_arms", "", "shake"], "weary": ["shake", ""]}.get(l.tone, ["talk", "nod"]); var q: String = g[randi() % g.size()]
 	if q == "nod" or q == "shake": a.body.fx.nod(q == "shake")
@@ -125,6 +126,7 @@ var talking := []               # [Actor, table, clock]
 func lips(a: Actor, who: String, id: String, len: float) -> void: hush(a); talking.append([a, lip_data(who).get(id, ""), 0.0, len])
 func hush(a: Actor) -> void:
 	talking = talking.filter(func(q): return q[0] != a); if is_instance_valid(a) and a.body: a.body.fx.speak = 0.0; for k in ["jawOpen", "mouthFunnel", "mouthPucker", "mouthClose", "mouthLowerDownLeft", "mouthLowerDownRight"]: a.body.mouth_to[k] = 0.0
+	if is_instance_valid(a) and a.body and a.body.cur == "propped_talk": a.body.play("propped", {hold = true, blend = 0.9})
 func _lips(dt: float) -> void:
 	for q in talking:
 		if not is_instance_valid(q[0]) or q[0].body == null: continue
@@ -364,7 +366,7 @@ func _light_shot(w: Actor) -> void:
 		if o == key or o == rim or not o.is_visible_in_tree(): continue
 		var q := o.global_position.distance_to(h) / o.omni_range; if q < 1.0: lit += o.light_energy * pow(1.0 - pow(q, 4.0), 2.0) * pow(maxf(q * o.omni_range, 0.3), -o.omni_attenuation)
 	var sd := G.atmos.sun.global_basis.z; var face := smoothstep(-0.25, 0.65, sd.dot((c + Vector3(0, 0.25, 0)).normalized())) * float(G.atmos.now.get("sune", 1.0)) if G.atmos.sun.visible else 0.0
-	if face > 0.05 and not G.cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(h + sd * 0.4, h + sd * 40.0, 64)): lit += 0.6 * face
+	if face > 0.05 and not G.cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(h + sd * 0.4, h + sd * 40.0, 64)): lit += 0.4 * face
 	shot.lamp /= 1.0 + 2.0 * lit
 ## Whoever stands nearest to where the lens is looking.
 func _subject(l: Vector3) -> Actor:

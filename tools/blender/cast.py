@@ -76,6 +76,7 @@ def make(name):
         sp.get("gear") or A.export(os.path.join(out, name + ".glb"), rig, head)
         for s, p in cx.p.items(): A.export(os.path.join(out, "gear", p.name + ".glb"), rig, [p.ob])
     else: A.export(os.path.join(out, name + ".glb"), rig, allobs)
+    import lids; f = os.path.join(out, name + ".glb"); os.path.exists(f) and print(f"[{name}] eyelids {lids.fix(f)}")
     print(f"[{name}] exported {time.time() - t0:.1f}s"); return allobs, rig
 
 

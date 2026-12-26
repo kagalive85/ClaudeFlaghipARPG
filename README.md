@@ -35,7 +35,7 @@ The program is not signed with a paid certificate, so Windows may show "Windows 
 
 ## First steps
 
-The first launch prepares graphics for your card, which can take a minute. Then open **Settings → Picture** and press **Measure this machine and choose for me**: it measures your machine for a few seconds and picks a quality level for the frame rate you choose. On an RTX 3060 Ti start with **Extreme** at a 45 fps limit.
+The first launch prepares graphics for your card, which can take a minute. Then open **Settings → Picture** and press **Measure this machine and choose for me**: it measures your machine for a few seconds and picks a quality level for the frame rate you choose. If you want everything, choose **Extreme** with a limit of 30 or 45 frames: the render size then adapts by itself to hold it. The game was built without access to that card, so trust the measurement more than any table.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|

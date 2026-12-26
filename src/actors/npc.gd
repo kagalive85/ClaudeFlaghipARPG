@@ -31,7 +31,7 @@ func _ready() -> void:
 	settle()
 
 func settle() -> void:
-	seat = pose.begins_with("sit") or pose.begins_with("lie") or pose.begins_with("kneel")
+	seat = pose.begins_with("sit") or pose.begins_with("lie") or pose.begins_with("propped") or pose.begins_with("kneel")
 	if iced > 0.0: body.play(pose, {hold = true, blend = 0.001, from = iced * body.length(pose), speed = 0.0001}); body.fx_set("frost", 0.62); body.fx.plant = false; held = true; return
 	if pose != "idle" and pose != "": body.play(pose, {hold = true, blend = 0.3, from = randf() * 0.5})
 	else: body.stop(0.3)
