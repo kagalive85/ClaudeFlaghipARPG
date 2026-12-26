@@ -115,19 +115,24 @@ def region_of(b):
     return out
 
 
-def add_skin(b, h, pieces, mat, always=()):
+def add_skin(b, h, pieces, mat, always=(), loose=False):
     """Give each slot piece the skin it leaves visible. pieces: {slot: Piece} already built once for the cover test."""
     reg = region_of(b); ids = np.nonzero(b.is_body)[0]; cov, thin = covered(b, [p.ob for p in pieces.values() if getattr(p, "ob", None)], ids)
+    if loose:  # one-piece people: skin from slots without a garment joins the first piece
+        first = next(iter(pieces))
+        for k in [k for k in reg if k != "head" and k not in pieces]: reg.setdefault(first, []).extend(reg.pop(k))
     for slot, pc in pieces.items():
-        if slot not in reg: continue
+        if slot not in reg or slot == "head": continue
         fs = [f for f in reg[slot] if not all(cov[i] for i in f)]; old = pc.ob; name = old.name; bpy.data.objects.remove(old, do_unlink=True); skin_part(pc, b, h, fs, mat, sink=cov.astype(float)); pc.build().name = name
     return cov
 
 
-def build_head(b, h, parts, shapes, skin_mat, cov=None, name="face", hide_mouth=False):
+def build_head(b, h, parts, shapes, skin_mat, cov=None, name="face", masked=False):
     """Face mesh plus everything attached to it, all with matching shape keys. parts: {object: material name}."""
     reg = region_of(b)["head"]
-    if cov is not None: reg = [f for f in reg if not all(cov[i] for i in f)]
+    if cov is not None:
+        if not masked: cov = cov & (b.co[:, 2] < b.head("neck_01")[2] + 0.012)  # never bite into the jaw
+        reg = [f for f in reg if not all(cov[i] for i in f)]
     pc = Piece(name, b); skin_part(pc, b, h, reg, skin_mat, sink=None if cov is None else cov.astype(float)); face = pc.build(); used = {i for f in reg for i in f}
     kd = KDTree(len(used))
     for i in used: kd.insert(Vector(b.co[i]), i)

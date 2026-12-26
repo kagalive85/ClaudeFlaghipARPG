@@ -3,10 +3,9 @@ Usage: design.py OUT_DIR [batch]"""
 import json, os, sys, time, torch, numpy as np, soundfile as sf
 torch.set_num_threads(4)
 from qwen_tts import Qwen3TTSModel
-HERE = os.path.dirname(os.path.abspath(__file__)); V = json.load(open(os.path.join(HERE, "voices.json"))); OUT = sys.argv[1]; B = int(sys.argv[2]) if len(sys.argv) > 2 else 8
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); OUT = sys.argv[1]; B = int(sys.argv[2]) if len(sys.argv) > 2 else 8
 os.makedirs(OUT, exist_ok=True)
-TONE = {"soft": ("It's all right. You don't have to say anything. Just sit here with me for a while, and listen to the rain. There's nowhere else that either of us needs to be.", " Speaking very softly, slowly and tenderly, close to tears, almost whispering."),
-        "strong": ("No. Don't you turn away from me! You knew. All this time you knew, and you stood there and said nothing! How could you stand there, and say nothing at all?", " Speaking with fierce, raw intensity, voice raised in anger and pain.")}
+from design_text import TONE, V
 jobs = []
 for who, v in V.items():
     n = 3 if v["tones"] >= 2 else 2

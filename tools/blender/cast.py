@@ -52,7 +52,8 @@ def make(name):
     hair = add("hair", sp["hair"], "Hair", "hair:" + sp["haircol"]) if sp.get("hair") else None
     beard = add("clothes", sp["beard"], "Clothes", "beard:" + sp.get("beardcol", sp["haircol"])) if sp.get("beard") else None
     shapes = A.face_shapes(h); rig = add_rig(h); rig.name = "Skeleton3D"; A.eye_bones(rig, eyes)
-    for c in sp.get("chains", []): W.add_chains(rig, *c[0], **c[1])
+    b = Body(h, rig); hx = b.head("pelvis")[2] / 1.033
+    for c in sp.get("chains", []): q = c[0]; W.add_chains(rig, q[0], q[1], q[2], q[3], q[4] * hx, q[5] * hx, q[6] * hx, q[7] * hx, **c[1])
     b = Body(h, rig); print(f"[{name}] body {time.time() - t0:.1f}s height {b.height:.2f}"); cx = Ctx(sp, b); sp["fn"](cx)
     for p in cx.p.values(): p.build()
     skinmat = "skin:" + sp["skin"]
@@ -60,18 +61,18 @@ def make(name):
     if modular:
         for s, p in cx.p.items(): A.add_skin(b, h, {s: p}, skinmat)
         cov = None
-    else: cov = A.add_skin(b, h, cx.p, skinmat)
+    else: cov = A.add_skin(b, h, cx.p, skinmat, loose=True)
     if hair is not None and sp.get("hairtop"):
         import bmesh
         z = b.height + sp["hairtop"]; bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (hair.matrix_world @ v.co).z > z], context="VERTS"); bm.to_mesh(hair.data); bm.free()
-    head = A.build_head(b, h, parts, shapes, skinmat, cov, name="face")
+    head = A.build_head(b, h, parts, shapes, skinmat, cov, name="face", masked=sp.get("masked", "head" in cx.p and not modular))
     h.hide_set(True); h.hide_render = True
     print(f"[{name}] built {time.time() - t0:.1f}s", {k: len(p.ob.data.vertices) for k, p in cx.p.items()}, {o.name: len(o.data.vertices) for o in head})
     allobs = head + [p.ob for p in cx.p.values()]
     finish(allobs, ao_samples=sp.get("ao", 10)); print(f"[{name}] ao {time.time() - t0:.1f}s")
     out = arg("--out", os.path.join(REPO, "assets", "characters"))
     if modular:
-        A.export(os.path.join(out, name + ".glb"), rig, head)
+        sp.get("gear") or A.export(os.path.join(out, name + ".glb"), rig, head)
         for s, p in cx.p.items(): A.export(os.path.join(out, "gear", p.name + ".glb"), rig, [p.ob])
     else: A.export(os.path.join(out, name + ".glb"), rig, allobs)
     print(f"[{name}] exported {time.time() - t0:.1f}s"); return allobs, rig
@@ -145,11 +146,15 @@ def hollis(c):
     W.hat(c.piece("head"), b, "felt:2f2621", band=teal)
 
 
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "people.py")).read(), "people.py", "exec"))
+
 if __name__ == "__main__":
     names = []
     for a in sys.argv[sys.argv.index("--") + 1:]:
         if a.startswith("--"): break
         names.append(a)
     for n in names:
-        obs, rig = make(n)
+        try: obs, rig = make(n)
+        except Exception:
+            import traceback; traceback.print_exc(); print("FAILED", n); continue
         if arg("--shot"): look(obs, n, arg("--views", "fcb"), max((o.matrix_world @ Vector(c)).z for o in obs for c in o.bound_box))
