@@ -1,0 +1,21 @@
+14872 Credits and licences.txt
+91369 Engine licences.txt
+104511488 TheLongAutumn.exe
+9810024 TheLongAutumn.pck
+83890804 content\ground.pck
+85964740 content\music_1.pck
+85621500 content\music_2.pck
+87430520 content\music_3.pck
+30859124 content\music_4.pck
+82004584 content\people_1.pck
+82434220 content\people_2.pck
+84085128 content\people_3.pck
+79225372 content\people_4.pck
+19332248 content\people_5.pck
+27526016 content\sounds.pck
+87102748 content\surfaces_1.pck
+19971860 content\surfaces_2.pck
+77858000 content\things_1.pck
+82028972 content\things_2.pck
+25533548 content\voices.pck
+59136188 content\world.pck
