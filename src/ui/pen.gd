@@ -98,10 +98,11 @@ class Rule extends Control:
 	var col := Pen.GOLD
 	var leaf := true
 	var k := 1.0
+	var left := false   # begins with the leaf at the left edge, for words that begin there too
 	func _init(h := 18.0, l := true) -> void: custom_minimum_size = Vector2(40, h); leaf = l; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	func _draw() -> void:
-		var y := size.y * 0.5; var m := size.x * 0.5; var g := 16.0 if leaf else 0.0; var w := m * k
-		for s in [-1.0, 1.0]:
+		var y := size.y * 0.5; var m := size.x * 0.5 if not left else 12.0; var g := 16.0 if leaf else 0.0; var w := (m if not left else size.x - m) * k
+		for s in ([-1.0, 1.0] if not left else [1.0]):
 			draw_colored_polygon(PackedVector2Array([Vector2(m + s * g, y - 1.1), Vector2(m + s * maxf(w, g + 1.0), y), Vector2(m + s * g, y + 1.1)]), Color(col, 0.9))
 			if leaf: draw_colored_polygon(PackedVector2Array([Vector2(m + s * (g + 10), y - 4), Vector2(m + s * (g + 14), y), Vector2(m + s * (g + 10), y + 4), Vector2(m + s * (g + 6), y)]), col)
 		if leaf: var z := 17.0; draw_texture_rect(Pen.icon("quest"), Rect2(m - z * 0.5, y - z * 0.5, z, z), false, Pen.HI)

@@ -59,8 +59,29 @@ def house(land, x, z, yaw=0, w=6, l=8, floors=2, seed=1, name=None, door_side=0,
     if name: H["name"] = name
     if lights and not ruin: H["lit"] = 1
     land.houses.append(H); dx, dz = {0: (0, l / 2 + 1.6), 1: (w / 2 + 1.6, 0), 2: (0, -l / 2 - 1.6), 3: (-w / 2 - 1.6, 0)}[door_side]; X, Z = rot(dx, dz, yaw)
+    if not ruin and hasattr(land, "trod"):   # out of the door itself, which need not be in the middle of its wall
+        u = -(w if door_side in (0, 2) else l) / 2 + 1 + 2 * ((nx if door_side in (0, 2) else nz) // 2); q = {0: (u, l / 2), 1: (w / 2, -u), 2: (-u, -l / 2), 3: (-w / 2, u)}[door_side]; e = {0: (0, 1), 1: (1, 0), 2: (0, -1), 3: (-1, 0)}[door_side]
+        a, b = rot(*q, yaw); c, d = rot(*e, yaw); land.trod(x + a, z + b, c, d)
     if name: land.mark("door_" + name, x + X, z + Z, yaw + (0, 90, 180, -90)[door_side])
     return H
+
+
+def bays(H, what="", side=None):
+    """Ground-floor wall bays of a house, two metres wide each: (x, z, yaw), yaw looking away from the wall. what: part of the piece's name, such as Straight, Window, Door."""
+    out = []
+    for k, x, y, z, a, *_ in H["p"]:
+        if y == 0 and k.startswith("village/Wall_") and what in k and (side is None or side == round(a / 90) % 4): X, Z = rot(x, z, H["r"]); out.append((H["x"] + X, H["z"] + Z, (H["r"] + a) % 360))
+    return out
+
+
+def against(land, model, bay, gap=0.14, **kw):
+    """Stands something with its back to a wall bay."""
+    x, z, a = bay; land.put(model, x + math.sin(math.radians(a)) * gap, z + math.cos(math.radians(a)) * gap, a, block=1.2, **kw)
+
+
+def plot(land, model, x, z, yaw=0, r=2.1):
+    """A bed of a kitchen garden, with bare soil round it."""
+    land.flat(x, z, 0, fall=3, square=(2.2, 1.6), yaw=yaw); land.clear(x, z, r + 0.5); land.yard(x, z, r * 0.8, 1.6, 0.9); land.put(model, x, z, yaw, block=2)
 
 
 def fence(land, pts, kind="village/Prop_WoodenFence_Extension1", step=2.0, gaps=(), closed=False):

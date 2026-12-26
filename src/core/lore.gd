@@ -98,6 +98,11 @@ const LESSON := {
 	"lantern": {name = "Your lantern", icon = "lantern", text = "{lantern} lights it. Husklings don't care for the light, and neither do moths."}}
 
 const TIPS := ["Resting brings most foes back. It brings your draughts back too.", "A perfect dodge gives back most of the breath it cost.", "Every weapon family launches differently. The sickles do it sooner. The greatblade does it for longer.", "Hold the attack button in the middle of a chain for a different ending.", "A foe in the air can't argue.", "Red glint: move. White glint: parry.", "Frozen things shatter when you hit them hard.", "Emberbrand twice is much better than Emberbrand once.", "Disturbed earth is always worth digging. Somebody went to the trouble.", "If Wren stops talking, look around. She's seen something.", "The Lingerers who sit still aren't a threat. They'd like a word.", "Lucan's letters are never far from where he's been standing.", "Whisperstones come in fives. Each five is one story.", "You can take back every point you've spent, at the chapel, for nothing. Odile says regret is free.", "Doors that won't open are usually waiting for a season.", "The Toll drains if you stand about. It's a bell, and it likes to be rung.", "Three pieces of the same court's armour are better than five odd ones. Five of a set are better still.", "Gems can be fused, three into one.", "Nobody in Harrowdene has had a new joke in three centuries. Be kind.", "It's always Tuesday at the bakery.", "The Gilded can't abide a clock.", "An Ashgrove digs it square, whether anybody looks or not."]
+static var deck := []
+## Every tip once before any comes again.
+static func tip() -> String:
+	if deck.is_empty(): deck = range(TIPS.size()); deck.shuffle()
+	return fill(TIPS[deck.pop_back()])
 
 static func known(e: Dictionary) -> bool: return G.test(e.g)
 static func fill(t: String) -> String:

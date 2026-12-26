@@ -22,6 +22,7 @@ uniform float path_lum = 1.0;    // how bright paths and paving are
 uniform float lawn = 0.0;        // mown in stripes
 uniform float ripple = 0.0;      // wind-drawn sand
 uniform float path_layer = 2.0;
+uniform vec2 laid = vec2(0.0);   // paving made of laid stones: how freely its patches may be shifted along and across the courses
 uniform vec3 snow_col : source_color = vec3(0.86, 0.91, 0.98);
 uniform vec3 glow_col : source_color = vec3(0.0);
 varying vec3 wpos;
@@ -39,6 +40,13 @@ void sample_flat(float l, vec2 uv, vec2 gx, vec2 gy, float d, out vec3 c, out ve
 	float k = clamp(d / 70.0, 0.18, 0.72); vec3 b = textureGrad(col_set, vec3(uv.yx * 0.23 + 0.37, l), gx.yx * 0.23, gy.yx * 0.23).rgb; c = mix(textureGrad(col_set, vec3(uv, l), gx, gy).rgb, b, k); n = textureGrad(nrm_set, vec3(uv, l), gx, gy).rgb; n.b = mix(n.b, lum(b), k * 0.5);
 }
 
+void sample_laid(float l, vec2 uv, vec2 gx, vec2 gy, out vec3 c, out vec3 n) {
+	// Every patch of a few metres is cut from another part of the texture, so nothing repeats. Where two patches meet, the taller stone wins.
+	float q = textureLod(paint_noise, uv * 0.027, 0.0).r * 11.0 + textureLod(paint_noise, uv * 0.0071 + 0.43, 0.0).g * 7.0, i = floor(q), f = q - i; vec2 a = fract(sin(vec2(12.9, 78.2) * (i + 1.0)) * 43.7) * laid, b = fract(sin(vec2(12.9, 78.2) * (i + 2.0)) * 43.7) * laid;
+	vec3 ca = textureGrad(col_set, vec3(uv + a, l), gx, gy).rgb, cb = textureGrad(col_set, vec3(uv + b, l), gx, gy).rgb, na = textureGrad(nrm_set, vec3(uv + a, l), gx, gy).rgb, nb = textureGrad(nrm_set, vec3(uv + b, l), gx, gy).rgb;
+	float k = smoothstep(0.38, 0.62, f + (nb.b - na.b) * 0.5); c = mix(ca, cb, k) * (0.84 + 0.32 * textureLod(paint_noise, uv * 0.055 + 0.2, 0.0).b); n = mix(na, nb, k);
+}
+
 void fragment() {
 	vec4 cv = texture(cover_map, guv); float pv = smoothstep(0.02, 0.98, clamp(cv.r * 2.0 - 1.0, 0.0, 1.0)); cv.r = min(cv.r * 2.0, 1.0); vec4 gr = texture(growth_map, guv); float dist = length(CAMERA_POSITION_WORLD - wpos); vec2 uv = wpos.xz * tile; float e = 1.0 / (region + 1.0); vec3 px = dFdx(wpos) * tile, py = dFdy(wpos) * tile;
 	vec3 wn = normalize(vec3(h_at(guv - vec2(e, 0)) - h_at(guv + vec2(e, 0)), 2.0, h_at(guv - vec2(0, e)) - h_at(guv + vec2(0, e))));
@@ -51,7 +59,7 @@ void fragment() {
 	vec3 c0 = vec3(0.0), n0 = vec3(0.5), c1 = c0, n1 = n0, c2 = c0, n2 = n0, c3 = c0, n3 = n0; float pl = pv + fuzz * 0.5 > 0.5 ? 4.0 : path_layer, ps = pl > 3.5 ? 1.35 : 1.0; float top = max(max(w.x, w.y), max(w.z, w.w)); vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
 	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); float gk = smoothstep(0.12, 0.45, gr.r * (0.55 + 0.75 * texture(paint_noise, wpos.xz * 0.021).r)) * sward_amt * (1.0 - season.x * 0.6); c0 = mix(c0, meadow(wpos.xz, gr.g, 0.0, sward_a, sward_b, sward_c) * mow(wpos.xz, lawn) * mix(0.44, 0.78, smoothstep(30.0, 110.0, dist)) * (0.72 + lum(c0) * 0.9), gk); } else w.x = 0.0;
 	if (w.y > top * 0.12) sample_flat(1.0, uv * 1.1, px.xz * 1.1, py.xz * 1.1, dist, c1, n1); else w.y = 0.0;
-	if (w.z > top * 0.12) { sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); c2 *= path_lum; } else w.z = 0.0;
+	if (w.z > top * 0.12) { if (pl > 3.5 && laid.x > 0.0) sample_laid(pl, uv * ps, px.xz * ps, py.xz * ps, c2, n2); else sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); c2 *= path_lum; } else w.z = 0.0;
 	if (w.w > top * 0.12) { vec3 q = wpos * tile * 0.45, qx = px * 0.45, qy = py * 0.45; n3 = vec3(0.0); if (bw.x > 0.02) { c3 += textureGrad(col_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; n3 += textureGrad(nrm_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; } if (bw.z > 0.02) { c3 += textureGrad(col_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; n3 += textureGrad(nrm_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; } if (bw.y > 0.02) { c3 += textureGrad(col_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; n3 += textureGrad(nrm_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; } float fk = smoothstep(25.0, 130.0, dist); vec4 big = texture(paint_noise, vec2((wpos.x + wpos.z) * 0.0045, wpos.y * 0.013)), str = texture(paint_noise, vec2((wpos.x - wpos.z) * 0.0016, wpos.y * 0.034)); if (fk > 0.01) {
 		// From far away the same rock is painted again at the size of a cliff, so that big faces keep their cracks and ledges.
 		bool side = bw.x > bw.z; vec2 fa = side ? wpos.zy : wpos.xy, fx = side ? px.zy : px.xy, fy = side ? py.zy : py.xy; vec3 l = vec3(fa * tile * 0.085, 3.0), k = vec3(fa.x * tile * 0.026 + 0.31, fa.y * tile * 0.034, 3.0);

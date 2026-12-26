@@ -150,6 +150,7 @@ class M:
                 if x2 - x1 < 0.06 or (broken and y + c * 0.6 > top) or (skip and skip((x1 + x2) / 2, y + c / 2)): continue
                 s.stone(mat, (x2 - x1 - 0.014, c - 0.014, t * r.uniform(0.94, 1.05)), ((x1 + x2) / 2, y + c / 2, r.uniform(-0.012, 0.012)), None, rough, 3)
             y += c; row += 1
+        s._mortar(mat, w, h, t, broken, seed, skip)
         k = max(1, round(w / 0.34)); dx = w / k; last = None; run = 0
         for i in range(k + 1):
             iv = None
@@ -165,6 +166,30 @@ class M:
                 if last: x0, x1 = -w / 2 + run * dx, -w / 2 + i * dx; [s.hit((x1 - x0, b - a, t), ((x0 + x1) / 2, (a + b) / 2, 0)) for a, b in last if b - a > 0.1]
                 last, run = iv, i
         return s.pop()
+
+    def _mortar(s, mat, w, h, t, broken, seed, skip):
+        """What lies between the stones of a wall, a little behind their faces: without it daylight shows through the joints."""
+        keep = s.r.bit_generator.state; e = 0.03; k = max(1, round(w / (0.12 if skip else 0.34))); dx = w / k; d = max(t * 0.94 - 0.13, t * 0.4); last = None; run = 0
+        def solid(x, y): return not (skip and any(skip(x + a, y + b) for a, b in ((0, 0), (0.17, 0), (-0.17, 0), (0, 0.17), (0, -0.17), (0.12, 0.12), (-0.12, 0.12), (0.12, -0.12), (-0.12, -0.12))))
+        for i in range(k + 1):
+            iv = None
+            if i < k:
+                x = -w / 2 + (i + 0.5) * dx; top = h - e
+                if broken: top = min(h * (1 - broken * (0.45 + 0.55 * math.sin(q * 1.9 + seed) + 0.36)) for q in (x - dx, x, x + dx)) - 0.12
+                iv = []; a = None; Y = np.arange(0.05, max(top, 0.0), 0.10)
+                for y in Y:
+                    ok = solid(x, y)
+                    if ok and a is None: a = y - 0.05
+                    if not ok and a is not None: iv.append((round(a, 2), round(y - 0.05, 2))); a = None
+                if a is not None: iv.append((round(a, 2), round(float(top) if not broken else math.floor(top / 0.12) * 0.12, 2)))
+                iv = tuple(iv)
+            if iv != last:
+                if last:
+                    x0, x1 = -w / 2 + max(run * dx, e), -w / 2 + min(i * dx, w - e)
+                    for a, b in last:
+                        if b - a > 0.1: s.box(mat, (x1 - x0, b - a, d), ((x0 + x1) / 2, (a + b) / 2, 0), bevel=0.006, tone=0.5)
+                last, run = iv, i
+        s.r.bit_generator.state = keep
 
     def arch(s, mat, span, spring, t=0.5, depth=0.5, at=(0, 0, 0), rot=None, pointed=0.0, n=11, seed=0, legs=True, key=None):
         """Voussoir arch. spring: height of the legs. pointed 0 round, 1 gothic."""

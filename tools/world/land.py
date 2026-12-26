@@ -140,6 +140,27 @@ class Land:
 
     def clear(s, x, z, r): s.taken.append((x, z, r)); s.grass *= 1 - s.blob(x, z, r * 0.8, r * 0.35)
 
+    def yard(s, x, z, r, fall=2.5, paint=0.95):
+        """Ground worn bare by work."""
+        s.path = np.maximum(s.path, np.clip(s.blob(x, z, r, fall) * (1.0 + 0.45 * s.noise(7, 3, 412)), 0, 1) * paint)
+
+    def cobble(s, rounds=(), lanes=()):
+        """Cobbles laid by people, not by compasses: round places (x, z, r) and lanes (points, width) that run into each other, with an edge the grass has been nibbling at."""
+        e = 1.5 * s.noise(9, 2, 414) + 0.9 * s.noise(3.5, 2, 415); k = np.zeros_like(s.H); q = np.zeros_like(s.H)
+        for x, z, r in rounds: d = np.hypot(s.X - x, s.Z - z) + e; k = np.maximum(k, 1 - smooth(r - 0.4, r + 1.0, d)); q = np.maximum(q, 1 - smooth(r + 0.9, r + 3.0, d))
+        for pts, w in lanes: d = s.dist(pts)[0] + e * 0.45; k = np.maximum(k, 1 - smooth(w * 0.5 - 0.3, w * 0.5 + 0.9, d)); q = np.maximum(q, 1 - smooth(w * 0.5 + 0.4, w * 0.5 + 1.9, d))
+        s.zonepave = np.maximum(getattr(s, "zonepave", 0 * s.H), k); s.path = np.maximum(s.path, np.maximum(k, q)); s.lanes = getattr(s, "lanes", []) + [dict(pts=list(p), w=w) for p, w in lanes]
+
+    def trod(s, x, z, dx, dz, w=1.5, reach=34.0):
+        """The way from a house door to the nearest road, worn into the grass by three hundred years of the same feet. dx, dz: straight out of the door."""
+        s.yard(x + dx * 0.9, z + dz * 0.9, 0.9, 1.5, 0.9); best = None
+        for p in s.paths:
+            P = np.array(p["pts"]); v = P - [x, z]; d = np.hypot(v[:, 0], v[:, 1]); d = np.where(v @ [dx, dz] > 1.0, d, 1e9); i = int(d.argmin())
+            if best is None or d[i] < best[0]: best = (d[i], P[i])
+        if best is None or best[0] > reach or best[0] < 3.0: return
+        a, b = np.array([x, z]), best[1]; c = a + np.array([dx, dz]) * min(best[0] * 0.55, 6.0); t = np.linspace(0, 1, 9)[:, None]; L = a * (1 - t) ** 2 + 2 * c * t * (1 - t) + b * t ** 2
+        d = s.dist([tuple(q) for q in L])[0]; k = np.maximum(w * 0.5 + 0.35 * s.noise(9, 2, 413), 0.3); s.path = np.maximum(s.path, (1 - smooth(k * 0.6, k + 0.9, d)) * 0.85)
+
     def slope(s): gy, gx = np.gradient(nd.gaussian_filter(s.H, 0.8)); return np.hypot(gx, gy)
 
     def scatter(s, kinds, density, spacing, scale=(0.85, 1.25), slope=0.75, mask=None, seed=0, sink=0.0, border=0.0, collide=None, align=0.0):
@@ -159,7 +180,7 @@ class Land:
     def tidy(s):
         """Nothing loose stands in the middle of a road: it is moved to the verge, and fences leave a gap."""
         A, B, W = [], [], []
-        for p in s.paths: P = np.array(p["pts"], float); A.append(P[:-1]); B.append(P[1:]); W.append(np.full(len(P) - 1, p["w"] * 0.5))
+        for p in s.paths + getattr(s, "lanes", []): P = np.array(p["pts"], float); A.append(P[:-1]); B.append(P[1:]); W.append(np.full(len(P) - 1, p["w"] * 0.5))
         if not A: return
         A, B, W = np.vstack(A), np.vstack(B), np.concatenate(W); ab = B - A; ll = np.maximum((ab ** 2).sum(1), 1e-6); ends = np.array([q for p in s.paths for q in (p["pts"][0], p["pts"][-1])]); gone, moved = [], []
         def close(x, z): t = np.clip(((x - A[:, 0]) * ab[:, 0] + (z - A[:, 1]) * ab[:, 1]) / ll, 0, 1); q = A + ab * t[:, None]; d = np.hypot(q[:, 0] - x, q[:, 1] - z) - W; j = int(np.argmin(d)); return d[j], q[j], ab[j] / math.sqrt(ll[j]), W[j]

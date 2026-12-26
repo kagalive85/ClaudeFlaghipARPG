@@ -90,7 +90,7 @@ func _build_loading() -> void:
 
 func loading(on: bool, P: Dictionary) -> void:
 	if on:
-		var t := pic("paint/" + String(P.get("paint", ""))); var m := load_paint.material as ShaderMaterial; m.set_shader_parameter("tex", t); m.set_shader_parameter("mixv", 0.0); load_l.title.text = P.get("title", ""); load_l.sub.text = P.get("sub", ""); load_l.tip.text = Pen.bb("[dim]" + Lore.fill(Lore.TIPS[randi() % Lore.TIPS.size()]) + "[/dim]"); load_box.visible = true; load_box.modulate.a = 1.0; black(0.0, 0.0)
+		var t := pic("paint/" + String(P.get("paint", ""))); var m := load_paint.material as ShaderMaterial; m.set_shader_parameter("tex", t); m.set_shader_parameter("mixv", 0.0); load_l.title.text = P.get("title", ""); load_l.sub.text = P.get("sub", ""); load_l.tip.text = Pen.bb("[dim]" + Lore.tip() + "[/dim]"); load_box.visible = true; load_box.modulate.a = 1.0; black(0.0, 0.0)
 		if not G.bot: var w := create_tween(); w.set_ignore_time_scale(true); w.tween_method(func(x: float): m.set_shader_parameter("mixv", x); m.set_shader_parameter("view", Vector4(0.5 + 0.01 * x, 0.5, 1.03 + 0.02 * x, 1.03 + 0.02 * x)), 0.0, 1.0, 1.1); await get_tree().create_timer(0.7, true, false, true).timeout
 	else:
 		if not G.bot: var w := create_tween(); w.set_ignore_time_scale(true); w.tween_property(load_box, "modulate:a", 0.0, 0.8); await get_tree().create_timer(0.8, true, false, true).timeout

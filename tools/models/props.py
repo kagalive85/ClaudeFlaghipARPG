@@ -117,7 +117,7 @@ def lantern(m, at, k=1.0, metal=IR, glow="glow:ffb45a:glow=5"):
 def make__forge():
     m = M(7); m.wall(ST, 2.2, 0.95, 1.4, (0, 0, 0), course=0.3, seed=3); m.box(SD, (2.3, 0.12, 1.5), (0, 1.0, 0), bevel=0.03); m.wall(ST, 2.2, 1.3, 0.35, (0, 1.05, -0.55), course=0.3, seed=5)
     for x in (-0.95, 0.95): m.wall(ST, 0.35, 1.3, 1.1, (x, 1.05, -0.1), course=0.3, seed=int(x * 9) + 11)
-    m.lathe(SD, [(1.15, 2.3), (1.18, 2.42), (0.62, 3.1), (0.42, 3.9), (0.42, 4.6), (0.5, 4.62), (0.5, 4.75), (0.3, 4.75)], (0, 0, -0.1), (0, 45, 0), 4, crease=20); r = np.random.default_rng(3)
+    m.lathe(SD, [(1.07, 2.31), (1.15, 2.3), (1.18, 2.42), (0.62, 3.1), (0.42, 3.9), (0.42, 4.6), (0.5, 4.62), (0.5, 4.75), (0.3, 4.75), (0.3, 3.95), (0.5, 3.05), (1.07, 2.38), (1.07, 2.31)], (0, 0, -0.1), (0, 45, 0), 4, crease=20); r = np.random.default_rng(3)
     for i in range(26): m.rock("glow:ff5a14:glow=3" if i % 2 else SD, (0.16, 0.12, 0.15), (r.uniform(-0.65, 0.65), 1.1 + r.random() * 0.06, r.uniform(-0.3, 0.45)), (0, i * 40, 0), seed=i, n=4)
     m.sheet("leather:5a3a24", lambda u, v: np.stack([1.45 + 0.35 * np.cos(u * TAU), 0.65 + 0.28 * np.sin(u * TAU) * (1 - 0.6 * v), -0.5 + v * 1.0], -1), 16, 6); m.box(WD, (0.1, 1.1, 0.1), (1.9, 0, 0), bevel=0.01, base=True); return m
 @model
@@ -130,11 +130,20 @@ def make__waterwheel():
     m.tube(IR, [(0, 0, -0.9), (0, 0, 0.7)], 0.09, 10); return m
 @model
 def make__haybale():
-    m = M(9); m.lathe("wood:c9a24e", [(0, -0.6), (0.66, -0.6), (0.72, -0.5), (0.74, 0), (0.72, 0.5), (0.66, 0.6), (0, 0.6)], (0, 0.7, 0), (0, 0, 90), 22, wob=0.04, crease=50)
-    for x in (-0.3, 0.3): m.tube("linen:8a7044", [(x, 0.7 + 0.755 * math.sin(a), 0.755 * math.cos(a)) for a in np.linspace(0, TAU, 25)], 0.018, 5)
-    r = np.random.default_rng(1)
-    for i in range(70): a = r.random() * TAU; x = r.uniform(-0.6, 0.6); p = V3(x, 0.7 + 0.73 * math.sin(a), 0.73 * math.cos(a)); d = V3(r.uniform(-0.12, 0.12), 0.09 * math.sin(a) + r.uniform(-0.05, 0.05), 0.09 * math.cos(a) + r.uniform(-0.05, 0.05)); m.tube("wood:dcb868", [p, p + d], 0.006, 3, caps=False)
-    return m
+    """A haycock: hay heaped round a pole in shaggy layers, tied down with straw rope. 1.6 m high."""
+    m = M(9); r = np.random.default_rng(1); H = 1.46; prof = lambda t: 0.86 * np.power(np.clip(1 - np.power(np.clip(t, 0, 1), 1.75), 0, 1), 0.62) * (1 - 0.10 * np.exp(-t * 9)) + 0.045; COL = ("wood:9c6c26", "wood:ab7a2c", "wood:8c5e20", "wood:b58634")
+    m.tube(WM, [(0.02, 1.2, 0), (0.05, 1.95, 0.02)], [0.035, 0.025], 6, wob=0.2)
+    for k in range(9):
+        t1 = k / 9 - 0.02; t0 = min(1.0, t1 + 0.24); ph = r.uniform(0, 9)
+        def skirt(u, v, t0=t0, t1=t1, ph=ph, k=k):
+            a = (1 - u) * TAU; rag = 0.055 * np.sin(a * 13 + ph) + 0.045 * np.sin(a * 29 + ph * 2) + 0.03 * np.sin(a * 53 + ph); t = t0 + (t1 - t0) * v + rag * v * v; R = prof(t) * (1 + 0.035 * np.sin(a * 3 + ph) + 0.02 * np.sin(a * 7 + v * 5)) + 0.035 * v; return np.stack([np.sin(a) * R + 0.03 * t, np.maximum(t * H, 0.005), np.cos(a) * R], -1)
+        m.sheet(COL[k % 4], skirt, 64, 4, 0, 0.35 + 0.08 * (k % 5), None, 0.5)
+    n = 620; a = r.uniform(0, TAU, n); t = r.uniform(0.0, 0.97, n) ** 0.9; R = prof(t) + 0.045; L = r.uniform(0.12, 0.30, n); w = r.uniform(0.006, 0.012, n); sk = r.normal(0, 0.35, n)
+    P = np.stack([np.sin(a) * R + 0.03 * t, t * H + 0.02, np.cos(a) * R], -1); out = np.stack([np.sin(a), 0 * a, np.cos(a)], -1); side = np.stack([np.cos(a), 0 * a, -np.sin(a)], -1); d = unit(side * sk[:, None] + np.array([0, -1.0, 0]) * (0.35 + 0.65 * (1 - t))[:, None] + out * r.uniform(0.05, 0.75, n)[:, None]); q = unit(np.cross(d, out)) * w[:, None]; E = P + d * L[:, None]; E[:, 1] = np.maximum(E[:, 1], 0.01)
+    for c in range(3): s_ = np.arange(n) % 3 == c; V = np.concatenate([P[s_] - q[s_], P[s_] + q[s_], E[s_]]); g = int(s_.sum()); I = np.arange(g); m.add(("wood:c0923c", "wood:a27226", "wood:cda651")[c], V, np.stack([I, I + g, I + 2 * g], 1), tone=0.6, crease=10)
+    for k in range(26): b = r.uniform(0, TAU); c = r.uniform(0.92, 1.35); e = r.uniform(0, TAU); l = r.uniform(0.12, 0.3); y = r.uniform(0.012, 0.03); m.tube("wood:cfa552", [(math.sin(b) * c, y, math.cos(b) * c), (math.sin(b) * c + math.sin(e) * l, y + 0.01, math.cos(b) * c + math.cos(e) * l)], 0.006, 3, 0.6, caps=False)
+    for t_, ph in ((0.40, 0.0), (0.68, 1.0)): m.tube("wood:8f6a2c", [(math.sin(b) * (prof(t_ + 0.05 * math.sin(b * 2 + ph)) + 0.05) + 0.012, (t_ + 0.05 * math.sin(b * 2 + ph)) * H + 0.03, math.cos(b) * (prof(t_ + 0.05 * math.sin(b * 2 + ph)) + 0.05)) for b in np.linspace(0, TAU, 41)], 0.017, 5, wob=0.3)
+    m.hit((1.25, 1.35, 1.25), (0, 0, 0), base=True); return m
 @model
 def make__scarecrow():
     m = M(10); m.tube(WD, [(0, 0, 0), (0.03, 1.2, 0), (0, 2.1, 0)], 0.045, 7, wob=0.2); m.tube(WD, [(-0.85, 1.55, 0), (0, 1.6, 0), (0.85, 1.5, 0)], 0.035, 7, wob=0.2); m.rock("linen:b89a68", (0.34, 0.4, 0.32), (0, 2.2, 0.02), seed=4, n=9, lump=0.12, facet=False)
