@@ -74,6 +74,7 @@ static func test(c: String) -> bool:
 			"level": v = s.lvl
 			"letters": v = s.letters.size()
 			"stones": v = s.stones.size()
+			"carved": v = s.epitaph.size()
 			_: v = float(flag(k))
 		var ok := v >= r
 		match op:

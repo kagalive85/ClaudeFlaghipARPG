@@ -121,6 +121,7 @@ Between them, fireside talks with Wren at Ashgrove, whose cough is getting worse
 * **Disturbed earth**: dig spots. You are a gravedigger.
 * **Gravesight**: a pulse that shows what the living miss.
 * **Hidden graves, sealed vaults, lantern puzzles** and three superbosses who should have been left alone.
+* **The gravestone that keeps growing**: somebody adds lines to Hollis's own stone. It is Death, who has beautiful handwriting and had nobody to practise on. He admits it if you ask him in the chapel.
 
 ## Clues planted before the reveal
 

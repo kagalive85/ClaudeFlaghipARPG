@@ -339,6 +339,7 @@ isaura [amused]: I've read every one of them twice. Don't you *dare* say anythin
 === pell.greet | bark
 pell: I've found a book about eels. Do you want to know about eels?
 pell: Are you going to dig one today? Can I hold the lantern?
+pell {carved>=3}: There's new writing on your stone. It wasn't me. I only did the snail.
 === pell.talk | talk
 pell {!flag:turned}: I measured myself this morning. Same as ever. I'm keeping a list of all the times it's been the same.
 * How many times is that? -> pell.times
@@ -358,6 +359,7 @@ death [amused]: You kept my chair warm. Or I did. One of us is dead and I forget
 * How many Hours are left? -> death.hours
 * What were you before you were Death? -> death.before
 * What happens to the ones I put down? -> death.after
+* Is it you who's been writing on my gravestone? {carved>=1} -> death.stone
 * Goodnight. -> END
 === death.hours | talk
 hollis: How many Hours are left?
@@ -369,6 +371,12 @@ death {hours>=4}: None. You had better come and find me by the Wheel.
 === death.before | talk
 hollis: What were you, before you were Death?
 death [soft]: Do you know, I think I was somebody's gardener. One forgets. The hat fills up.
+-> death.chapel
+=== death.stone | talk
+hollis: Is it you who's been writing on my gravestone?
+death [amused]: I've beautiful handwriting, and for three hundred years I had nobody to practise on.
+hollis: Some of it's a bit personal.
+death [warm]: It's a gravestone, Hollis. One does hope so.
 -> death.chapel
 === death.after | talk
 hollis: What happens to the ones I put down? The husklings and the hounds?

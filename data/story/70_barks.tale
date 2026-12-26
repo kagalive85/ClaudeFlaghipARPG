@@ -155,6 +155,24 @@ hollis: I think she's holding something too tight.
 wren [soft]: She looked at me as if I was a window.
 -> END
 
+# ---- At Hollis's own stone, when there is more on it than he cut himself
+=== stone.first | talk
+wren: Is that you, writing on that?
+hollis: No.
+wren [amused]: It *sounds* like you.
+hollis: It's better spelled.
+-> END
+=== stone.more | talk
+wren: There's more of it than there was.
+hollis: I'd noticed.
+wren [soft]: Do you mind it?
+hollis: It's all true. That's what I mind.
+-> END
+=== stone.full | talk
+wren [amused]: You're running out of stone.
+hollis: Then I'd better start behaving.
+-> END
+
 # ---- Hollis
 === hollis.level | bark
 hollis: Hm. Something's settled.

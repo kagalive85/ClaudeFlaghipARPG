@@ -556,6 +556,13 @@ func _chatter() -> void:
 func road_talk(n: String) -> void:
 	for l in Tale.nodes[n].lines: if l.t == "say" and (l.cond == "" or G.test(l.cond)): G.dir.bark_q.append([l, null])
 
+## Somebody has been writing on Hollis's gravestone, and Wren has seen it.
+func stone() -> void:
+	while G.ui.page: await get_tree().process_frame
+	await get_tree().create_timer(0.7, false).timeout; if not G.main.playing or G.dir.on or not G.main.with_wren(): return
+	for q in [[1, "stone.first"], [8, "stone.more"], [18, "stone.full"]]:
+		if G.s.epitaph.size() >= q[0] and once(q[1]): G.s.seen["node:" + q[1]] = 1; road_talk(q[1]); return
+
 func lesson(id: String) -> void: G.bus.lesson.emit(id)
 func _lesson(id: String) -> void:
 	if id in G.s.lessons or G.bot: return
