@@ -35,6 +35,7 @@ var act_to := 0.0
 var act_rate := 8.0
 var slot := 0
 var hold := false
+var repose := ""   # in a scene: the pose this person was given, and goes back to after a gesture
 var up_cur := ""
 var up_w := 0.0
 var up_to := 0.0
@@ -271,7 +272,11 @@ func tick(dt: float) -> void:
 		for e in c.get("ev", {}):
 			var t = c.ev[e]; if t is Array: t = t[0]
 			if t is float and cur_t >= t and not ev_done.has(e): ev_done[e] = true; clip_event.emit(e)
-		if not hold and cur_t >= c.len - 0.02: var n := cur; stop(0.22); clip_done.emit(n)
+		if not hold and cur_t >= c.len - 0.02:
+			var n := cur
+			if repose == "" or repose == n: stop(0.22)
+			else: play(repose, {hold = true, blend = 0.4})
+			clip_done.emit(n)
 	_face(dt)
 
 # ------------------------------------------------------------------ face
@@ -285,6 +290,6 @@ func _face(dt: float) -> void:
 	if faces.is_empty(): return
 	blink_t -= dt; var b := clampf(1.0 - absf(blink_t + 0.07) / 0.07, 0.0, 1.0)
 	if blink_t < -0.14: blink_t = randf_range(1.6, 5.5)
-	var bl: float = maxf(maxf(b, mood.get("eyeBlink", 0.0)), smoothstep(0.8, 2.2, cur_t) if cur == "propped_rest" else 0.0); shape("eyeBlinkLeft", bl); shape("eyeBlinkRight", bl)
+	var bl: float = maxf(maxf(b, clampf(mood.get("eyeBlink", 0.0) - (fx.sight.y * 0.9 if fx else 0.0), 0.0, 1.0)), smoothstep(0.8, 2.2, cur_t) if cur == "propped_rest" else 0.0); shape("eyeBlinkLeft", bl); shape("eyeBlinkRight", bl)
 	for k in mouth_to: mouth[k] = lerpf(mouth.get(k, 0.0), mouth_to[k], 1.0 - exp(-dt * 18.0)); shape(k, mouth[k])
 	for k in mood: if k != "eyeBlink": mouth["m_" + k] = lerpf(mouth.get("m_" + k, 0.0), mood[k], 1.0 - exp(-dt * 5.0)); shape(k, mouth["m_" + k])

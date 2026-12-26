@@ -225,6 +225,54 @@ def play__heartbloom():
 @model
 def make__lamp_hand(): m = M(78); lantern(m, (0, -0.575, 0), 1.0, BZ, "glow:ffb45a:glow=7"); return m
 
+@model
+def make__book_wren():
+    """Wren's book of last words: fat with loose pages, strapped shut. Built to be held: y along the spine, the spine in the palm, x its thickness."""
+    m = M(97); q = np.random.default_rng(5); L = "leather:7a4223:wear=0.14"; D = "leather:3d2415:wear=0.2"; B = "bronze:c89a4c"
+    m.box("paper:eadfc4", (0.034, 0.188, 0.130), (0, 0, 0.068), bevel=0.003)
+    for i in range(9): h = q.uniform(0.15, 0.19); m.box("paper:" + ["efe6cf", "d8c69c", "e6d6b2", "cdb788"][i % 4], (0.0013, h, 0.128), (-0.014 + 0.0035 * i, q.uniform(-0.008, 0.012), 0.068 + q.uniform(0.004, 0.017)), (q.uniform(-4, 4), 0, 0), bevel=0.0004)
+    for sx in (-1, 1): m.box(L, (0.0055, 0.206, 0.146), (sx * 0.0205, 0, 0.071), bevel=0.002)
+    y = np.linspace(-0.103, 0.103, 41); r = 0.0225 + 0.0032 * np.max([np.exp(-((y - c) / 0.0045) ** 2) for c in (-0.066, -0.024, 0.024, 0.066)], axis=0); a = np.linspace(-np.pi / 2, np.pi / 2, 13)
+    m.sheet(L, lambda u, v: np.stack([np.sin((u - 0.5) * np.pi) * np.interp(v, np.linspace(0, 1, 41), r), -0.103 + 0.206 * v, 0.004 - np.cos((u - 0.5) * np.pi) * 0.62 * np.interp(v, np.linspace(0, 1, 41), r)], 1), 14, 40, thick=0.004)
+    for sx in (-1, 1):
+        for sy in (-1, 1): m.box(B, (0.0035, 0.024, 0.024), (sx * 0.0238, sy * 0.092, 0.133), bevel=0.0012); m.lathe(B, [(0.0045, 0), (0.0042, 0.002), (0.0018, 0.0036), (0, 0.004)], (sx * 0.0250, sy * 0.089, 0.130), (0, 0, -90 * sx), n=8)
+        m.box(D, (0.0022, 0.017, 0.152), (sx * 0.0242, -0.004, 0.071), bevel=0.0008)
+    m.box(D, (0.050, 0.017, 0.0026), (0, -0.004, 0.1485), bevel=0.0008); m.box(B, (0.0040, 0.025, 0.021), (0.0252, -0.004, 0.104), bevel=0.0014); m.box(D, (0.0046, 0.014, 0.009), (0.0256, -0.004, 0.104), bevel=0.0008)
+    t = np.linspace(0, 1, 9); w = 0.0165 * np.sin(np.pi * t ** 0.8) + 0.0006; leaf = np.concatenate([np.stack([w, t * 0.052], 1), np.stack([-w, t * 0.052], 1)[::-1][1:-1]]); m.prism("gold:e6b04a", leaf, 0.0018, (0.0236, 0.028, 0.071), (0, 90, 0), bevel=0.0005)
+    m.sheet("cloth:2f9a98", lambda u, v: np.stack([0.004 + 0.004 * np.sin(v * 5), -0.092 - 0.066 * v, 0.040 + 0.008 * u + 0.010 * np.sin(v * 3)], 1), 1, 8, sway=lambda u, v: v * 0.4)
+    m.sheet("cloth:2f9a98", lambda u, v: np.stack([0.004 + 0.004 * np.sin(v * 5), -0.092 - 0.066 * v, 0.048 - 0.008 * u + 0.010 * np.sin(v * 3)], 1), 1, 8, sway=lambda u, v: v * 0.4)
+    return m
+
+@model
+def make__book_open():
+    """The same book, open on a palm: y along the spine, pages to both sides (z), what is written faces +x."""
+    m = M(98); q = np.random.default_rng(6); L = "leather:7a4223:wear=0.14"; B = "bronze:c89a4c"; P = "paper:eadfc4"; I = "paper:4a3a30"
+    m.push((0.020, 0, 0))   # clear of the hand underneath
+    top = lambda w: 0.006 + 0.022 * np.clip(w / 0.030, 0, 1) ** 0.6 - 0.010 * np.clip((w - 0.03) / 0.105, 0, 1) ** 1.3    # how high the page lies, going out from the spine
+    for sz in (-1, 1):
+        m.box(L, (0.005, 0.206, 0.146), (-0.0005, 0, sz * 0.078), (0, -sz * 2.0, 0), bevel=0.002)
+        for sy in (-1, 1): m.box(B, (0.0070, 0.022, 0.022), (-0.0005, sy * 0.093, sz * 0.141), bevel=0.0012)
+        f = lambda u, v, sz=sz: np.stack([top(u * 0.134), (v - 0.5) * 0.188, sz * (0.001 + u * 0.134)], 1)
+        m.sheet(P, f if sz < 0 else (lambda u, v, f=f: f(v, u)), 14 if sz < 0 else 2, 2 if sz < 0 else 14)
+        for k in range(3): m.box("paper:" + ["d8c69c", "e6d6b2", "cdb788"][k], (0.0045, 0.186 - 0.004 * k, 0.004), (0.0045 + 0.0045 * k, 0, sz * (0.134 - 0.0015 * k)), bevel=0.0006)
+        for sy in (-1, 1): e = np.array([[0.002, 0.004], [0.002, 0.133], [top(0.133) - 0.0008, 0.133], [top(0.08) - 0.0008, 0.08], [top(0.03) - 0.0008, 0.03], [top(0.012) - 0.0008, 0.012]]); V = np.stack([e[:, 0], np.full(6, sy * 0.0935), sz * e[:, 1]], 1); T = np.array([[0, i, i + 1] for i in range(1, 5)]); m.add("paper:d8c69c", V, T if sy * sz < 0 else T[:, ::-1])
+        for r in range(11):   # what they said, a line or two each
+            y = 0.078 - 0.0145 * r; w = 0.016
+            if sz > 0 and r > 6: break
+            while w < 0.118:
+                d = q.uniform(0.007, 0.020); e = min(w + d, 0.120); c = (w + e) / 2; g = (top(e) - top(w)) / (e - w); m.box(I, (0.0007, 0.0024, e - w), (top(c) + 0.0004, y + q.uniform(-0.0006, 0.0006), sz * c), (0, np.degrees(np.arctan(g)) * sz, 0), bevel=0.0002); w = e + 0.0045
+                if q.random() < 0.10: break
+    m.tube(L, [(-0.0035, y, 0) for y in np.linspace(-0.103, 0.103, 5)], 0.0072, 8)
+    m.sheet("cloth:2f9a98", lambda u, v: np.stack([0.010 + 0.002 * u - 0.03 * v ** 2, -0.06 - 0.10 * v, 0.004 + 0.008 * u + 0.012 * v], 1), 1, 8, sway=lambda u, v: v * 0.4)
+    return m
+@model
+def make__quill():
+    """A goose quill, nib down: y along the shaft, held a hand's breadth above the nib."""
+    m = M(99); y = np.linspace(-0.095, 0.165, 14); bend = lambda t: 0.018 * (t + 0.095) ** 2 / 0.0676
+    m.tube("bone:efe4c8", np.stack([bend(y), y, 0 * y], 1), [0.0008, 0.0019, 0.0021, 0.0017, 0.0008], 7); m.tube("paper:2a2420", [(0.0, -0.103, 0), (0.0001, -0.093, 0)], [0.0004, 0.0012], 6)
+    for s in (-1, 1): m.sheet("cloth:e9e2d2:sway=0", lambda u, v, s=s: np.stack([bend(0.02 + 0.148 * v) + 0.004 * u, 0.02 + 0.148 * v + 0.022 * u, s * u * (0.021 if s > 0 else 0.013) * np.sin(np.pi * np.clip(v * 0.93 + 0.07, 0, 1)) ** 0.55 * (1 - 0.10 * (np.abs(np.sin(v * 21)) > 0.95))], 1), 4, 26)
+    return m
+
 if __name__ == "__main__":
     t = 0
     for k, f in ALL.items():

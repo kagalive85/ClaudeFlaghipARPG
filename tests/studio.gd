@@ -31,6 +31,8 @@ func _ready() -> void:
 		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")
 		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh])); b.mood[String(sh).substr(2)] = float(o[sh])
 		if o.has("lit"): b.crown(int(o.lit))
+		for h in ["r", "l"]: if o.has("hold_" + h): b.hold_in(h, Kit.spawn(o["hold_" + h]), PI if "open" in String(o["hold_" + h]) else 0.0); b.hand(h, "relax" if "open" in String(o["hold_" + h]) else "grip")
+		if o.has("look"): var e := String(o.look).split(":"); b.fx.look_at_point = Vector3(float(e[0]), float(e[1]), float(e[2]))
 		if o.has("take"): for q in String(o.take).split("+"): if q == "hat": b.wear("head", "")
 		if o.has("take"): for q in String(o.take).split("+"): if q != "hat": b.part(q, false)
 		if s.size() > 1 and s[1] != "": b.set_meta("clip", [s[1], float(s[2])]); b.set_process(false)
@@ -44,5 +46,6 @@ func _process(dt: float) -> void:
 		if frames == 1: b.play(c[0], {"blend": 0.001, "hold": true}); b.cur_speed = 0.0; b.tick(0.05)
 		b.tree.set("parameters/k%d/seek_request" % b.slot, c[1] * minf(1.0, frames / 10.0)); b.tick(0.033)
 	if frames == int(opt.settle):
+		for b in bodies: if b.fx and b.fx.look_at_point.is_finite(): print("gaze: w ", b.fx.look_w, " clip holds ", (b.fx.held * 57.3).round(), "  wants ", (b.fx.gaze * 57.3).round(), "  eyes ", (b.fx.sight * 57.3).round())
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out); print("saved ", out); get_tree().quit()

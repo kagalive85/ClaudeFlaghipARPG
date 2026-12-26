@@ -12,6 +12,7 @@ func _ready() -> void:
 	load("res://tests/soft.gd").apply(get_viewport()); RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = true; main = load("res://src/main.tscn").instantiate(); add_child(main); process_mode = Node.PROCESS_MODE_ALWAYS; A = Boot.args; out = A.get("out", "/opt/work/out/see"); G.opt.fps = 0; Engine.max_fps = 0; G.opt.vsync = false
 	await get_tree().process_frame
 	if A.has("title"): main.get_node("Ui").show_title(); await frames(int(A.get("wait", 90))); await shot("title"); finish(); return
+	if A.has("pick"): G.bot_pick = func(C: Array) -> int: return mini(int(A.pick), C.size() - 1)
 	main.slice_ms = 1e9; G.fresh("wayfarer"); main.start_kit(); G.s.lvl = int(A.get("lvl", 6)); G.s.points = 2; G.s.pennies = 340
 	for e in String(A.get("from", "prologue:1")).split(","): var p := e.split(":"); G.s.quests[p[0]] = int(p[1])
 	for h in String(A.get("hours", "")).split(",", false): G.s.hours.append(h)

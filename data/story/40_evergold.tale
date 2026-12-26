@@ -168,6 +168,7 @@ hollis [soft]: I got your letters.
 lucan [grief]: I didn't know who else to write to.
 @wait 0.8
 lucan [cold]: I am to stop anyone who comes through this gate. I'd take it as a kindness if you would be better than me this time.
+@pose lucan idle
 @anim lucan salute
 @sfx sword_draw
 @bosstitle Ser Lucan Vey | The First Murderer
@@ -355,17 +356,19 @@ wren [soft]: It's all right, Mum. You can stop counting.
 wren [soft]: I had forty-one drafts, you know.
 @shot close hollis
 hollis [soft]: I know.
-@cam 1.46 0.98 1.30 0.18 0.70 0.33 27 9 1.36 0.94 1.18 0.18 0.70 0.33 25
+@cam 1.52 0.98 0.60 0.16 0.80 0.27 32 9 1.42 0.95 0.58 0.15 0.79 0.27 30
 wren [amused]: They were all rubbish.
 @wait 1.2
+@hold wren book
 @anim wren cradled_offer
-@prop book 1.42 0.42 -60
-@wait 0.5
+@cam 1.68 0.95 1.10 0.42 0.76 0.22 36 8 1.60 0.93 1.02 0.38 0.75 0.23 34
+@wait 1.1
 wren: Keep the book. There's plenty of room in it.
 @shot close hollis
+@hold hollis book l
 @wait 0.8
 hollis [soft]: What shall I put on your page?
-@cam 1.46 0.98 1.30 0.18 0.72 0.33 26 12 1.24 0.90 1.06 0.16 0.70 0.33 23
+@cam 1.50 0.98 0.60 0.15 0.79 0.27 30 12 1.26 0.93 0.54 0.13 0.78 0.27 26
 @wait 1.8
 wren [warm]: Thank you for the walk.
 @wait 3

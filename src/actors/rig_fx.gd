@@ -6,6 +6,11 @@ var look_to: Node3D
 var look_at_point := Vector3.INF
 var look_w := 0.0
 var gaze := Vector2.ZERO
+var held := Vector2.ZERO  # how the clip itself holds the head
+var spot := Vector3.INF   # what the eyes are on
+var sight := Vector2.ZERO # where they point, seen from the head
+var dart := Vector2.ZERO
+var dart_t := 0.0
 var aim := 0.0            # radians, positive looks up
 var aim_w := 0.0
 var jolt := Vector3.ZERO  # springy chest rotation, set by hits
@@ -45,19 +50,38 @@ func _process_modification_with_delta(dt: float) -> void:
 	if nod_t < 1.1: nod_t += dt; var u := clampf(nod_t / 1.1, 0.0, 1.0); var k := sin(u * PI); var q := Quaternion(Vector3.UP, sin(u * TAU * 1.5) * k * 0.20) if nod_no else Quaternion(Vector3.RIGHT, sin(u * TAU * 1.5) * k * 0.13 + k * 0.03); turn(sk, ix.neck_01, Quaternion.IDENTITY.slerp(q, 0.4)); turn(sk, ix.head, q)
 	lively = lerpf(lively, 1.0 if speak > 0.02 else 0.0, 1.0 - exp(-dt * (6.0 if speak > 0.02 else 0.8))); spoken = lerpf(spoken, speak, 1.0 - exp(-dt * 10.0))
 	if lively > 0.01: clock += dt; var c := clock; turn(sk, ix.head, Quaternion(Vector3.UP, sin(c * 1.13) * 0.045 * lively) * Quaternion(Vector3.RIGHT, -spoken * 0.055 + sin(c * 1.9 + 1.0) * 0.024 * lively) * Quaternion(Vector3.BACK, sin(c * 0.81 + 2.0) * 0.035 * lively)); turn(sk, ix.spine_03, Quaternion(Vector3.UP, sin(c * 0.61) * 0.030 * lively))
+	_eyes(sk, dt)
 
+static func angles(v: Vector3) -> Vector2: return Vector2(atan2(v.x, v.z), atan2(v.y, Vector2(v.x, v.z).length()))
+
+## The head turns most of the way, counting from how the clip already holds it: somebody who kneels with a bowed head looks up at whoever is speaking.
 func _gaze(sk: Skeleton3D, dt: float) -> void:
 	if ix.head < 0: return
 	var pt := look_at_point; if is_instance_valid(look_to): pt = look_to.head() if look_to is Actor else look_to.global_position
+	var H := sk.get_bone_global_pose(ix.head); var own := angles(H.basis.get_rotation_quaternion() * sk.get_bone_global_rest(ix.head).basis.get_rotation_quaternion().inverse() * Vector3.BACK)
+	if absf(own.y) > 1.0 or absf(own.x) > 1.4: own = Vector2.ZERO   # lying down
+	held = held.lerp(own, 1.0 - exp(-dt * 2.5)); spot = Vector3.INF
 	var want := Vector2.ZERO; var w := 0.0
 	if pt.is_finite():
-		var h := sk.global_transform * sk.get_bone_global_pose(ix.head).origin; var l := body.global_basis.inverse() * (pt - h - Vector3(0, 0.08, 0)); want = Vector2(atan2(l.x, l.z), atan2(l.y, Vector2(l.x, l.z).length()))
-		if absf(want.x) < 1.75: w = 1.0; want.x = clampf(want.x, -1.05, 1.05); want.y = clampf(want.y, -0.55, 0.5)
+		want = angles(body.global_basis.inverse() * (pt - sk.global_transform * H.origin - Vector3(0, 0.08, 0)))
+		if absf(want.x) < 1.75: w = 1.0; spot = pt; want.x = clampf(want.x, -1.05, 1.05); want.y = clampf(want.y, -1.0, 0.7)
 		else: want = Vector2.ZERO
 	look_w = lerpf(look_w, w, 1.0 - exp(-dt * 5.0)); gaze = gaze.lerp(want, 1.0 - exp(-dt * 6.5))
 	if look_w < 0.01: return
-	var a := gaze * look_w; for p in [["spine_03", 0.14], ["neck_01", 0.30], ["head", 0.40]]: turn(sk, ix[p[0]], Quaternion(Vector3.UP, a.x * p[1]) * Quaternion(Vector3.RIGHT, -a.y * p[1]))
-	for e in ["eye_l", "eye_r"]: turn(sk, ix[e], Quaternion(Vector3.UP, clampf(a.x * 0.35, -0.38, 0.38)) * Quaternion(Vector3.RIGHT, clampf(-a.y * 0.4, -0.25, 0.25)))
+	var a := Vector2((gaze.x - held.x) * 0.84, clampf((gaze.y - held.y) * (0.84 if gaze.y < held.y else 0.62), -0.5, 0.45)) * look_w
+	for p in [["spine_03", 0.167], ["neck_01", 0.357], ["head", 0.476]]: turn(sk, ix[p[0]], Quaternion(Vector3.UP, a.x * p[1]) * Quaternion(Vector3.RIGHT, -a.y * p[1]))
+
+## The eyes do the rest from wherever the head has ended up, and are never quite still.
+func _eyes(sk: Skeleton3D, dt: float) -> void:
+	if ix.eye_l < 0 or ix.eye_r < 0: return
+	var R := sk.get_bone_global_pose(ix.head).basis.get_rotation_quaternion() * sk.get_bone_global_rest(ix.head).basis.get_rotation_quaternion().inverse()
+	dart_t -= dt; if dart_t < 0.0: dart_t = randf_range(0.5, 2.4); dart = Vector2(randf_range(-0.05, 0.05), randf_range(-0.025, 0.02))
+	var e := dart
+	if spot.is_finite():
+		var mid := (sk.get_bone_global_pose(ix.eye_l).origin + sk.get_bone_global_pose(ix.eye_r).origin) * 0.5; var v := angles(R.inverse() * (sk.global_transform.affine_inverse() * spot - mid))
+		e += Vector2(clampf(v.x, -0.42, 0.42), clampf(v.y, -0.24, 0.20)) * look_w
+	sight = sight.lerp(e, 1.0 - exp(-dt * 24.0)); var q := R * Quaternion(Vector3.UP, sight.x) * Quaternion(Vector3.RIGHT, -sight.y) * R.inverse()
+	for n in ["eye_l", "eye_r"]: turn(sk, ix[n], q)
 
 func _feet(sk: Skeleton3D, dt: float) -> void:
 	var sp := body.get_world_3d().direct_space_state; var gt := sk.global_transform; var base := body.global_position.y; var low := 0.0; var h := {}

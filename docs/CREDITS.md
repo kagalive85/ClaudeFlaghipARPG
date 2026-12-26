@@ -141,3 +141,4 @@ The clips were cut, layered and reshaped for this game. With thanks to the peopl
 |---|---|---|
 | Voices. Every voice is synthetic and was designed from a written description. No real person's voice was copied. | [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Apache 2.0 |
 | Storybook paintings | [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Apache 2.0 |
+| Bringing the paintings to full size | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), general x4 v3 | BSD 3-Clause |

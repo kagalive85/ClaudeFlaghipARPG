@@ -82,7 +82,7 @@ func _choose(C: Array) -> String:
 	skip = false; hurry = false; if C.is_empty(): return "END"
 	if kind == "talk" or kind == "scene": if acts.has("hollis"): _auto_shot("hollis", true)
 	chose = false; choice = 0; if G.ui: G.ui.choices(C.map(func(c): return c.text), func(k: int): choice = k; chose = true)
-	if G.bot: choice = int(G.bot_pick.call(C)) if G.bot_pick.is_valid() else 0; chose = true
+	if G.bot or G.bot_pick.is_valid(): choice = int(G.bot_pick.call(C)) if G.bot_pick.is_valid() else 0; chose = true
 	while not chose: await get_tree().process_frame
 	if G.ui: G.ui.choices([], Callable())
 	return C[choice].to
@@ -187,7 +187,7 @@ func _close() -> void:
 	var cut := kind != "talk"; if cut and G.ui and nightly == "": await G.ui.black(1.0, 0.25 * pace())
 	for k in acts:
 		var a = acts[k]; if not is_instance_valid(a) or a in temp: continue
-		if a.body: a.body.fx.look_to = null; a.body.feel({}); hush(a)
+		if a.body: a.body.repose = ""; a.body.fx.look_to = null; a.body.feel({}); hush(a)
 		if a is Npc: a.held = false; a.settle(); a.go("idle")
 		elif a is Foe: _lend_foe(a, false)
 		elif a.has_method("lend") and (kind != "talk" or a == G.hero): a.lend(false)
@@ -206,6 +206,7 @@ func at(x: float, z: float, y := 0.0) -> Vector3:
 const AWAY := {"ashgrove_wren": "amberwold"}
 func _journey(region: String, mark: String) -> void:
 	await G.ui.black(1.0, 0.3 * pace()); for t in temp: if is_instance_valid(t): t.queue_free()
+	for k in acts: if is_instance_valid(acts[k]) and acts[k].body: acts[k].body.repose = ""
 	temp.clear(); acts.clear(); eyes.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null; await G.main.travel(region, mark, {quiet = true, dark = true}); G.hero.lend(true); G.hero.busy_scene = true; Keys.clear()
 
 # ------------------------------------------------------------------ stage directions
@@ -220,13 +221,16 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			if w.has_method("rescue_marks"): w.rescue_marks()
 		"pose":
 			var w := _bring(a[0]); var k: String = POSE.get(a[1], a[1]); if a[1] == "lean_spade": _spade(w)
+			w.body.repose = "" if k == "idle" else k
 			if k == "idle": w.body.stop(0.3)
 			else: w.body.play(k, {hold = true, blend = 0.35})
 			if k == "open_hands": w.body.hands_to("cast", 1.7, 1.8)
 		"anim":
-			var w := _bring(a[0]); var k: String = ANIM.get(a[1], a[1]); if a[1] == "stand": w.body.stop(0.6); w.body.stop_upper(); return
+			var w := _bring(a[0]); var k: String = ANIM.get(a[1], a[1]); if a[1] == "stand": w.body.repose = ""; w.body.stop(0.6); w.body.stop_upper(); return
 			if not w.body.clips.has(k): k = {"roar": "roar", "kneel_fall": "die"}.get(k, "idle")
-			w.body.play(k, {hold = a[1] in HOLD, blend = 0.2, speed = 0.8 if a[1] == "dying" else 1.0}); if a[1] == "cough": Snd.at("cough_wren", w.head(), -2.0)
+			if a[1] == "cough" and w.body.repose != "": w.body.play_upper(k)   # nobody gets up in order to cough
+			else: w.body.play(k, {hold = a[1] in HOLD, blend = 0.2, speed = 0.8 if a[1] == "dying" else 1.0})
+			if a[1] == "cough": Snd.at("cough_wren", w.head(), -2.0)
 		"walk": _walk(_bring(a[0]), at(float(a[1]), float(a[2])), frame.basis.get_euler().y + deg_to_rad(float(a[3])), a.size() > 4)
 		"look": eyes[a[0]] = a[1]; _bring(a[0]).body.fx.look_to = _bring(a[1])
 		"hide": var w := _find(a[0]); if w: Vfx.puff("motes", w.chest(), "gold"); w.body.visible = false
@@ -248,6 +252,12 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 		"title": if G.ui and not skip: G.ui.title_card(raw.get_slice("|", 0).strip_edges(), raw.get_slice("|", 1).strip_edges() if raw.contains("|") else ""); await secs(3.6 * pace())
 		"bosstitle": if G.ui and not skip: G.ui.boss_card(raw.get_slice("|", 0).strip_edges(), raw.get_slice("|", 1).strip_edges()); await secs(2.6 * pace())
 		"prop": _prop(a[0], at(float(a[1]), float(a[2])), deg_to_rad(float(a[3]) if a.size() > 3 else 0.0))
+		"hold":
+			# somebody takes a thing in hand (from whoever has it)
+			var w := _bring(a[0]); var side := a[2] if a.size() > 2 else "r"; var m: Node3D = props.get(a[1])
+			if not is_instance_valid(m): m = Arms.model("spade") if a[1] == "spade" else Kit.spawn({"open_book": "make/book_open", "quill": "make/quill"}.get(a[1], "make/book_wren")); props[a[1]] = m; temp.append(m)
+			w.body.hold_in(side, m, PI if a[1] == "open_book" else 0.0); w.body.hand(side, "relax" if a[1] == "open_book" else "grip")
+			if a[1] == "spade" and w != G.hero: _only_spade(m)
 		"unprop": if props.has(a[0]) and is_instance_valid(props[a[0]]): props[a[0]].queue_free(); props.erase(a[0])
 		"show_part": if a[1] == "candles": _candles()
 		"place_grave": G.set_flag("hollis_grave"); if G.main: G.main.refresh_things()
@@ -279,7 +289,7 @@ func _where(a: Actor) -> Vector3: return going[a].origin if going.has(a) else a.
 func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
 	if not skip: going[w] = Transform3D(Basis(Vector3.UP, yaw), to)
 	pace_no += 1; var me := pace_no; stride[w] = me   # a new walk, or being put somewhere, ends the one before
-	w.body.stop(0.2); var v := 4.6 if run else 1.35; var p0 := w.global_position; var d := to - p0; d.y = 0.0; var T := maxf(d.length() / v, 0.05); if skip: w.global_position = to; w.facing = yaw; return
+	w.body.repose = ""; w.body.stop(0.2); var v := 4.6 if run else 1.35; var p0 := w.global_position; var d := to - p0; d.y = 0.0; var T := maxf(d.length() / v, 0.05); if skip: w.global_position = to; w.facing = yaw; return
 	var t := 0.0; var dir := Actor.yaw_of(d)
 	while t < T and is_instance_valid(w) and on and not skip:
 		await get_tree().process_frame
@@ -294,13 +304,17 @@ func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
 func _spade(w: Actor) -> void:
 	var m := Arms.model("spade"); if m == null or not is_instance_valid(w): return
 	m.scale = Vector3.ONE * 0.74; var b := Basis(Vector3.UP, w.facing); m.transform = Transform3D(b * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI * 0.5), w.global_position + b * Vector3(-0.07, 0.60, 0.10)).scaled_local(Vector3.ONE * 0.74); G.main.stage.add_child(m); props.spade = m; temp.append(m)
-	if w is Hero: for q in ["main", "off"]: var g: Dictionary = w.gear[q]; if String(g.get("name", "")).begins_with("spade"): for n in g.nodes: n.visible = false; m.tree_exited.connect(func(): if is_instance_valid(n): n.visible = true)
+	if w is Hero: _only_spade(m)
+
+## There is one spade in this story: while it is standing or held somewhere else, it is not on the gravedigger's back.
+func _only_spade(m: Node3D) -> void:
+	for q in ["main", "off"]: var g: Dictionary = G.hero.gear[q]; if String(g.get("name", "")).begins_with("spade"): for n in g.nodes: n.visible = false; m.tree_exited.connect(func(): if is_instance_valid(n): n.visible = true)
 
 func _prop(n: String, p: Vector3, yaw: float) -> void:
 	var m: Node3D = null
 	match n:
 		"bucket": m = Kit.spawn("props/Bucket_Wooden_1")
-		"book": m = Kit.spawn("props/Book_Stack_1") if Kit.has("props/Book_Stack_1") else Node3D.new()
+		"book": m = Node3D.new(); var b := Kit.spawn("make/book_wren"); m.add_child(b); b.rotation.z = PI / 2; b.position.y = 0.026
 		"arm_from_grave": m = Node3D.new(); var b := Body.create("hollis"); m.add_child(b); b.wear("chest", "gravedigger"); b.wear("hands", "gravedigger"); b.position = Vector3(0, -1.62, 0.1); b.play("cheer", {hold = true}); b.cur_speed = 0.4; Vfx.dust(p, 1.4)
 	if m == null: return
 	m.position = p; m.rotation.y = frame.basis.get_euler().y + yaw; G.main.stage.add_child(m); props[n] = m; temp.append(m)

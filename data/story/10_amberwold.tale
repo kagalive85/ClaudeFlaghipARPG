@@ -17,6 +17,8 @@ wren: I'm not very good at this. Nobody is. You're the first one.
 @shot low wren
 @wait 0.5
 wren [fear]: Aaah!
+@pose wren idle
+@hold wren spade
 @anim wren shovel_whack
 @sfx shovel_clang
 @wait 0.6
@@ -41,8 +43,12 @@ hollis: I know.
 @shot two wren hollis
 wren: I'm Wren. Nobody else came, so I sat with you. It was the first funeral in three hundred years, and there wasn't even a cake.
 @shot close hollis
+@unprop spade
+@hold wren open_book l
+@hold wren quill r
+@pose wren write
 hollis [soft]: You sat vigil. For a stranger.
-@shot close wren
+@shot wide wren 1.9
 wren [warm]: Well, somebody ought to. Did you say anything? At the end? I collect them. Last words. People have had three centuries to work on theirs, and nobody ever gets to use them.
 @shot close hollis
 hollis: I said, "That's different."
@@ -55,6 +61,9 @@ wren: "That's different." Oh, that's *awful*. That's wonderful. I'm putting you 
 hollis: That's a nasty cough.
 wren [amused]: I've had it three hundred years. You get used to it.
 @shot close hollis
+@unprop quill
+@unprop open_book
+@pose wren idle
 hollis: How long was I gone?
 @shot close wren
 wren [soft]: Three days. They've sealed half the valley in amber. Your village too. I thought you should know before you looked.
