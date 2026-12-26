@@ -118,11 +118,11 @@ func _shoot(dt: float) -> void:
 		mv.did = true; if tgt == null or not is_instance_valid(tgt) or not tgt.alive(): return
 		var from := body.bone_at("hand_l") + dir() * 0.3; var to := (tgt.chest() - from).normalized(); Snd.at("bow", from, -10.0, 0.1); var gold: bool = mv.has("mark")
 		for i in mv.n: Bolt.fire(self, from, to.rotated(Vector3.UP, (i - (mv.n - 1) * 0.5) * 0.09) * 44.0, {look = "arrow", mul = 1.0 if mv.n == 1 else 0.6, poise = 7.0, weapon = true, grav = 2.0, seek = tgt, turn = 3.0, hue = Color("c79aff"), gold = gold})
-		if gold: tgt.mark_t = 6.0; Vfx.puff("bigstar", tgt.chest(), "gold", {k = 0.9}); Snd.at("mark", tgt.chest(), -4.0); if G.dir and randf() < 0.6: G.dir.bark("wren.mark")
+		if gold: tgt.mark_t = 12.0 if G.hero.uniq("elspeth") else 6.0; Vfx.puff("bigstar", tgt.chest(), "gold", {k = 0.9}); Snd.at("mark", tgt.chest(), -4.0); if G.dir and randf() < 0.6: G.dir.bark("wren.fight_mark", 26.0)
 	if st_t > 1.5: go("fight")
 
 func _smoke(h: Hero) -> void:
-	smoke_cd = 45.0; Snd.at("throw", chest()); body.play("throw", {blend = 0.08}); go("act"); if G.dir: G.dir.bark("wren.help")
+	smoke_cd = 45.0; Snd.at("throw", chest()); body.play("throw", {blend = 0.08}); go("act"); if G.dir: G.dir.bark("wren.fight_smoke")
 	Hazards.later(0.35, func():
 		var p := h.global_position; for i in 5: Vfx.puff("smoke", p + Vector3(randf_range(-2, 2), 0.6, randf_range(-2, 2)), "phys", {b = Color("b8b0c8"), k = 2.2})
 		Snd.at("smoke", p); h.heal(h.max_hp * 0.10); for f in Actor.near(p, 7.0, 0): if f is Foe and not f.boss: f.afflict("blind", 1.0, 3.5); f.baffle = 3.0; f.rest_t = 2.5)
@@ -140,7 +140,7 @@ func take(hh: Dictionary) -> void:
 	if held or st in ["down", "rise"]: return
 	hp -= hh.dmg * 0.5; body.fx.hit(hh.get("push", Vector3.BACK).normalized(), 0.8); Vfx.leaves(hh.at, "leaf", 6); if randf() < 0.3: Snd.at("wren_hurt", head(), -5.0)
 	if hp <= 0.0:
-		go("down"); body.play("knockback", {hold = true, blend = 0.08}); if G.dir: G.dir.bark("wren.down")
+		go("down"); body.play("knockback", {hold = true, blend = 0.08})
 	elif hh.poise > 30.0 and st != "shoot": body.play("hit_front", {blend = 0.06}); push = hh.get("push", Vector3.ZERO) * 0.5
 func suffer(d: float, _k: String, _s) -> void: hp = maxf(hp - d * 0.3, 1.0)
 

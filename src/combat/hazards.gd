@@ -2,7 +2,7 @@ class_name Hazards
 ## Blasts, warnings on the ground, and places it is unwise to stand.
 
 static func later(t: float, f: Callable) -> void:
-	if G.main and G.main.is_inside_tree(): G.main.get_tree().create_timer(t, false).timeout.connect(func(): if G.hero and is_instance_valid(G.hero): f.call())
+	if G.main and G.main.is_inside_tree(): G.main.get_tree().create_timer(t, false).timeout.connect(func(): if G.hero and is_instance_valid(G.hero) and f.is_valid(): f.call())
 
 ## An instant blast from the hero's side.
 static func burst(p: Vector3, r: float, mul: float, kind: String, src: Actor, o := {}) -> int:

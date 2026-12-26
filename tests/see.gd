@@ -1,0 +1,60 @@
+extends Node
+## Photographs the real game: whole scenes beat by beat, or the hero standing somewhere with the interface on.
+## see.tscn -- --test --out DIR/name [--from quest:step,...] [--region id] [--mark m] [--at x,y,z,yaw] [--play node] [--skip n] [--most n] [--title] [--open page] [--secs t] [--keys "0.5 attack1;..."] [--cam yaw,pitch,zoom] [--bare]
+var main: Main
+var A := {}
+var n := 0
+var out := ""
+var seen_ := 0
+
+func _ready() -> void:
+	load("res://tests/soft.gd").apply(get_viewport()); RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = true; main = load("res://src/main.tscn").instantiate(); add_child(main); process_mode = Node.PROCESS_MODE_ALWAYS; A = Boot.args; out = A.get("out", "/opt/work/out/see"); G.opt.fps = 0; Engine.max_fps = 0; G.opt.vsync = false
+	await get_tree().process_frame
+	if A.has("title"): main.get_node("Ui").show_title(); await frames(int(A.get("wait", 90))); await shot("title"); finish(); return
+	main.slice_ms = 1e9; G.fresh("wayfarer"); main.start_kit(); G.s.lvl = int(A.get("lvl", 6)); G.s.points = 2; G.s.pennies = 340
+	for e in String(A.get("from", "prologue:1")).split(","): var p := e.split(":"); G.s.quests[p[0]] = int(p[1])
+	for h in String(A.get("hours", "")).split(",", false): G.s.hours.append(h)
+	for f in String(A.get("flags", "")).split(",", false): var p := f.split("="); G.s.flags[p[0]] = int(p[1]) if p.size() > 1 else 1
+	for f in String(A.get("sanct", "")).split(",", false): G.s.sanct[f] = 1
+	for i in int(A.get("fires", 0)): G.s.fires.append("fire%d" % (i + 1))
+	for i in int(A.get("rites", 0)): G.s.rites["test%d" % i] = {n = i, good = 3}
+	if G.q("prologue") >= 6: G.s.scythe = true; for q in [["main", "sword_iron"], ["off", "bow_iron"]]: G.s.worn[q[0]] = Items.roll(G.s.lvl, {base = q[1], rarity = "fine"})
+	if G.q("first_funeral") >= 1: G.s.flags["wren_with"] = 1
+	for id in String(A.get("seen", "")).split(",", false): G.s.seen["node:" + id] = 1
+	var o := {quiet = true}; if A.has("at"): o.at = Array(String(A.at).split(",")).map(func(x): return float(x))
+	var t0 := Time.get_ticks_msec(); await main.travel(A.get("region", "amberwold"), A.get("mark", ""), o); print("travelled in %d ms" % (Time.get_ticks_msec() - t0)); G.ui.fade.color.a = 0.0; G.bus.quest.emit("")
+	if A.has("cam"): var c := String(A.cam).split(","); G.cam.yaw = deg_to_rad(float(c[0])); G.cam.pitch = float(c[1]); G.cam.zoom = float(c[2])
+	if A.has("foes"): for f in String(A.foes).split(";"): var q := f.split(","); var h: Hero = G.hero; var p := h.global_position + h.dir() * float(q[2]) + h.dir().cross(Vector3.UP) * float(q[1]); p.y = main.floor_at(p + Vector3(0, 2, 0)) + 0.05; Foe.spawn(q[0], p, G.s.lvl, {awake = true, arena = true, yaw = h.facing + PI, elite = q.size() > 3})
+	if A.has("play"):
+		G.dir.on_beat = beat; for nd in String(A.play).split(","): seen_ = 0; await G.dir.play(nd)
+		G.dir.on_beat = Callable(); finish(); return
+	if A.has("keys"): _keys(A.keys)
+	if A.has("open"): await frames(20); G.ui.open(A.open, A.get("arg", "")); await frames(40); await shot("page"); finish(); return
+	var at := String(A.get("secs", "1.5")).split(","); var t := 0.0
+	for s in at: await frames(int((float(s) - t) * 30.0)); t = float(s); await shot(s.replace(".", "_"))
+	finish()
+
+func _keys(s: String) -> void:
+	for p in s.split(";"):
+		var e: PackedStringArray = p.strip_edges().split(" ", false); if e.size() < 2: continue
+		_key(float(e[0]), e)
+func _key(t: float, e: PackedStringArray) -> void:
+	await get_tree().create_timer(t).timeout
+	match e[1]:
+		"move": Keys.stick = Vector2(float(e[2]), float(e[3])); await get_tree().create_timer(float(e[4])).timeout; Keys.stick = Vector2.ZERO
+		"hold": Keys.forced[e[2]] = true; Keys.fake(e[2]); await get_tree().create_timer(float(e[3])).timeout; Keys.forced.erase(e[2])
+		"toll": G.hero.toll = 100.0
+		_: Keys.fake(e[1])
+
+func frames(k: int) -> void: for i in k: await get_tree().process_frame
+func beat() -> void:
+	seen_ += 1; if seen_ <= int(A.get("skip", 0)): return
+	if n >= int(A.get("most", 99)): G.dir.skip = true; return
+	await shot("%02d" % (seen_)); print("   %s | %s" % [G.dir.node, G.ui.line_text() if G.ui.has_method("line_text") else ""])
+
+func shot(name_: String) -> void:
+	n += 1; get_tree().paused = false; var p := main.process_mode; get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true
+	# Let time stand still while the picture settles.
+	main.process_mode = Node.PROCESS_MODE_DISABLED; for i in int(A.get("settle", 3)): await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, name_]); RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = true; main.process_mode = p; print("SHOT %s_%s.png" % [out, name_])
+func finish() -> void: print("SHOTSDONE"); get_tree().quit()

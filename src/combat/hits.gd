@@ -11,10 +11,10 @@ static func strike(src: Actor, t: Actor, o: Dictionary) -> Dictionary:
 	if t.has("shock"): d *= 1.2
 	if t.has("frozen"): d *= 1.35 + 0.25 * Skills.rank("brittle"); cc += 100.0 if o.get("heavy", false) else 0.0
 	if t.st in ["stagger", "down"]: d *= 1.25
-	var crit: bool = o.get("crit", false) or randf() * 100.0 < cc; var back := src.dir().dot(t.dir()) > 0.45
+	var twice := false; var crit: bool = o.get("crit", false) or randf() * 100.0 < cc; var back := src.dir().dot(t.dir()) > 0.45
 	if mine:
 		if h.sure_crit > 0: crit = true; d *= 1.0 + 0.25 * Skills.rank("patience")
-		if h.riposte > 0.0: crit = true; d *= 1.0 + 0.5 * Skills.rank("riposte"); h.riposte = 0.0
+		if h.riposte > 0.0: twice = h.uniq("lucans_oath"); crit = true; d *= 1.0 + 0.5 * Skills.rank("riposte"); h.riposte = 0.0
 		if back: d *= 1.0 + 0.2 * Skills.rank("behind")
 		if back and Skills.calling("nightjar", 2) and t is Foe and not t.awake and not t.boss: d = maxf(d, t.max_hp * 1.2); crit = true
 		d *= 1.0 + 0.01 * Skills.rank("momentum") * mini(h.combo_n, 20); if h.set_five("noon") and h.combo_n % 10 == 9: Hazards.burst(t.global_position, 3.0, 1.2, "sun", h)
@@ -34,6 +34,7 @@ static func strike(src: Actor, t: Actor, o: Dictionary) -> Dictionary:
 	var hit := {src = src, dmg = d, kind = kind, poise = o.get("poise", 10.0) * (1.0 + h.stat("poise") / 100.0 + 0.15 * Skills.rank("poise")) * (1.4 if back else 1.0), push = o.get("push", src.dir() * 2.0), launch = o.get("launch", 0.0), crit = crit, heavy = o.get("heavy", false), at = o.get("at", t.chest()), status = stat, tag = o.get("tag", ""), back = back}
 	t.take(hit)
 	if mine: h.landed(t, hit, o)
+	if twice: Hazards.later(0.13, func(): if is_instance_valid(t) and t.alive(): Vfx.puff("bigstar", t.chest(), "gold", {k = 0.9}); Snd.at("crit", t.chest(), -2.0); t.take(hit.duplicate()))
 	return hit
 
 ## A foe's blow against whoever it can reach.

@@ -103,7 +103,7 @@ func can() -> bool:
 func check() -> void:
 	var ok := G.test(it.get("g", "")); if ok == shown and has_meta("ok"): return
 	set_meta("ok", 1); shown = ok; visible = ok; if parts_.has("body"): parts_.body.process_mode = Node.PROCESS_MODE_INHERIT if ok else Node.PROCESS_MODE_DISABLED
-	for n in Npc.list: if n.has_meta("thing") and n.get_meta("thing") == self: n.visible = ok
+	for n in Npc.list: if n.has_meta("thing") and n.get_meta("thing") == self: n.shown = ok; n.visible = ok
 func refresh() -> void:
 	if kind == "sanct": _sanct()
 	if kind == "first_grave" and G.flag("hollis_grave") and parts_.get("stone") == null: parts_.stone = add("make/headstone_2"); if parts_.stone: parts_.stone.position = Vector3(0, 0, -1.4)
@@ -201,17 +201,24 @@ func swing(t: float) -> void:
 		if t <= 0.0: l.rotation.y = q[1]
 		else: create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).tween_property(l, "rotation:y", q[1], t)
 
+## People come and go with the tale: one who has not arrived yet is made when they do, one who has moved on is put away.
+func people() -> void:
+	var w: String = it.who; var here: bool = not G.done("npc_" + w) and (it.has("model") or not G.main.quests.npc(w).is_empty()); var n = parts_.get("npc")
+	if n != null and is_instance_valid(n):
+		if n.held or n.has_meta("gone"): return
+		n.shown = here and shown; n.visible = n.shown; n.collision_layer = 0 if n.still or not n.shown else 8
+	elif here and not parts_.has("coming"): _npc()
 func _npc() -> void:
 	var w: String = it.who; if G.done("npc_" + w): reach = 0.0; return
 	var q: Dictionary = {model = it.model, title = "", pose = it.get("pose", "idle"), still = true, freeze = it.get("freeze", 0.0)} if it.has("model") else G.main.quests.npc(w) if G.main else {}; reach = 0.0; if q.is_empty(): return
-	q.salt = hash(Vector2i(int(global_position.x), int(global_position.z))); if it.has("dye"): q.dye = it.dye
+	parts_.coming = 1; q.salt = hash(Vector2i(int(global_position.x), int(global_position.z))); if it.has("dye"): q.dye = it.dye
 	var n := Npc.make(w, q.model, q); n.set_meta("thing", self); if q.has("verb"): n.set_meta("verb", q.verb)
-	(G.main.stage if G.main else get_parent()).add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_position + Vector3(0, 0.05, 0), global_basis.get_euler().y); n.visible = shown; parts_.npc = n
+	(G.main.stage if G.main else get_parent()).add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_position + Vector3(0, 0.05, 0), global_basis.get_euler().y); n.shown = shown; n.visible = shown; parts_.npc = n; parts_.erase("coming")
 
 ## Sanctuary buildings: a ruin until they are rebuilt.
 func _sanct() -> void:
 	var k := skey(); var on := int(G.s.sanct.get(k, 0)) > 0; if model: model.queue_free(); model = null
-	var p := "sanct/%s%s" % [k, "" if on else "_ruin"]; model = add(p); solid(p); if on: G.main.quests.settle_sanct(self, k) if G.main and G.main.quests else null
+	var p := "sanct/%s%s" % [k, "" if on else "_ruin"]; model = add(p); solid(p); if on and G.main and G.main.quests: G.main.quests.settle_sanct(self, k)
 
 ## Gravesight: hidden things burn through the dark.
 func glow(on: bool) -> void:

@@ -23,7 +23,7 @@ var cells := {}
 var wind_t := 0.0
 
 const LOOK := {
-	"amberwold": {ramp = ["c4501a", "e0982e", "8f2a14"], ramp2 = ["d8a234", "c96f22", "a3b03a"], bush = ["b8662a", "8f8a34", "a33a1c"], tone = ["b08a36", "86803a"], grass = ["3a3012", "c9a040", "8f9238", "cf6a2a"], amt = 0.30, rock = "a89a90"},
+	"amberwold": {ramp = ["c4501a", "e0982e", "8f2a14"], ramp2 = ["d8a234", "c96f22", "a3b03a"], bush = ["b8662a", "8f8a34", "a33a1c"], tone = ["b08a36", "86803a"], grass = ["3a3012", "c4a048", "8f9440", "bd7c38"], amt = 0.30, rock = "a89a90"},
 	"waiting": {ramp = ["7d8f9c", "9fb4c2", "5f7284"], ramp2 = ["8fa3ae", "6f8794", "a9bcc8"], bush = ["6d7f86", "8b9da6", "566a72"], tone = ["9aa6ac", "7f8c8a"], grass = ["3a4646", "a9b8b4", "8fa09a", "c3cfcf"], amt = 0.25, own = 0.6, moss = 0.15, rock = "8f9cab"},
 	"overbloom": {ramp = ["f08cb4", "ffc4d4", "d8659c"], ramp2 = ["9ccc58", "f6b4c8", "6fae48"], bush = ["6fae42", "e07aa6", "93c85a"], leaf = ["5fa040", "8cc858", "4a8c4c"], petal = ["ff9ac0", "fff0e0", "c49af2"], tone = ["7faa44", "62994a"], grass = ["2c5226", "a2d25a", "6cb45a", "ee9cc0"], amt = 0.40, own = 0.35, moss = 0.9, rock = "98a094"},
 	"glassnoon": {ramp = ["b8a24a", "d8bf62", "8f8a3a"], ramp2 = ["a8a04a", "cdb55a", "7f8438"], bush = ["b09a48", "8a8a3c", "cbb060"], leaf = ["b8a060", "d0bc78", "948a48"], petal = ["f0c860", "f8e8c0", "f0907a"], tone = ["d8b06a", "c8924a"], grass = ["5a4420", "e0c070", "c9a24e", "e8d49a"], amt = 0.30, own = 0.9, moss = 0.0, rock = "c99a6a"},
@@ -133,7 +133,7 @@ func _feed(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("region", size); m.set_shader_parameter("lo", lo); m.set_shader_parameter("span", hi - lo)
 
 func _terrain() -> void:
-	var g: String = data.get("ground", id); var L: Dictionary = LOOK.get(g, LOOK.amberwold); ground = ShaderMaterial.new(); ground.shader = Mats.shader("terrain"); _feed(ground); ground.set_shader_parameter("col_set", load("res://assets/textures/ground/%s_col.jpg" % g)); ground.set_shader_parameter("nrm_set", load("res://assets/textures/ground/%s_nrm.jpg" % g)); ground.set_shader_parameter("ripple", {"glassnoon": 1.0, "stillwater": 0.55}.get(g, 0.0)); ground.set_shader_parameter("tone_a", Color(L.tone[0])); ground.set_shader_parameter("tone_b", Color(L.tone[1])); ground.set_shader_parameter("tone_amt", L.amt)
+	var g: String = data.get("ground", id); var L: Dictionary = LOOK.get(g, LOOK.amberwold); ground = ShaderMaterial.new(); ground.shader = Mats.shader("terrain"); _feed(ground); ground.set_shader_parameter("sward_a", Color(L.grass[1])); ground.set_shader_parameter("sward_b", Color(L.grass[2])); ground.set_shader_parameter("sward_c", Color(L.grass[3])); ground.set_shader_parameter("col_set", load("res://assets/textures/ground/%s_col.jpg" % g)); ground.set_shader_parameter("nrm_set", load("res://assets/textures/ground/%s_nrm.jpg" % g)); ground.set_shader_parameter("ripple", {"glassnoon": 1.0, "stillwater": 0.55}.get(g, 0.0)); ground.set_shader_parameter("tone_a", Color(L.tone[0])); ground.set_shader_parameter("tone_b", Color(L.tone[1])); ground.set_shader_parameter("tone_amt", L.amt)
 	if data.has("glow"): ground.set_shader_parameter("glow_col", Color(data.glow))
 	var T := 64.0; var k := int(size / T)
 	for lv in 4:
@@ -144,11 +144,11 @@ func _terrain() -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = ground; mi.position = Vector3(x, 0, z); mi.custom_aabb = AABB(Vector3(0, a - 8, 0), Vector3(T, b - a + 14, T)); mi.visibility_range_begin = near; mi.visibility_range_end = far; mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if lv == 1 else GeometryInstance3D.GI_MODE_DISABLED; add_child(mi)
 	var sh := HeightMapShape3D.new(); sh.map_width = n; sh.map_depth = n; sh.map_data = H; var b := StaticBody3D.new(); b.name = "Ground"; b.collision_layer = 1 | 64; b.collision_mask = 0; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs); add_child(b)
 	# grass: near tufts, far clumps, litter scraps, flowers
-	var c: Array = L.grass; var kinds: Array = data.get("sward", [["blade", 0.36, 200, 34.0, 0.0, 0.40, 0.22, 0.0, 1.0], ["clump", 0.95, 210, 96.0, 32.0, 0.52, 0.30, 0.0, 1.0], ["leaf", 0.55, 110, 30.0, 0.0, 0.16, 0.30, 1.0, 0.55], ["flower", 1.35, 80, 52.0, 0.0, 0.46, 0.55, 0.0, 0.18]])
+	var c: Array = L.grass; var kinds: Array = data.get("sward", [["blade", 0.31, 220, 33.0, 0.0, 0.38, 0.22, 0.0, 1.0], ["clump", 0.95, 210, 96.0, 32.0, 0.52, 0.30, 0.0, 1.0], ["leaf", 0.55, 110, 30.0, 0.0, 0.16, 0.30, 1.0, 0.55], ["flower", 1.35, 80, 52.0, 0.0, 0.46, 0.55, 0.0, 0.18]])
 	for q in kinds:
 		var m := ShaderMaterial.new(); m.shader = Mats.shader("grass"); _feed(m); var i := 0
 		for p in ["cell", "count", "reach", "inner", "tall", "need", "litter_like", "rare"]: m.set_shader_parameter(p, float(q[i + 1])); i += 1
-		m.set_shader_parameter("root", Color(c[0])); m.set_shader_parameter("tip_a", Color(c[1])); m.set_shader_parameter("tip_b", Color(c[2])); m.set_shader_parameter("tip_c", Color(c[3])); m.set_shader_parameter("seed", grass.size() * 3.7)
+		m.set_shader_parameter("root", Color(c[0])); m.set_shader_parameter("tip_a", Color(c[1])); m.set_shader_parameter("tip_b", Color(c[2])); m.set_shader_parameter("tip_c", Color(c[3])); m.set_shader_parameter("seed", grass.size() * 3.7); m.set_shader_parameter("of_ground", 1.0 if q[0] in ["blade", "clump", "reed"] else 0.0)
 		if q[0] == "leaf": m.set_shader_parameter("root", Color(L.ramp[2])); m.set_shader_parameter("tip_a", Color(L.ramp[0])); m.set_shader_parameter("tip_b", Color(L.ramp[1])); m.set_shader_parameter("tip_c", Color(L.ramp[2]))
 		if q[0] == "flower": var f: Array = data.get("flower", ["f2d8a0", "d86a3a", "b04a6a"]); m.set_shader_parameter("tip_a", Color(f[0])); m.set_shader_parameter("tip_b", Color(f[1])); m.set_shader_parameter("tip_c", Color(f[2]))
 		grass.append(m); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Sward.mesh(q[0]); mm.instance_count = int(q[2]) * int(q[2]); mm.custom_aabb = AABB(Vector3(-600, -300, -600), Vector3(1200, 900, 1200)); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "Sward_" + q[0]; add_child(mi)

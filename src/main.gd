@@ -99,6 +99,7 @@ func clear_stage() -> void:
 	G.hero = null; G.wren = null; G.region = null; zones.clear(); boss_foe = null; war = false; Actor.rate = 1.0; Engine.time_scale = 1.0; slow_t = 0.0
 	if stage: stage.queue_free(); stage = null; Vfx.root = null; await get_tree().process_frame
 
+var slice_ms := 28.0           # how long the world may be built in one go before a frame is drawn
 func travel(region: String, mark := "", o := {}) -> void:
 	loading = true; playing = false; var P: Dictionary = PLACES[region]; G.busy += 1; Snd.hush_voice()
 	if G.hero and is_instance_valid(G.hero): G.s.hp = G.hero.hp; G.s.breath = G.hero.breath; G.s.toll = G.hero.toll
@@ -107,7 +108,7 @@ func travel(region: String, mark := "", o := {}) -> void:
 	await clear_stage(); G.s.region = region; if not region in G.s.places: G.s.places.append(region)
 	stage = Node3D.new(); stage.name = "Stage"; stage.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(stage); if G.atmos == null: G.atmos = Atmos.new(); G.atmos.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(G.atmos); apply_opt()
 	mood_name = mood_now(); G.atmos.mood(mood_name); Vfx.root = Node3D.new(); Vfx.root.name = "Vfx"; Vfx.root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; stage.add_child(Vfx.root)
-	var r := Region.new(); G.region = r; stage.add_child(r); r.step_ms = 28.0; await r.build(region)
+	var r := Region.new(); G.region = r; stage.add_child(r); r.step_ms = slice_ms; await r.build(region)
 	var h := Hero.new(); stage.add_child(h); G.hero = h; h.build(); var xf := Transform3D(); if o.has("at") and o.at.size() >= 4: xf = Transform3D(Basis(Vector3.UP, o.at[3]), Vector3(o.at[0], o.at[1], o.at[2]))
 	else: xf = stage_mark(mark if mark != "" else r.data.get("start", "start"))
 	put_hero(xf); G.atmos.follow = h; var c: Cam = G.cam; if c == null or not is_instance_valid(c): c = Cam.new(); c.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(c); G.cam = c
@@ -198,6 +199,7 @@ func open_zone(z: Dictionary, o := {}) -> Array:
 	z.on = true; var r := RandomNumberGenerator.new(); r.seed = hash(z.d.id); var i := 0; var L: Array = z.d.foes; var yaw0 := r.randf() * TAU
 	for k in L:
 		var a := yaw0 + i * TAU / L.size() + r.randf_range(-0.3, 0.3); var rad: float = z.d.r * (0.25 + 0.45 * r.randf()); var x: float = z.d.x + sin(a) * rad; var y: float = z.d.z + cos(a) * rad; var g := floor_at(Vector3(x, G.region.h(x, y) + 1.6 if G.region.H.size() else z.d.get("y", 0.0) + 1.6, y)); var el: bool = i == 0 and z.d.get("tier", "") in ["great", "elite"] or (L.size() >= 4 and r.randf() < 0.08 and lvl_ok()); var f := Foe.spawn(k, Vector3(x, g + 0.05, y), level_for(int(z.d.lv)), {zone = z.d.id, elite = el, yaw = a + PI}.merged(_army(z.d, i), true).merged(o, true)); z.foes.append(f); i += 1
+		if f.boss: f.on_dead = func(_h = {}): quests._boss_down(f)
 	return z.foes
 ## On a battlefield every second soldier belongs to the other side, in the other side's colours.
 func _army(d: Dictionary, i: int) -> Dictionary: return {} if not d.get("war", false) else {war = true, team = 3, dye = "meridian"} if i % 2 else {war = true}
@@ -220,6 +222,14 @@ func boss_phase(f: Foe, n: int, p: Dictionary) -> void:
 	if n > 0: slow(0.35, 0.8); G.cam.shake(0.8)
 	quests.on_phase(f, n)
 
+## The dead king's dog still likes a fight, if you wear his collar.
+func hound() -> void:
+	var h: Hero = G.hero; var p := h.global_position - h.dir() * 1.6; p.y = floor_at(p + Vector3(0, 2, 0)); var d := Foe.spawn("frost_hound", p + Vector3(0, 0.05, 0), G.s.lvl, {team = 0, awake = true, arena = true, yaw = h.facing, title = "A good dog"}); d.collision_layer = 0; d.set_meta("noloot", 1)
+	d.body.fx_set("rimglow", Color(0.35, 1.0, 0.85, 1.8)); d.body.fx_set("seen", 0.62); Vfx.pillar(p, "soul", 5.0, 0.7, 0.7); Vfx.puff("rise", p, "soul"); Snd.at("hound_roar", p, -2.0)
+	await get_tree().create_timer(16.0, false).timeout
+	if is_instance_valid(d) and not d.dead: Vfx.puff("rise", d.global_position, "soul"); Vfx.dissolve(d.body, "soul", 0.9); d.st = "scene"; await get_tree().create_timer(1.0, false).timeout
+	if is_instance_valid(d) and not d.dead: d.queue_free()
+
 func boss_start(f: Foe, tune := "") -> void:
 	boss_foe = f; G.ui.boss(f); Snd.music(tune if tune != "" else f.def.get("music", "boss_beast"), 1.0)
 func boss_over() -> void: boss_foe = null; G.ui.boss(null); Snd.music(tune_for(), 3.0)
@@ -228,6 +238,7 @@ func felled(f: Foe, h := {}) -> void:
 	var d := f.def; G.s.stat.kills += 1; G.s.seen[f.kind_id] = int(G.s.seen.get(f.kind_id, 0)) + 1; var tier: String = d.get("tier", "common"); if f.elite: tier = "great" if tier in ["good", "great"] else "good"
 	if f.boss: tier = "boss"
 	var xp: float = d.get("xp", 10) * (1.0 + 0.13 * (f.lvl - 1)) * (2.4 if f.elite else 1.0) * (1.0 + G.hero.stat("xp") / 100.0) * f.rite_bonus * (1.0 + 0.4 * G.s.ng); Skills.gain(xp); G.ui.number(f.head(), xp, "xp"); G.hero.give_toll(6.0 if not f.boss else 40.0); if G.hero.uniq("unfinished"): G.hero.honed = mini(G.hero.honed + 1, 30)
+	if G.hero.uniq("wedding_band"): G.hero.heal(G.hero.max_hp * (0.03 if not f.boss else 0.2))
 	if Arena.now and is_instance_valid(Arena.now): Arena.now.fell(f)
 	if f.scene_only or f.has_meta("noloot"): return
 	var p: int = int(Items.pennies(tier, f.lvl) * (1.0 + G.hero.stat("gold") / 100.0)); Drop.pennies(f.global_position, p); for it in Items.drop(tier, f.lvl, PLACES[G.s.region].court): Drop.item(f.global_position, it)
@@ -238,8 +249,9 @@ func felled(f: Foe, h := {}) -> void:
 	if with_wren() and randf() < 0.06: G.dir.bark("wren.combo", 60.0)
 	quests.on_fell(f)
 
-func give_mat(m: String, n := 1) -> void: G.s.mats[m] = int(G.s.mats.get(m, 0)) + n; G.ui.loot_line("%s ×%d" % [Items.MATS[m][0], n], Color(Items.MATS[m][1]), "mat")
-func give_herb(k: String, n := 1) -> void: G.s.herbs[k] = int(G.s.herbs.get(k, 0)) + n; G.ui.loot_line("%s ×%d" % [Items.HERBS[k][0], n], Color(Items.HERBS[k][1]), "herb")
+func extra() -> int: return 1 if G.hero and G.hero.uniq("nine") and randf() < 0.4 else 0
+func give_mat(m: String, n := 1) -> void: n += extra(); G.s.mats[m] = int(G.s.mats.get(m, 0)) + n; G.ui.loot_line("%s ×%d" % [Items.MATS[m][0], n], Color(Items.MATS[m][1]), "mat")
+func give_herb(k: String, n := 1) -> void: n += extra(); G.s.herbs[k] = int(G.s.herbs.get(k, 0)) + n; G.ui.loot_line("%s ×%d" % [Items.HERBS[k][0], n], Color(Items.HERBS[k][1]), "herb")
 func give_pennies(n: int) -> void: G.s.pennies += n; G.ui.loot_line("%d pennies" % n, Color("ffd76a"), "coin"); G.bus.stats.emit()
 func give_gem(g: String) -> void: G.s.gems[g] = int(G.s.gems.get(g, 0)) + 1; G.ui.loot_line(Items.gem_name(g), Color(Items.GEMS[g.get_slice(":", 0)].col), "gem")
 func give_item(it: Dictionary) -> void:
@@ -254,7 +266,9 @@ func _leveled(n: int) -> void:
 	h.refresh(); h.hp = h.max_hp; h.breath = h.max_breath; Vfx.pillar(h.global_position, "soul", 10.0, 1.2, 1.4); Vfx.shock(h.global_position, 4.0, "soul"); Vfx.puff("rise", h.global_position, "gold", {more = 2.0}); Snd.ui("level"); G.ui.level_up(n); G.bus.lesson.emit("skills"); G.dir.bark("hollis.level", 90.0)
 
 # ------------------------------------------------------------------ things to use
-func refresh_things() -> void: for t in Thing.list: t.check()
+func refresh_things() -> void:
+	for t in Thing.list.duplicate():
+		t.check(); if t.kind == "npc": t.people()
 
 func _nearest() -> void:
 	var h: Hero = G.hero; var best = null; var bs := 1e9

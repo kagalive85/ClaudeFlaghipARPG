@@ -53,18 +53,21 @@ func near(m: String, r: float) -> bool: return G.region.data.marks.has(m) and G.
 func _advanced(id: String) -> void:
 	var b: Dictionary = BOOK.get(id, {}); if b.is_empty(): return
 	var n := G.q(id); var big: bool = b.get("main", false)
-	if n >= 9:
+	if n >= last(id):
 		Snd.ui("quest_done"); G.ui.banner(b.name, "It is done" if big else "Finished")
 		if not big: Skills.gain(Skills.xp_for(G.s.lvl) * 0.28); G.main.give_pennies(60 + 14 * int(G.s.lvl)); _reward(id)
 	elif n == 1 and id != "prologue": Snd.ui("quest_new"); G.ui.banner(b.name, "" if big else "A new errand")
 	else: Snd.ui("quest_step", -4.0)
-	if n < 9 and b.steps.has(n) and (G.s.tracked == "" or b.get("main", false) or n == 1): G.s.tracked = id
-	if n >= 9 and G.s.tracked == id: G.s.tracked = _next_main()
+	if n < last(id) and b.steps.has(n) and (G.s.tracked == "" or b.get("main", false) or n == 1): G.s.tracked = id
+	if n >= last(id) and G.s.tracked == id: G.s.tracked = _next_main()
 	G.ui.track(); if G.main: G.main.refresh_things()
 
+## The prologue has one step more than the other tales, so ask here instead of comparing with nine.
+static func last(id: String) -> int: return 10 if id == "prologue" else 9
+static func running(id: String) -> bool: return G.q(id) > 0 and G.q(id) < last(id)
 func _next_main() -> String:
-	for id in ["prologue", "first_funeral", "the_patient_king", "mother_of_may", "the_noon_prince", "the_long_autumn"]: if G.q(id) > 0 and G.q(id) < 9: return id
-	for id in BOOK: if G.q(id) > 0 and G.q(id) < 9: return id
+	for id in ["prologue", "first_funeral", "the_patient_king", "mother_of_may", "the_noon_prince", "the_long_autumn"]: if running(id): return id
+	for id in BOOK: if running(id): return id
 	return ""
 
 func _reward(id: String) -> void:
@@ -96,7 +99,8 @@ func goal(id: String) -> Array:
 func _kind(v: String) -> Array:
 	if v == "seal":
 		var S := [["marshal", "frozen_lake"], ["cupbearer", "ice_kitchen"], ["chamberlain", "long_bridge"]].filter(func(q): return G.region.data.marks.has(q[1])).map(func(q): return [G.region.mark(q[1]).origin, bool(G.flag("item_seal_" + q[0]))])
-		if S.size() == 3 and G.flag("braziers") and not S[1][1]:       # the kitchen's own fires, once we know about them
+		if S.size() == 3 and G.flag("braziers") and not S[1][1]:
+			# the kitchen's own fires, once we know about them
 			for t in Thing.list: if t.it.get("group", "") == "brazier" and not t.used: S[1][0] = t.global_position; break
 		return S
 	return Thing.list.filter(func(t): return t.kind == v or t.it.get("group", "") == v).map(func(t): return [t.global_position, t.used])
@@ -224,7 +228,7 @@ func boss(id: String, p: Vector3, yaw: float, o := {}) -> Foe:
 
 func _boss_down(f: Foe) -> void:
 	var id := f.kind_id; G.main.boss_over(); G.main.slow(0.25, 1.6); if TROPHY.has(id) and not id in G.s.trophies: G.s.trophies.append(id); if int(G.s.sanct.get("hall", 0)): G.toast("A relic for the trophy hall: %s" % TROPHY[id][0], "good")
-	await get_tree().create_timer(3.2, true, false, true).timeout; for e in Foe.list: if e != f and e.alive() and not e.boss: e.die()
+	await get_tree().create_timer(3.2, true, false, true).timeout; for e in Foe.list: if is_instance_valid(f) and e != f and e.alive() and not e.boss and e.dist(f) < 45.0: e.die()
 	match id:
 		"hern": f.visible = false; G.s.hours.append("hern"); G.quest("first_funeral", 6); await G.dir.play("hern.end"); await _home("oak_gate")
 		"orrin": f.visible = false; G.s.hours.append("orrin"); G.quest("the_patient_king", 6); await G.dir.play("orrin.end"); await _visit(); G.quest("the_patient_king", 9); await _home("gallery_door"); _all_hours()
@@ -265,9 +269,7 @@ func shrine(_id: String) -> void:
 
 func dig_grave(t: Thing) -> void:
 	var h: Hero = G.hero; h.face(t.global_position); h.go("use"); h.body.play("dig", {hold = true}); for i in 4: Hazards.later(0.3 + i * 0.75, func(): Vfx.dust(t.global_position, 1.2); Snd.at("dig", t.global_position))
-	await get_tree().create_timer(0.2 if G.bot else 3.2, false).timeout; h.body.stop(0.3); h.go("move"); G.quest("prologue", 2); await G.dir.play("prologue.dug"); G.main.refresh_things(); _npcs()
-
-func _npcs() -> void: for t in Thing.list: if t.kind == "npc" and not t.parts_.has("npc"): t._npc()
+	await get_tree().create_timer(0.2 if G.bot else 3.2, false).timeout; h.body.stop(0.3); h.go("move"); G.quest("prologue", 2); await G.dir.play("prologue.dug"); G.main.refresh_things()
 
 func _bury(who: String) -> void:
 	if G.q("first_funeral") == 7: await G.main.travel("amberwold", "ashgrove_plot", {quiet = true}); await G.dir.play("tansy.after"); await G.main.last_rite(who, null); G.quest("first_funeral", 9); for q in ["the_patient_king", "mother_of_may", "the_noon_prince"]: if G.q(q) == 0: G.quest(q, 1)
@@ -324,7 +326,7 @@ func _group(g: String) -> void:
 var bell_n := 0
 func bell(t: Thing) -> void:
 	var i: int = t.it.n; var p := Snd.at("bell_ice", t.global_position, 2.0, 0.0); if p: p.pitch_scale = [0.75, 0.9, 1.0, 1.2][i]
-	Vfx.mark(t.global_position, "ring", 3.0, Color("bfe6ff"), {t = 0.5}); if i == bell_n: bell_n += 1; G.toast("%d of 4" % bell_n, "info")
+	Vfx.mark(t.global_position, "wave", 3.0, Color("bfe6ff"), {t = 0.5}); if i == bell_n: bell_n += 1; G.toast("%d of 4" % bell_n, "info")
 	else: bell_n = 1 if i == 0 else 0; G.toast("The note sours. Lowest first.", "bad")
 	if bell_n >= 4 and G.q("choir_under_ice") == 1: G.quest("choir_under_ice", 2); Snd.ui("choir_resolve"); for q in Thing.list: if q.kind == "bell": q.used = true
 
@@ -445,7 +447,8 @@ func talk(n: Npc) -> void:
 		"tibb": node = "tea.start" if G.q("tea_at_battle") == 0 else "tea.done" if G.q("tea_at_battle") == 2 else ""
 		"sabbas": node = "shade.meet"
 		"private": node = "ling.soldier"
-		"spearman", "watchman", "beekeeper", "dog", "lovers", "midwife", "footman": node = "ling." + w
+		"spearman": node = "ling.spear"
+		"watchman", "beekeeper", "dog", "lovers", "midwife", "footman": node = "ling." + w
 		"trader": G.dir.bark("trader.greet", 4.0, n); G.ui.open("shop", "trader"); return
 	if node == "":
 		G.dir.bark({"villager_f1": "villager.", "villager_f2": "villager.", "villager_m1": "villager.", "villager_m2": "villager.", "villager_m3": "villager.", "baker": "villager."}.get(w, w + ".") + ("before" if pr < 6 else "snow" if fd >= 6 else "amber") if w.begins_with("villager") or w == "baker" else w + ".greet", 2.0, n); return
@@ -498,6 +501,7 @@ func fireside() -> void:
 
 func whisper(id: String) -> void:
 	var k := id.trim_prefix("whisper_"); var node := "whisper.%s%s" % [WHISPER.get(k.left(1), "hart"), k.substr(1)]; G.dir.bark(node); Skills.gain(Skills.xp_for(G.s.lvl) * 0.06); G.s.seen["node:" + node] = 1; var set_ = G.s.stones.filter(func(x): return String(x).begins_with("whisper_" + k.left(1))).size(); G.toast("Whisperstone %d of 5" % set_, "secret")
+	get_tree().create_timer(9.0, false).timeout.connect(func(): _wren_says("wren.whisper", 0.5, 60.0))
 	if set_ == 5: Snd.ui("secret"); G.s.points += 1; G.toast("A whole story told. +1 ability point", "good")
 	if G.s.stones.size() >= 25 and not G.done("all_stones"): G.mark("all_stones"); G.main.give("candle")
 
@@ -520,7 +524,23 @@ func _super(t: Thing) -> void:
 	var id: String = t.it.boss; t.reach = 0.0; Snd.ui("bell_wrong"); G.cam.shake(0.8); Vfx.shock(t.global_position, 12.0, "soul", true); G.quest({"unpaid_toll": "unpaid_toll", "grandmother_moth": "moth", "first_grave": "first_grave"}[id], 1); G.dir.bark({"unpaid_toll": "unpaid.intro", "grandmother_moth": "moth.intro", "first_grave": "firstgrave.intro"}[id]); await get_tree().create_timer(2.0, false).timeout; var f := boss(id, t.global_position, G.hero.facing + PI, {lv = maxi(G.s.lvl, int(t.it.get("lv", 16)))}); Vfx.appear(f.body, 1.2)
 
 # ------------------------------------------------------------------ talk on the road, and teaching
+var was_fight := false
+var low_t := 0.0
+var near_t := 0.0
+func _wren_says(n: String, chance: float, cd: float) -> void: if G.main.with_wren() and randf() < chance: G.dir.bark(n, cd)
+func _notice() -> void:
+	var h: Hero = G.hero; var f: bool = h.fighting() and Foe.list.any(func(e): return e.alive() and e.awake and e.team == 1 and not e.war and e.dist(h) < 24.0)
+	if f and not was_fight: _wren_says("wren.fight_boss" if Foe.list.any(func(e): return e.boss and e.awake and e.alive()) else "wren.fight_start", 0.45, 50.0)
+	was_fight = f; low_t -= 0.3; near_t -= 0.3
+	if f and low_t <= 0.0 and h.hp < h.max_hp * 0.28 and not h.dead: low_t = 40.0; G.dir.bark("wren.fight_low" if G.main.with_wren() and randf() < 0.7 else "hollis.low", 30.0)
+	if f or near_t > 0.0 or not G.main.with_wren(): return
+	near_t = 1.2; for t: Thing in Thing.list: if t.shown and not t.used and t.global_position.distance_squared_to(h.global_position) < 170.0:
+		match t.kind:
+			"dig": if h.dist(t) < 5.0 and G.s.seen.get("told_dig", 0) < 6: G.s.seen["told_dig"] = int(G.s.seen.get("told_dig", 0)) + 1; near_t = 90.0; _wren_says("wren.dig" if randf() < 0.5 else "wren.secret", 1.0, 80.0); return
+			"whisperstone", "super": if G.s.seen.get("told_secret", 0) < 6: G.s.seen["told_secret"] = int(G.s.seen.get("told_secret", 0)) + 1; near_t = 120.0; _wren_says("wren.secret", 1.0, 100.0); return
+			"npc": if t.it.get("who", "") in ["trader", "finch"] and once("wren.shop"): G.s.seen["node:wren.shop"] = 1; near_t = 60.0; _wren_says("wren.shop", 1.0, 60.0); return
 func _chatter() -> void:
+	_notice()
 	hint_t -= 0.3; if hint_t > 0.0 or not G.main.with_wren() or G.hero.fighting() or G.dir.bark_t > 0.0: return
 	hint_t = randf_range(50.0, 95.0); var r: String = G.s.region; var after: bool = Main.PLACES[r].get("hour", "") in G.s.hours; var a: String = {"amberwold": "wren.amberwold_snow" if after else "wren.amberwold", "waiting": "wren.waiting_dawn" if after else "wren.waiting", "overbloom": "wren.overbloom_quiet" if after else "wren.overbloom", "glassnoon": "wren.glassnoon_night" if after else "wren.glassnoon", "stillwater": "wren.stillwater"}.get(r, "wren.idle")
 	if G.main.is_ash(G.hero.global_position): a = "wren.ashgrove"

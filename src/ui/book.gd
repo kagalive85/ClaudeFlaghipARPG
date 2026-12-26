@@ -206,9 +206,9 @@ class Vfxl extends Control:
 # ================================================================== the journal
 func _journal() -> void:
 	var v := Pen.vbox(2); var first: Control = null; var right := box(700, 126, 1120, 860)
-	for grp in [["The Long Autumn", func(b, n): return b.get("main", false) and n > 0 and n < 9], ["Errands", func(b, n): return not b.get("main", false) and n > 0 and n < 9], ["Finished", func(_b, n): return n >= 9]]:
-		var ids := Quests.BOOK.keys().filter(func(id): return grp[1].call(Quests.BOOK[id], G.q(id))); if ids.is_empty(): continue
-		v.add_child(Pen.text(grp[0], 22, Pen.DIM, "sc")); for id in ids: var b := Pen.Btn.new(Quests.BOOK[id].name, func(): if G.q(id) < 9: G.s.tracked = id; Snd.ui("equip"); turn("journal"), {size = 27, icon = "quest" if G.s.tracked == id else "", tag = ""}); v.add_child(b); b.focus_entered.connect(func(): _quest(right, id)); if first == null or G.s.tracked == id: first = b
+	for grp in [["The Long Autumn", func(b, id): return b.get("main", false) and Quests.running(id)], ["Errands", func(b, id): return not b.get("main", false) and Quests.running(id)], ["Finished", func(_b, id): return G.q(id) >= Quests.last(id)]]:
+		var ids := Quests.BOOK.keys().filter(func(id): return grp[1].call(Quests.BOOK[id], id)); if ids.is_empty(): continue
+		v.add_child(Pen.text(grp[0], 22, Pen.DIM, "sc")); for id in ids: var b := Pen.Btn.new(Quests.BOOK[id].name, func(): if Quests.running(id): G.s.tracked = id; Snd.ui("equip"); turn("journal"), {size = 27, icon = "quest" if G.s.tracked == id else "", tag = ""}); v.add_child(b); b.focus_entered.connect(func(): _quest(right, id)); if first == null or G.s.tracked == id: first = b
 		v.add_child(Pen.gap(10))
 	sheet(110, 126, 570, 860, Pen.scroll(v)); if first: first.grab_focus.call_deferred()
 	footer([["Enter", "Follow"], ["Esc", "Close"]] if not Keys.pad else [["A", "Follow"], ["B", "Close"]])
@@ -218,8 +218,8 @@ func _quest(c: Control, id: String) -> void:
 	for k in b.steps:
 		if k > n: continue
 		var h := Pen.hbox(14); var past: bool = k < n; h.add_child(Pen.pic("check" if past else "quest", 28, Color("7a6a50") if past else Color("b0561c"))); h.add_child(Pen.text(b.steps[k][0] if past else G.main.quests.goal(id)[0], 26, Color("85735a") if past else Color("2e1c0e"), "body", {wrap = true, w = 860})); v.add_child(h)
-	if n >= 9: v.add_child(Pen.text("Nothing is left undone.", 27, Color("6a4a2a"), "fell_it"))
-	v.add_child(Pen.gap(8, true)); if n < 9: v.add_child(Pen.text("You are following this" if G.s.tracked == id else "Press to follow", 23, Color("8a5a28"), "sc"))
+	if n >= Quests.last(id): v.add_child(Pen.text("Nothing is left undone.", 27, Color("6a4a2a"), "fell_it"))
+	v.add_child(Pen.gap(8, true)); if n < Quests.last(id): v.add_child(Pen.text("You are following this" if G.s.tracked == id else "Press to follow", 23, Color("8a5a28"), "sc"))
 	var s := Pen.Sheet.new(v, 70, 58, {paper = 1.0}); c.add_child(s); Pen.full(s)
 
 # ================================================================== the map
@@ -284,7 +284,7 @@ class Chart extends Control:
 				"heartbloom": _mark("flower", p, z, Color("ff8ac0") if not G.done(id) else Pen.FAINT)
 				"chest", "whisperstone", "dig", "lucan_letter": if G.done(id): _mark({"chest": "chestbox", "whisperstone": "whisper", "dig": "dig", "lucan_letter": "letter"}[k], p, z * 0.62, Color(Pen.DIM, 0.8))
 		if region == G.s.region and G.main and G.region and G.hero:
-			for id in Quests.BOOK: if G.q(id) > 0 and G.q(id) < 9: var g: Array = G.main.quests.goal(id); if g[1] != null: _mark("quest", g[1], z * (1.4 if id == G.s.tracked else 0.95), Pen.HI if id == G.s.tracked else Color("d88a4a"))
+			for id in Quests.BOOK: if Quests.running(id): var g: Array = G.main.quests.goal(id); if g[1] != null: _mark("quest", g[1], z * (1.4 if id == G.s.tracked else 0.95), Pen.HI if id == G.s.tracked else Color("d88a4a"))
 			for n in Npc.list: if n.visible and n.node != "" and n.who not in ["", "x"] and not String(n.who).begins_with("villager"): _mark("talk", n.global_position, z * 0.62, Pen.PAPER)
 			var h: Vector2 = _at(G.hero.global_position); var a: float = G.hero.facing; var d := Vector2(sin(a), cos(a)); var s := Vector2(-d.y, d.x); draw_circle(h, 17.0, Color(1.0, 0.5, 0.2, 0.22 + 0.1 * sin(Time.get_ticks_msec() * 0.005))); draw_colored_polygon(PackedVector2Array([h + d * 17.0, h - d * 10.0 + s * 10.0, h - d * 5.0, h - d * 10.0 - s * 10.0]), Color("ff7a3a")); draw_polyline(PackedVector2Array([h + d * 17.0, h - d * 10.0 + s * 10.0, h - d * 5.0, h - d * 10.0 - s * 10.0, h + d * 17.0]), Color("fff0d0"), 1.6, true)
 	func _process(_d: float) -> void: queue_redraw()

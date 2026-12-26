@@ -10,7 +10,7 @@ L.rim(205, 60, 34, 0.7) if False else None
 edge = np.maximum(np.abs(X), Z) + n1 * 22; L.H += smooth(196, 250, edge) * (30 + 14 * L.noise(70, 5, 7, ridged=True)) * smooth(-40, 40, d)
 # a headland to the west, bare and flat on top, where the door stands
 hx, hz = -122, -34; crag = 1 - smooth(16, 40, np.hypot((X - hx) * 1.0, (Z - hz + 26) * 0.62 - 12) + n2 * 9); neck = 1 - smooth(9, 30, np.abs(X - hx - n1 * 8)) ; neck = neck * smooth(-60, -20, Z) * (1 - smooth(60, 120, Z)); L.H = np.maximum(L.H, L.H * (1 - np.maximum(crag, neck * 0.8)) + 8.4 * np.maximum(crag, neck * 0.8)); L.rock = np.maximum(L.rock, smooth(0.05, 0.4, crag) * (1 - smooth(0.92, 1.0, crag)))
-L.erode(40, 0.5)
+L.erode(40, 0.5); L.crags(5.0, 20)
 # the quay is dead level, and drops straight into deep water
 m = smooth(-1.2, 0.8, Z - 0.4) * (1 - smooth(30, 52, Z)) * smooth(-40, -27.5, X) * (1 - smooth(67, 84, X)); L.H = np.where(Z > 0.4, L.H * (1 - m) + Q * m, L.H); L.keep = np.maximum(L.keep, m); L.H = np.where((Z <= 0.4) & (X > -27.6) & (X < 67.6), np.minimum(L.H, -4.6), L.H)
 L.flat(hx, hz, 11, h=8.6, fall=10); L.flat(60, -139, 10, h=0.7, fall=16); L.flat(28, 24, 17, h=Q, fall=10)

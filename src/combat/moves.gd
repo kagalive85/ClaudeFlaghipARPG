@@ -43,6 +43,9 @@ static func strike(f: Foe, m: Dictionary) -> void:
 		"zone": var n: int = m.get("n", 1); for i in n: var p := lead(f, 0.3) + (Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)) if i > 0 else Vector3.ZERO); p.y = f.ground(p + Vector3(0, 1, 0)); Hazards.slam(p, m.get("rad", 2.4), 0.7, d, k, f, o); Hazards.later(0.72, func(): if is_instance_valid(f): Hazards.zone(p, m.get("rad", 2.4), m.get("life", 6.0), k, f, d * 0.3))
 		"beam": beam(f, m, d)
 		"burrow": burrow(f, m)
+		"fly":
+			f.mv.run = "fly"; f.mv.u = 0.0; f.mv.tick = 1.2; f.mv.until = 1e9; var c := f.global_position - goal(f); f.mv.a0 = atan2(c.x, c.z); Vfx.dust(f.global_position, 2.0)
+			if f.body.clips.has("fly"): f.body.play("fly", {hold = true, blend = 0.35})
 		"guard": f.guard_up = true; f.mv.until = 99.0; f.mv.run = "guard"; f.mv.end = m.get("life", 2.6)
 		"rage": f.enraged = true; f.body.fx_set("rimglow", Color(1.0, 0.25, 0.1, 1.3)); f.say("roar"); Vfx.shock(f.global_position, 4.0, "blood")
 		"scream": Vfx.mark(f.global_position, "wave", m.get("rad", 8.0), Color("a8d0d8"), {t = 0.5}); f.say("roar"); for a in Actor.near(f.global_position, m.get("rad", 8.0), f.team): Hits.foe_hit(f, a, {dmg = d, kind = k, poise = o.poise, push = f.flat_to(a.global_position).normalized() * 5.0, red = true, status = o.status})

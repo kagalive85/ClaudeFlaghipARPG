@@ -9,7 +9,7 @@ GX, GZ = -398, -404; TX, TZ = -132, -18; RX, RZ = 30, 6; BX, BZ = 194, 42; WX, W
 n1 = L.noise(380, 5, 1); L.H = 30 + n1 * 13; w = L.noise(170, 3, 9) * 60; u = (X * 0.82 + Z * 0.57 + w) / 46; dune = (np.abs(((u + 0.2 * np.sin(Z * 0.02)) % 1) - 0.62) / 0.62); dune = np.where((u % 1) < 0.62, (u % 1) / 0.62, 1 - ((u % 1) - 0.62) / 0.38); L.H += nd.gaussian_filter(dune, 2.2) * 7.5 * smooth(-0.35, 0.5, L.noise(210, 3, 10) + 0.15)
 mesa = smooth(0.22, 0.30, L.noise(190, 4, 4, warp=30)) ; far = smooth(170, 300, np.hypot(X, Z)); L.H += mesa * far * (24 + 12 * L.noise(90, 3, 5)); L.terrace(8, 0.78, mesa * far * 0.9); L.rim(396, 110, 96, 0.8)
 # the ridge everybody wants: a long hog's back running north-south, with a camp in the lee of either side
-rd = np.abs(X - RX - 14 * np.sin(Z * 0.018)); L.H += (1 - smooth(6, 62, rd)) * 15 * (1 - smooth(130, 190, np.abs(Z - 10))); L.erode(26, 0.4)
+rd = np.abs(X - RX - 14 * np.sin(Z * 0.018)); L.H += (1 - smooth(6, 62, rd)) * 15 * (1 - smooth(130, 190, np.abs(Z - 10))); L.erode(26, 0.4); L.crags(8.0, 30, ledge=7.5)
 for x, z, r, h, f in ((GX, GZ, 15, 44, 40), (TX, TZ, 20, 24, 34), (RX, RZ, 17, None, 22), (BX, BZ, 24, 24, 34), (WX, WZ, 17, 30, 40), (HX, HZ, 20, None, 34), (DX, DZ, 16, None, 30), (SX, SZ, 13, None, 28), (CX, CZ, 26, None, 36), (YX, YZ, 27, 26, 36), (MX, MZ, 24, 16, 34), (FX, FZ, 44, 14, 40), (-398, 330, 17, None, 28), (-60, 262, 16, None, 28), (230, -210, 16, None, 28), (400, 190, 16, None, 28), (-190, -372, 16, None, 28)): L.flat(x, z, r, h=h, fall=f)
 py = face(PX, PZ, MX, MZ); L.flat(PX, PZ, 0, square=(58, 40), h=46, fall=34, yaw=py)
 # ---------------------------------------------------------------- roads

@@ -4,7 +4,7 @@ extends Node
 
 signal over(node: String)
 const MODELS := {"enchanter": "enchanter", "gilded1": "sentinel", "gilded2": "duellist", "marshal": "courtier_m", "cupbearer": "courtier_m", "chamberlain": "courtier_m", "corvane": "legionary", "marga": "folk_f1", "tobin": "folk_m1", "cass": "duellist", "edric": "sentinel", "ines": "folk_f2", "mistress": "courtier_f", "gardener": "folk_m2", "tibb": "folk_m3", "sabbas": "folk_m2", "spearman": "linger_soldier", "watchman": "linger", "beekeeper": "linger_f", "private": "legionary", "lover": "linger_f", "midwife": "linger_f", "footman": "courtier_m", "trader": "folk_m2", "villager_m": "folk_m1", "villager_f": "folk_f3"}
-const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "sit_ground", "lean_sword": "lean_rail", "idle_sword": "sword_idle", "idle_read": "idle_lantern", "idle_proud": "fold_arms"}
+const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "sit_ground", "lean_sword": "lean_rail", "lean_spade": "lean_rail", "idle_sword": "sword_idle", "idle_read": "idle_lantern", "idle_proud": "fold_arms"}
 const ANIM := {"dying": "death_b", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "page": "interact", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_c", "collapse": "death_b", "climb_out": "awaken", "kneel": "kneel_down"}
 const HOLD := ["dying", "kneel_fall", "kneel", "fall_back", "collapse", "lie"]
 var on := false                 # a scene or conversation has the floor
@@ -34,7 +34,11 @@ var beat := 0
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 30; Tale.boot()
 
+var on_beat := Callable()       # the scene photographer: called half way through every line and every pause
 func secs(t: float) -> void:
+	if on_beat.is_valid() and t >= 0.9: await _hold(t * 0.55); await on_beat.call(); await _hold(t * 0.45)
+	else: await _hold(t)
+func _hold(t: float) -> void:
 	var left := t
 	while left > 0.0 and not skip and not hurry: await get_tree().process_frame; left -= get_process_delta_time() / maxf(Engine.time_scale, 0.01)
 func pace() -> float: return 0.02 if G.bot else 1.0
@@ -48,9 +52,11 @@ func play(n: String, with: Actor = null) -> void:
 	on = true; skip = false; hurry = false; talk_to = with; G.busy += 1; node = n; kind = Tale.kind(n); beat = 0; if G.ui: G.ui.scene_on(kind)
 	Keys.clear(); if G.hero and G.hero.is_inside_tree(): G.hero.lock = null
 	if kind == "talk": _open_talk()
-	elif kind == "scene": Engine.time_scale = 1.0
+	elif kind == "scene":
+		Engine.time_scale = 1.0; if G.hero and G.hero.is_inside_tree(): G.hero.stand_easy(true)
 	while n != "" and n != "END":
 		node = n; kind = Tale.kind(n); n = await _run(n)
+	if G.hero and is_instance_valid(G.hero): G.hero.stand_easy(false)
 	await _close(); on = false; G.busy -= 1; if G.ui: G.ui.scene_off()
 	Keys.clear(); over.emit(node)
 
@@ -202,7 +208,8 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			var w := _bring(a[0]); var p := at(float(a[1]), float(a[2])); w.velocity = Vector3.ZERO; w.global_position = p + Vector3(0, 0.02, 0); w.facing = frame.basis.get_euler().y + deg_to_rad(float(a[3]) if a.size() > 3 else 0.0); w.reset_physics_interpolation(); w.visible = true; w.body.visible = true; w.body.fx_set("dissolve", 0.0); w.body.rotation.y = w.facing
 			if w.has_method("rescue_marks"): w.rescue_marks()
 		"pose":
-			var w := _bring(a[0]); var k: String = POSE.get(a[1], a[1]); if k == "idle": w.body.stop(0.3)
+			var w := _bring(a[0]); var k: String = POSE.get(a[1], a[1]); if a[1] == "lean_spade": _spade(w)
+			if k == "idle": w.body.stop(0.3)
 			else: w.body.play(k, {hold = true, blend = 0.35})
 		"anim":
 			var w := _bring(a[0]); var k: String = ANIM.get(a[1], a[1]); if a[1] == "stand": w.body.stop(0.6); w.body.stop_upper(); return
@@ -260,6 +267,12 @@ func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
 	if is_instance_valid(w): w.body.move_blend(Vector2.ZERO); w.global_position = to; if skip: w.facing = yaw
 	var k := 0.0; while k < 0.5 and is_instance_valid(w) and on and not skip:
 		await get_tree().process_frame; k += get_process_delta_time(); if is_instance_valid(w): w.facing = lerp_angle(w.facing, yaw, 0.15)
+
+## The spade stands in the ground before him, his hands folded on its handle.
+func _spade(w: Actor) -> void:
+	var m := Arms.model("spade"); if m == null or not is_instance_valid(w): return
+	m.scale = Vector3.ONE * 0.74; var b := Basis(Vector3.UP, w.facing); m.transform = Transform3D(b * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI * 0.5), w.global_position + b * Vector3(-0.07, 0.60, 0.10)).scaled_local(Vector3.ONE * 0.74); G.main.stage.add_child(m); props.spade = m; temp.append(m)
+	if w is Hero: for q in ["main", "off"]: var g: Dictionary = w.gear[q]; if String(g.get("name", "")).begins_with("spade"): for n in g.nodes: n.visible = false; m.tree_exited.connect(func(): if is_instance_valid(n): n.visible = true)
 
 func _prop(n: String, p: Vector3, yaw: float) -> void:
 	var m: Node3D = null

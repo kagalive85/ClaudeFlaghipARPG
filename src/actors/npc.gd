@@ -13,6 +13,7 @@ var wp := 0
 var speed := 0.0
 var wait := 0.0
 var still := false
+var shown := true              # false while the world file says this person is not here yet
 var seat := false
 var iced := 0.0                # a guest caught in the middle of a gesture, under ice
 
@@ -40,7 +41,7 @@ func place(p: Vector3, yaw: float) -> void: global_position = p; facing = yaw; h
 func _process(_dt: float) -> void: if body: body.rotation.y = facing
 func _physics_process(dt: float) -> void:
 	if held or body == null: return
-	var h := G.hero as Hero; var near_ := h != null and dist(h) < 6.0; var far_ := h != null and global_position.distance_squared_to(h.global_position) > 80.0 * 80.0; body.set_process(not far_); visible = not far_ or not h.is_inside_tree(); if far_: return
+	var h := G.hero as Hero; var near_ := h != null and dist(h) < 6.0; var far_ := h != null and global_position.distance_squared_to(h.global_position) > 80.0 * 80.0; body.set_process(not far_); visible = shown and (not far_ or held or not h.is_inside_tree()); if far_ or not shown: return
 	if near_ and absf(angle_difference(facing, yaw_of(flat_to(h.global_position)))) < 1.7: body.fx.look_to = h
 	else: body.fx.look_to = null
 	if walk_to.size() and pose == "idle" and not (near_ and dist(h) < 2.6): _stroll(dt); return

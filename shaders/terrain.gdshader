@@ -14,6 +14,10 @@ uniform float tile = 0.22;
 uniform vec3 tone_a : source_color = vec3(0.62, 0.50, 0.22);
 uniform vec3 tone_b : source_color = vec3(0.44, 0.44, 0.18);
 uniform float tone_amt = 0.35;
+uniform vec3 sward_a : source_color = vec3(0.72, 0.56, 0.20);
+uniform vec3 sward_b : source_color = vec3(0.50, 0.50, 0.16);
+uniform vec3 sward_c : source_color = vec3(0.80, 0.34, 0.12);
+uniform float sward_amt = 0.8;   // how much the ground under a meadow takes its colour
 uniform float ripple = 0.0;      // wind-drawn sand
 uniform float path_layer = 2.0;
 uniform vec3 snow_col : source_color = vec3(0.86, 0.91, 0.98);
@@ -37,14 +41,26 @@ void fragment() {
 	vec4 cv = texture(cover_map, guv); float pv = smoothstep(0.02, 0.98, clamp(cv.r * 2.0 - 1.0, 0.0, 1.0)); cv.r = min(cv.r * 2.0, 1.0); vec4 gr = texture(growth_map, guv); float dist = length(CAMERA_POSITION_WORLD - wpos); vec2 uv = wpos.xz * tile; float e = 1.0 / (region + 1.0); vec3 px = dFdx(wpos) * tile, py = dFdy(wpos) * tile;
 	vec3 wn = normalize(vec3(h_at(guv - vec2(e, 0)) - h_at(guv + vec2(e, 0)), 2.0, h_at(guv - vec2(0, e)) - h_at(guv + vec2(0, e))));
 	float fuzz = texture(paint_noise, wpos.xz * 0.05).r - 0.5; float slope = 1.0 - wn.y;
-	float wl = cv.g + fuzz * 0.35, wp = cv.r + fuzz * 0.18, wr = max(cv.b, smoothstep(0.24, 0.46, slope + fuzz * 0.16));
+	// Little ledges in the middle of a cliff belong to the cliff, not to the meadow.
+	vec3 wide = normalize(vec3(h_at(guv - vec2(e * 5.0, 0)) - h_at(guv + vec2(e * 5.0, 0)), 10.0, h_at(guv - vec2(0, e * 5.0)) - h_at(guv + vec2(0, e * 5.0)))); float crag = smoothstep(0.34, 0.52, 1.0 - wide.y + fuzz * 0.10);
+	float wl = cv.g * (1.0 - crag * 0.8) + fuzz * 0.35, wp = cv.r + fuzz * 0.18, wr = max(max(cv.b, crag * 0.62), smoothstep(0.24, 0.46, slope + fuzz * 0.16));
 	vec4 w = vec4(1.0, smoothstep(0.15, 0.85, wl) * 1.7, smoothstep(0.2, 0.7, wp) * 3.0, smoothstep(0.1, 0.75, wr) * 5.0); w.x *= 1.0 - smoothstep(0.55, 1.0, cv.r);
 	// Only touch the materials that are really here.
 	vec3 c0 = vec3(0.0), n0 = vec3(0.5), c1 = c0, n1 = n0, c2 = c0, n2 = n0, c3 = c0, n3 = n0; float pl = pv + fuzz * 0.5 > 0.5 ? 4.0 : path_layer, ps = pl > 3.5 ? 1.35 : 1.0; float top = max(max(w.x, w.y), max(w.z, w.w)); vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
-	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); } else w.x = 0.0;
+	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); float gk = smoothstep(0.12, 0.45, gr.r * (0.55 + 0.75 * texture(paint_noise, wpos.xz * 0.021).r)) * sward_amt * (1.0 - season.x * 0.6); c0 = mix(c0, meadow(wpos.xz, gr.g, 0.0, sward_a, sward_b, sward_c) * mix(0.44, 0.78, smoothstep(30.0, 110.0, dist)) * (0.72 + lum(c0) * 0.9), gk); } else w.x = 0.0;
 	if (w.y > top * 0.12) sample_flat(1.0, uv * 1.1, px.xz * 1.1, py.xz * 1.1, dist, c1, n1); else w.y = 0.0;
 	if (w.z > top * 0.12) sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); else w.z = 0.0;
-	if (w.w > top * 0.12) { vec3 q = wpos * tile * 0.45, qx = px * 0.45, qy = py * 0.45; n3 = vec3(0.0); if (bw.x > 0.02) { c3 += textureGrad(col_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; n3 += textureGrad(nrm_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; } if (bw.z > 0.02) { c3 += textureGrad(col_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; n3 += textureGrad(nrm_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; } if (bw.y > 0.02) { c3 += textureGrad(col_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; n3 += textureGrad(nrm_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; } float fk = smoothstep(25.0, 130.0, dist); vec4 big = texture(paint_noise, vec2((wpos.x + wpos.z) * 0.0045, wpos.y * 0.013)), str = texture(paint_noise, vec2((wpos.x - wpos.z) * 0.0016, wpos.y * 0.034)); vec3 far_c = mix(vec3(lum(c3)), c3, 0.7) * 0.0 + textureLod(col_set, vec3(uv * 0.01, 3.0), 6.0).rgb; c3 = mix(c3, far_c * (0.55 + 0.9 * (big.r * 0.55 + str.g * 0.45)), fk * 0.85); n3.rg = mix(n3.rg, vec2(0.5), fk * 0.6); c3 *= 0.80 + 0.40 * str.r; } else w.w = 0.0;
+	if (w.w > top * 0.12) { vec3 q = wpos * tile * 0.45, qx = px * 0.45, qy = py * 0.45; n3 = vec3(0.0); if (bw.x > 0.02) { c3 += textureGrad(col_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; n3 += textureGrad(nrm_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; } if (bw.z > 0.02) { c3 += textureGrad(col_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; n3 += textureGrad(nrm_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; } if (bw.y > 0.02) { c3 += textureGrad(col_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; n3 += textureGrad(nrm_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; } float fk = smoothstep(25.0, 130.0, dist); vec4 big = texture(paint_noise, vec2((wpos.x + wpos.z) * 0.0045, wpos.y * 0.013)), str = texture(paint_noise, vec2((wpos.x - wpos.z) * 0.0016, wpos.y * 0.034)); if (fk > 0.01) {
+		// From far away the same rock is painted again at the size of a cliff, so that big faces keep their cracks and ledges.
+		bool side = bw.x > bw.z; vec2 fa = side ? wpos.zy : wpos.xy, fx = side ? px.zy : px.xy, fy = side ? py.zy : py.xy; vec3 l = vec3(fa * tile * 0.085, 3.0), k = vec3(fa.x * tile * 0.026 + 0.31, fa.y * tile * 0.034, 3.0);
+		vec3 a1 = textureGrad(col_set, l, fx * 0.085, fy * 0.085).rgb, a2 = textureGrad(col_set, k, fx * 0.03, fy * 0.03).rgb; vec3 n1f = textureGrad(nrm_set, l, fx * 0.085, fy * 0.085).rgb, n2f = textureGrad(nrm_set, k, fx * 0.03, fy * 0.03).rgb;
+		vec3 far_c = mix(a1, a2, 0.55); float d3 = lum(far_c) / 0.42; far_c *= mix(1.0, d3, 0.75) * (0.62 + 0.55 * (big.r * 0.5 + str.g * 0.5) * 1.25); c3 = mix(c3, far_c, fk * 0.9); n3 = mix(n3, vec3(0.5) + ((n1f + n2f) - vec3(1.0)) * 0.75, fk * 0.9);
+	}
+		// Weathering: beds of warm and cool stone, dark seams between them, and stains where water has run down for a thousand years.
+		float al = bw.x > bw.z ? wpos.z : wpos.x, bed = wpos.y + (big.g - 0.5) * 11.0 + (str.g - 0.5) * 5.0; float fine = texture(paint_noise, vec2(al * 0.004 + 0.2, bed * 0.047)).r, seam = smoothstep(0.80, 0.98, abs(fract(bed * 0.104) * 2.0 - 1.0)) * smoothstep(0.35, 0.62, texture(paint_noise, vec2(al * 0.011, bed * 0.02)).a + 0.08), steep = clamp(1.0 - bw.y * 1.6, 0.0, 1.0);
+		float stain = smoothstep(0.50, 0.78, texture(paint_noise, vec2(al * 0.050 + big.r * 0.06, wpos.y * 0.0045)).g) * smoothstep(0.30, 0.62, texture(paint_noise, vec2(al * 0.013, wpos.y * 0.009 + 0.3)).b + 0.06);
+		vec3 bedc = mix(vec3(0.46, 0.42, 0.62), vec3(1.34, 1.12, 0.86), smoothstep(0.34, 0.62, fine * 0.8 + big.r * 0.2)); c3 *= mix(vec3(1.0), bedc, 0.9 * steep) * (1.0 - seam * 0.58 * steep) * mix(vec3(1.0), vec3(0.46, 0.44, 0.56), stain * steep * 0.9); n3.g -= seam * steep * 0.30;
+		c3 *= 0.80 + 0.40 * str.r; } else w.w = 0.0;
 	// Height blend: the taller surface wins where two meet.
 	w *= vec4(0.35 + n0.b, 0.35 + n1.b, 0.35 + n2.b, 0.35 + n3.b); float m = max(max(w.x, w.y), max(w.z, w.w)) * 0.62; w = max(w - m, 0.0); w /= w.x + w.y + w.z + w.w;
 	vec2 rp = vec2(0.0); float rs = 0.0;
@@ -58,7 +74,7 @@ void fragment() {
 	// Water's edge, rain, snow
 	float wet = clamp(cv.a * 0.85 + season.y * 0.5, 0.0, 1.0); c *= mix(1.0, 0.52, wet); r = mix(r, 0.28, wet * smoothstep(0.75, 0.2, n.b));
 	float sn = season.x * smoothstep(0.60, 0.80, wn.y + fuzz * 0.2) * (1.0 - cv.a * 0.7); sn = smoothstep(0.35, 0.65, sn * 1.25 - n.b * 0.25 - cv.r * 0.32 + fuzz * 0.3); c = mix(c, snow_col, sn); r = mix(r, 0.62, sn);
-	vec2 t = (n.rg * 2.0 - 1.0) * mix(1.0, 0.35, sn) * mix(1.0, 0.45, clamp(dist / 120.0, 0.0, 1.0)); vec3 nn = nz(wn + vec3(t.x, 0.0, -t.y) * (1.0 - bw.x * 0.6) + vec3(0.0, t.y * (bw.x + bw.z) * 0.6, 0.0));
+	vec2 t = (n.rg * 2.0 - 1.0) * mix(1.0, 0.35, sn) * mix(1.0, 0.45, clamp(dist / 120.0, 0.0, 1.0) * (1.0 - w.w)); vec3 nn = nz(wn + vec3(t.x, 0.0, -t.y) * (1.0 - bw.x * 0.6) + vec3(0.0, t.y * (bw.x + bw.z) * 0.6, 0.0));
 	NORMAL = nz((VIEW_MATRIX * vec4(nn, 0.0)).xyz); ALBEDO = c; ROUGHNESS = r; SPECULAR = 0.3 + wet * 0.3; AO = ao * mix(0.65, 1.0, gr.a); AO_LIGHT_AFFECT = 0.25; EMISSION = glow_col * smoothstep(0.72, 1.0, n1.b) * w.y;
 }
 

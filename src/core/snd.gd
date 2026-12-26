@@ -4,7 +4,9 @@ class_name Snd
 const BUSES := ["Music", "Sfx", "Voice", "Amb", "Ui"]
 static var host: Node
 static var bank := {}          # name -> {f: [paths], v: volume, p: pitch, far, n: how many at once}
-static var tunes := {}         # name -> {f: path, v, fight: path}
+static var tunes := {}         # place or moment -> {f: [tracks], v, fight: pool, gap: quiet seconds between tracks, boss}
+static var tracks := {}        # track -> {g: decibels to a common loudness, cue: where it really begins, secs}
+static var fights := {}        # pool -> {f: [tracks], v}
 static var cache := {}
 static var pool: Array[AudioStreamPlayer3D] = []
 static var flat: Array[AudioStreamPlayer] = []
@@ -33,12 +35,13 @@ static func setup(n: Node) -> void:
 		var m := AudioServer.get_bus_index("Music"); var f := AudioEffectLowPassFilter.new(); f.cutoff_hz = 20500.0; AudioServer.add_bus_effect(m, f)
 		var s := AudioServer.get_bus_index("Sfx"); var g := AudioEffectLowPassFilter.new(); g.cutoff_hz = 20500.0; AudioServer.add_bus_effect(s, g); var r := AudioEffectReverb.new(); r.room_size = 0.55; r.damping = 0.6; r.wet = 0.06; r.dry = 1.0; r.hipass = 0.2; AudioServer.add_bus_effect(s, r)
 		var v := AudioServer.get_bus_index("Voice"); var c := AudioEffectCompressor.new(); c.threshold = -16.0; c.ratio = 3.0; c.gain = 2.5; AudioServer.add_bus_effect(v, c); var q := AudioEffectReverb.new(); q.room_size = 0.4; q.damping = 0.7; q.wet = 0.0; q.dry = 1.0; AudioServer.add_bus_effect(v, q)
-	if FileAccess.file_exists("res://data/sounds.json"): var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sounds.json")); bank = j.get("sfx", {}); tunes = j.get("music", {})
+	if FileAccess.file_exists("res://data/sounds.json"): var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sounds.json")); bank = j.get("sfx", {}); tunes = j.get("music", {}); tracks = j.get("tracks", {}); fights = j.get("fights", {})
 	for i in 44: var p := AudioStreamPlayer3D.new(); p.bus = "Sfx"; p.unit_size = 7.0; p.max_distance = 70.0; p.attenuation_filter_cutoff_hz = 9000.0; p.attenuation_filter_db = -14.0; p.panning_strength = 0.8; p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; n.add_child(p); pool.append(p)
 	for i in 12: var p := AudioStreamPlayer.new(); p.bus = "Ui"; n.add_child(p); flat.append(p)
 	for i in 2:
-		var d := {main = AudioStreamPlayer.new(), fight = AudioStreamPlayer.new(), vol = 0.0, to = 0.0, rate = 0.5, hot = 0.0, name = ""}; decks.append(d)
-		for k in ["main", "fight"]: d[k].bus = "Music"; n.add_child(d[k])
+		var d := {main = AudioStreamPlayer.new(), vol = 0.0, to = 0.0, rate = 0.5, name = "", now = "", rest = 0.0}; decks.append(d)
+		d.main.bus = "Music"; n.add_child(d.main)
+	war = AudioStreamPlayer.new(); war.bus = "Music"; war.volume_db = -60.0; n.add_child(war)
 	for i in 2: var a := AudioStreamPlayer.new(); a.bus = "Amb"; a.volume_db = -60.0; n.add_child(a); amb_p.append(a)
 	mouth = AudioStreamPlayer.new(); mouth.bus = "Voice"; n.add_child(mouth); levels()
 
@@ -52,8 +55,15 @@ static func room(k: float) -> void:
 	var r: AudioEffectReverb = AudioServer.get_bus_effect(s, 1); r.wet = lerpf(0.04, 0.32, k); r.room_size = lerpf(0.45, 0.92, k); var q: AudioEffectReverb = AudioServer.get_bus_effect(AudioServer.get_bus_index("Voice"), 1); q.wet = 0.14 * k; q.room_size = lerpf(0.4, 0.8, k)
 
 static func stream(p: String) -> AudioStream:
-	if not cache.has(p): cache[p] = load(p) if ResourceLoader.exists(p) else null
+	if not cache.has(p):
+		if soon_.has(p): cache[p] = ResourceLoader.load_threaded_get(p); soon_.erase(p)
+		else: cache[p] = load(p) if ResourceLoader.exists(p) else null
 	return cache[p]
+## Ask for a long track early, so that nothing stutters when it starts.
+static var soon_ := {}
+static func soon(n: String) -> void:
+	var p := "res://assets/audio/music/" + n + ".ogg"; if cache.has(p) or soon_.has(p) or not ResourceLoader.exists(p): return
+	if ResourceLoader.load_threaded_request(p) == OK: soon_[p] = 1
 
 static func pick(n: String) -> AudioStream:
 	var b = bank.get(n); if b == null: lost[n] = 1; return null
@@ -80,33 +90,58 @@ static func ui(n: String, vol := 0.0, vary := 0.02) -> void:
 ## A sound that stays with a node: fires, wheels, water.
 static func loop(n: String, on: Node3D, vol := 0.0, reach := 22.0) -> AudioStreamPlayer3D:
 	var s := pick(n); if s == null: return null
+	if s is AudioStreamOggVorbis: s.loop = true
 	var p := AudioStreamPlayer3D.new(); p.stream = s; p.bus = "Amb"; p.volume_db = vol + bank[n].get("v", 0.0); p.max_distance = reach; p.unit_size = reach * 0.18; on.add_child(p); p.play(randf() * maxf(s.get_length() - 0.1, 0.0)); return p
 
 # ------------------------------------------------------------------ music
+# Two decks fade into each other when the place or the moment changes. Each plays through its list of tracks with some quiet in between.
+# Over them lies one more player for fights: it wakes when somebody attacks and goes back to sleep when the last one falls.
+static var war: AudioStreamPlayer
+static var war_now := ""
+static var war_last := ""
+static var hot := 0.0
+static var cool := 0.0
+static var heard := {}         # track -> how often, so a list does not repeat itself
+
 static func music(n: String, fade := 2.5) -> void:
 	if n == tune or host == null: return
 	tune = n; var a: Dictionary = decks[deck] if decks.size() else {}
 	if a: a.to = 0.0; a.rate = 1.0 / maxf(fade, 0.05)
 	if n == "" or n == "none" or not tunes.has(n): return
-	deck = 1 - deck; var d: Dictionary = decks[deck]; var t: Dictionary = tunes[n]; d.name = n; d.to = 1.0; d.rate = 1.0 / maxf(fade * 0.7, 0.05); d.vol = 0.0; d.main.stream = stream("res://assets/audio/music/" + t.f); d.fight.stop(); d.main.volume_db = -60.0; if d.main.stream: d.main.play(t.get("from", 0.0))
-	if t.has("fight"): d.fight.stream = stream("res://assets/audio/music/" + t.fight); d.fight.volume_db = -60.0; if d.fight.stream: d.fight.play()
+	var t: Dictionary = tunes[n]; if decks[1 - deck].name == n and decks[1 - deck].main.playing and decks[1 - deck].vol > 0.05: deck = 1 - deck; decks[deck].to = 1.0; decks[deck].rate = 1.0 / maxf(fade * 0.7, 0.05); return
+	for q in t.f + fights.get(t.get("fight", ""), {}).get("f", []): soon(q)
+	deck = 1 - deck; var d: Dictionary = decks[deck]; d.name = n; d.to = 1.0; d.rate = 1.0 / maxf(fade * (0.25 if t.get("boss", false) else 0.7), 0.05); d.vol = 0.0; d.rest = 0.0; _next(d)
+
+## The next track of a list: the one heard least so far, starting where it really begins if this is a fight.
+static func _next(d: Dictionary) -> void:
+	var t: Dictionary = tunes[d.name]; var L: Array = t.f.duplicate(); L.shuffle(); L.sort_custom(func(a, b): return heard.get(a, 0) < heard.get(b, 0)); var n: String = L[0]
+	if L.size() > 1 and n == d.now: n = L[1]
+	d.now = n; heard[n] = heard.get(n, 0) + 1; d.main.stream = stream("res://assets/audio/music/" + n + ".ogg"); d.main.volume_db = -60.0; if d.main.stream: d.main.play(tracks.get(n, {}).get("cue", 0.0) if t.get("boss", false) else 0.0)
+static func _gain(n: String) -> float: return tracks.get(n, {}).get("g", 0.0)
+
+static func _war(pool: String, dt: float, k: float) -> void:
+	if hot > 0.02 and not war.playing and fights.has(pool):
+		var L: Array = fights[pool].f; war_now = L[randi() % L.size()]; if L.size() > 1 and war_now == war_last: war_now = L[(L.find(war_now) + 1) % L.size()]
+		war_last = war_now; war.stream = stream("res://assets/audio/music/" + war_now + ".ogg"); if war.stream: war.play(tracks.get(war_now, {}).get("cue", 0.0))
+	if war.playing: war.volume_db = linear_to_db(maxf(hot * k, 0.0008)) + _gain(war_now) + fights.get(pool, {}).get("v", -7.0); if hot <= 0.0: cool += dt; if cool > 1.0: war.stop(); cool = 0.0
 static func amb(n: String, _fade := 3.0) -> void:
 	if n == amb_now or amb_p.is_empty(): return
 	amb_now = n; amb_i = 1 - amb_i; var p := amb_p[amb_i]; if n == "" or not bank.has(n): p.stop(); return
-	p.stream = pick(n); p.volume_db = -60.0; if p.stream: p.play(randf() * maxf(p.stream.get_length() - 1.0, 0.0))
+	p.stream = pick(n); p.volume_db = -60.0; if p.stream is AudioStreamOggVorbis: p.stream.loop = true
+	if p.stream: p.play(randf() * maxf(p.stream.get_length() - 1.0, 0.0))
 
 static func hush(k: float) -> void: quiet_to = k       # scenes lower the music without stopping it
 
 static func tick(dt: float) -> void:
 	if host == null: return
-	var hot := 1.0 if G.hero and is_instance_valid(G.hero) and Foe.attackers_near() else 0.0; duck = move_toward(duck, 1.0 if mouth.playing else 0.0, dt * 3.0); quiet = move_toward(quiet, quiet_to, dt * 0.8)
+	var pool: String = tunes.get(tune, {}).get("fight", ""); var want := 1.0 if pool != "" and G.hero and is_instance_valid(G.hero) and Foe.attackers_near() else 0.0; hot = move_toward(hot, want, dt * (1.1 if want > 0.0 else 0.22)); if want > 0.0: cool = 0.0
+	duck = move_toward(duck, 1.0 if mouth.playing else 0.0, dt * 3.0); quiet = move_toward(quiet, quiet_to, dt * 0.8); var k0 := (1.0 - 0.45 * duck) * quiet; _war(pool, dt, k0)
 	for d in decks:
-		d.vol = move_toward(d.vol, d.to, dt * d.rate); d.hot = move_toward(d.hot, hot, dt * (0.9 if hot > 0.0 else 0.25)); var t: Dictionary = tunes.get(d.name, {}); var base: float = t.get("v", 0.0); var k: float = d.vol * (1.0 - 0.45 * duck) * quiet; var two: bool = t.has("fight")
-		d.main.volume_db = linear_to_db(maxf(k * (1.0 - (d.hot * 0.85 if two else 0.0)), 0.0008)) + base; if two: d.fight.volume_db = linear_to_db(maxf(k * d.hot, 0.0008)) + t.get("fv", base)
+		d.vol = move_toward(d.vol, d.to, dt * d.rate); var t: Dictionary = tunes.get(d.name, {}); d.main.volume_db = linear_to_db(maxf(d.vol * k0 * (1.0 - 0.95 * hot), 0.0008)) + t.get("v", 0.0) + _gain(d.now)
 		if d.vol <= 0.001 and d.to <= 0.0:
-			if d.main.playing: d.main.stop(); d.fight.stop()
-		elif d.to > 0.0 and d.main.stream and not d.main.playing and not t.get("once", false): d.main.play()
-		if two and d.to > 0.0 and d.fight.stream and not d.fight.playing: d.fight.play()
+			if d.main.playing: d.main.stop()
+		elif d.to > 0.0 and d.main.stream and not d.main.playing:
+			d.rest += dt; if d.rest > t.get("gap", 0.0) * (1.0 if hot <= 0.0 else 0.0): d.rest = 0.0; _next(d)
 	for i in amb_p.size(): var p := amb_p[i]; var on := i == amb_i and amb_now != ""; var v: float = bank.get(amb_now, {}).get("v", 0.0) if on else -60.0; p.volume_db = move_toward(p.volume_db, v, dt * (30.0 if on else 14.0)); if not on and p.volume_db <= -55.0 and p.playing: p.stop()
 	if absf(low - low_to) > 0.002:
 		low = move_toward(low, low_to, dt * 2.5); for b in ["Music", "Sfx"]: var i := AudioServer.get_bus_index(b); (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(20500.0, 900.0, sqrt(low))

@@ -1,0 +1,142 @@
+# The people of the valley
+
+## the last gravedigger
+Hollis Ashgrove
+
+## who walked with him
+Wren
+
+## herself
+Death
+
+## who could not bury her daughter
+Ysmere
+
+## who opened the gate
+Lucan
+
+## the Huntsman of the Golden Hour
+Hern
+
+## the Patient King
+Orrin
+
+## Mother of May
+Maelis
+
+## the Noon Prince
+Halcyon
+
+## who kept a chair by the fire
+Tansy
+
+## who asked what happens after
+Pell
+
+## at the forge
+Brannoc
+
+## at the stillroom
+Odile
+
+## at the library
+Isaura
+
+## with the cart
+Finch
+
+## at the ring
+Nettle
+
+# Story, world and code
+
+## written, modelled and programmed for one player by
+Claude
+
+# Music
+
+## composed by
+Scott Buckley
+
+## the pieces
+
+## released under CC BY 4.0
+www.scottbuckley.com.au
+
+# Movement
+
+## animation libraries
+Quaternius
+Kay Lousberg
+
+# Houses, trees and small things
+
+## model kits
+Quaternius
+
+# Ground, stone and snow
+
+## photographs, through Poly Haven
+Amal Kumar
+Charlotte Baglioni
+Dario Barresi
+Dimitrios Savva
+Rico Cilliers
+Rob Tuytel
+eye-candy.xyz
+
+# Faces and hair
+
+## MakeHuman and its community
+cortu
+culturalibre
+cutoff3d
+Elvaerwyn
+grinsegold
+o4saken
+punkduck
+Rehman Polanski
+toigo
+wdg
+
+# Signs and letters
+
+## icons, game-icons.net, CC BY 3.0
+Lorc
+Delapouite
+and contributors
+
+## typefaces
+IM Fell English, Igino Marini
+Alegreya, Huerta Tipográfica
+
+# Sound
+
+## recordings, through Freesound and FSD50K
+
+## the collection
+Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra
+
+## small bells and strings
+FluidR3 GM, Frank Wen
+
+# Voices and paintings
+
+## made with
+Qwen3-TTS
+FLUX.2 klein
+
+## no one's voice was borrowed
+
+
+# Engine
+
+## built with
+Godot Engine, and Jolt Physics
+Blender and MPFB
+
+
+# In memory
+
+## of everyone who stayed behind
+to see to things

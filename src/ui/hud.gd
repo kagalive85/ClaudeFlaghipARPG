@@ -143,7 +143,7 @@ func _live(h: Control) -> void:
 
 func track() -> void:
 	if G.main == null or G.main.quests == null or G.s.is_empty(): return
-	Pen.clear(track_box); track_sw.modulate.a = 0.0; var id: String = G.s.tracked; var q: Quests = G.main.quests; if id == "" or not Quests.BOOK.has(id) or G.q(id) >= 9: return
+	Pen.clear(track_box); track_sw.modulate.a = 0.0; var id: String = G.s.tracked; var q: Quests = G.main.quests; if id == "" or not Quests.BOOK.has(id) or G.q(id) >= Quests.last(id): return
 	var g := q.goal(id); if g[0] == "": return
 	var sw := Pen.text(Quests.BOOK[id].name, 27, Pen.GOLD, "title", {right = true, shade = true}); track_box.add_child(sw); var r := Pen.Rule.new(10.0, false); track_box.add_child(r); r.col = Color(Pen.GOLD, 0.6); track_box.add_child(Pen.text(g[0], 21, Pen.PAPER, "body", {right = true, wrap = true, shade = true, w = 386})); track_sw.modulate.a = 0.8; track_sw.size = Vector2(560, 96 + 27 * int(Pen.font("body").get_string_size(g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x / 380.0))
 
@@ -175,7 +175,7 @@ class Compass extends Control:
 		for n in Npc.list: if n.visible and n.node != "" and n.global_position.distance_to(p) < 45.0: M.append(["talk", n.global_position, Pen.PAPER, 18.0])
 		for e in Foe.list: if e.awake and e.alive() and e.global_position.distance_to(p) < 50.0: M.append(["", e.global_position, Pen.RED, 6.0])
 		var q: Quests = G.main.quests; for id in Quests.BOOK:
-			var n := G.q(id); if n <= 0 or n >= 9 or (id != G.s.tracked): continue
+			var n := G.q(id); if n <= 0 or n >= Quests.last(id) or (id != G.s.tracked): continue
 			var g := q.goal(id); if g[1] != null: M.append(["quest", g[1], Pen.HI, 28.0, 1])
 		for m in M:
 			var to: Vector3 = m[1] - p; to.y = 0.0; var a := atan2(to.x, to.z); var d := wrapf(yaw - a, -PI, PI); var u := clampf(d / span * 2.0, -1.0 if m.size() > 4 else -9.0, 1.0 if m.size() > 4 else 9.0); if absf(u) > 1.0: continue

@@ -36,7 +36,9 @@ func setup(r: float, h: float, layer: int, mask: int) -> void:
 	radius = r; tall = h; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = r; s.height = maxf(h, r * 2.0 + 0.02); c.shape = s; c.position.y = s.height * 0.5; c.name = "Shape"; add_child(c)
 	collision_layer = layer; collision_mask = mask; floor_snap_length = 0.45; floor_max_angle = deg_to_rad(52); floor_constant_speed = true; safe_margin = 0.02
 
-func chest() -> Vector3: return global_position + Vector3(0, tall * 0.62, 0)
+## How far off the ground it hangs: things in the air are out of a sword's reach.
+func aloft() -> float: return 0.0
+func chest() -> Vector3: return global_position + Vector3(0, tall * 0.62 + aloft(), 0)
 func head() -> Vector3: return body.bone_at("head") + Vector3(0, 0.12, 0) if body and body.bones.has("head") else global_position + Vector3(0, tall * 0.95, 0)
 func dir() -> Vector3: return Vector3(sin(facing), 0, cos(facing))
 func flat_to(p: Vector3) -> Vector3: var d := p - global_position; d.y = 0; return d
@@ -51,7 +53,7 @@ func hostile(o: Actor) -> bool: return o.team != 2 and team != 2 and o.team != t
 
 ## Nearest point of this body to p, with its thickness: used by every weapon and blast.
 func gap(p: Vector3) -> float:
-	var a := global_position; var y := clampf(p.y, a.y + radius, a.y + maxf(tall - radius, radius)); var d := p.distance_to(Vector3(a.x, y, a.z)) - radius
+	var a := global_position + Vector3(0, aloft(), 0); var y := clampf(p.y, a.y + radius, a.y + maxf(tall - radius, radius)); var d := p.distance_to(Vector3(a.x, y, a.z)) - radius
 	for q in parts: if body: d = minf(d, p.distance_to(body.bone_at(q[0])) - q[1])
 	return d
 
@@ -64,7 +66,7 @@ static func in_cone(src: Actor, reach: float, half: float, tall_ok := 2.6) -> Ar
 	var o: Array[Actor] = []; var f := src.dir(); var p := src.global_position
 	for a in all:
 		if a == src or not a.alive() or not src.hostile(a): continue
-		var best := INF; var ang := 0.0; var pts := [[a.global_position, a.radius, a.tall]]; for q in a.parts: var b := a.body.bone_at(q[0]); pts.append([b - Vector3(0, q[1], 0), q[1], q[1] * 2.0])
+		var best := INF; var ang := 0.0; var pts := [[a.global_position + Vector3(0, a.aloft() if a.aloft() > 2.0 else 0.0, 0), a.radius, a.tall]]; for q in a.parts: var b := a.body.bone_at(q[0]); pts.append([b - Vector3(0, q[1], 0), q[1], q[1] * 2.0])
 		for q in pts:
 			var d: Vector3 = q[0] - p; var dy := d.y; d.y = 0; var l: float = d.length() - q[1]; if dy > tall_ok or dy < -q[2] - 1.4 or l > reach: continue
 			var w := absf(f.angle_to(d.normalized())) if d.length() > 0.2 else 0.0; w -= atan2(q[1], maxf(d.length(), 0.3)); if w < half and l < best: best = l; ang = w

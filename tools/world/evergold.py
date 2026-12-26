@@ -8,7 +8,7 @@ AZ, GZ, CZ, PZ = 306, 92, 8, -186       # arrival, gate, court, palace
 MX, MZ = -158, -46; TX, TZ = 150, 6; NX, NZ = 176, -140; LX, LZ = -176, 190; OX, OZ = 186, 196; WX, WZ = -196, -190
 # ---------------------------------------------------------------- lie of the land: a wooded valley climbing to a garden on a shelf
 n1 = L.noise(300, 5, 1); L.H = 25 + n1 * 9 + L.noise(110, 4, 2, warp=20) * 6 + smooth(260, 110, Z) * 5; edge = 98 + L.noise(60, 3, 8) * 9 * smooth(26, 70, np.abs(X)); shelf = smooth(edge + 3.2, edge - 3.2, Z)
-L.H = L.H * (1 - shelf) + (40 + n1 * 3.0 + L.noise(90, 3, 6) * 2.4 + smooth(-60, -260, Z) * 5) * shelf; L.H += shelf * smooth(236, 270, np.abs(X)) * (14 + 10 * L.noise(70, 4, 7)); L.H += smooth(-232, -300, Z) * 42 * smooth(40, 120, np.abs(X) + 60); L.rim(292, 84, 92, 0.8); L.erode(20, 0.5)
+L.H = L.H * (1 - shelf) + (40 + n1 * 3.0 + L.noise(90, 3, 6) * 2.4 + smooth(-60, -260, Z) * 5) * shelf; L.H += shelf * smooth(236, 270, np.abs(X)) * (14 + 10 * L.noise(70, 4, 7)); L.H += smooth(-232, -300, Z) * 42 * smooth(40, 120, np.abs(X) + 60); L.rim(292, 84, 92, 0.8); L.erode(20, 0.5); L.crags(6.0, 24)
 for x, z, r, h, f in ((0, AZ, 20, 25, 34), (0, GZ + 4, 24, 39.5, 14), (0, CZ, 46, 40.5, 30), (MX, MZ, 42, 41, 24), (TX, TZ, 40, 41, 26), (NX, NZ, 27, 45, 28), (OX, OZ, 28, None, 30), (WX, WZ, 24, 46, 30), (-84, 236, 14, None, 24), (96, 252, 14, None, 24), (-268, 92, 15, None, 24), (262, 96, 15, None, 24), (256, -44, 14, None, 22)): L.flat(x, z, r, h=h, fall=f)
 L.flat(0, PZ + 2, 0, square=(64, 34), h=44, fall=26); L.flat(0, -84, 0, square=(16, 60), h=42, fall=30); L.flat(LX, LZ, 46, h=28, fall=26); lake = L.lake(LX, LZ, 34, level=27.4, depth=2.2, bank=26)
 # ---------------------------------------------------------------- roads

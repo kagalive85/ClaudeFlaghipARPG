@@ -137,7 +137,7 @@ func painting(n: String) -> void:
 func choices(L: Array, cb: Callable) -> void:
 	Pen.clear(choice_box); choosing = L.size() > 0; if L.is_empty(): return
 	var v = Pen.vbox(8); choice_box.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); v.custom_minimum_size = Vector2(860, 0); v.position = Vector2(choice_box.size.x * 0.5 - 430, choice_box.size.y - 236 - 58 * L.size()); var i := 0
-	for t in L: var k := i; var b = Pen.Btn.new(Tale.plain(t), func(): cb.call(k), {size = 27, mid = 1, h = 50}); var s = Pen.Swash.new({"soft": 0.05}); s.show_behind_parent = true; b.add_child(s); b.move_child(s, 0); Pen.full(s); v.add_child(b); Pen.enter(b, 0.06 * i); i += 1
+	for t in L: var k := i; var b = Pen.Btn.new(("%d.  " % (k + 1) if L.size() > 1 and not Keys.pad else "") + Tale.plain(t), func(): cb.call(k), {size = 27, mid = 1, h = 50}); var s = Pen.Swash.new({"soft": 0.05}); s.show_behind_parent = true; b.add_child(s); b.move_child(s, 0); Pen.full(s); v.add_child(b); Pen.enter(b, 0.06 * i); i += 1
 	if Keys.pad or true: v.get_child(0).grab_focus.call_deferred()
 
 # ------------------------------------------------------------------ cards
@@ -234,6 +234,9 @@ func close() -> void:
 	hud.refresh(); hud.track(); if title_on: show_title()
 
 func _input(e: InputEvent) -> void:
+	if choosing and page == null and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9 and choice_box.get_child_count():
+		var B := choice_box.get_child(0).get_children(); var n: int = e.physical_keycode - KEY_1; if n < B.size() and B[n] is Button: get_viewport().set_input_as_handled(); (B[n] as Button).pressed.emit()
+		return
 	if page == null: return
 	if e.is_action_pressed("ui_cancel"): get_viewport().set_input_as_handled(); page.back(); return
 	if e is InputEventKey and e.pressed and not e.echo or e is InputEventJoypadButton and e.pressed: if page.key(e): get_viewport().set_input_as_handled()
@@ -242,6 +245,6 @@ func _input(e: InputEvent) -> void:
 var title_c: Title
 func show_title() -> void:
 	title_on = true; if title_c: title_c.queue_free()
-	title_c = Title.new(); add_child(title_c); move_child(title_c, veil.get_index()); Pen.full(title_c); black(0.0, 1.2); hud.modulate.a = 0.0; Snd.music("prologue_story", 2.0); Snd.muffle(0.0)
+	title_c = Title.new(); add_child(title_c); move_child(title_c, veil.get_index()); Pen.full(title_c); black(0.0, 1.2); hud.modulate.a = 0.0; Snd.music("title", 2.0); Snd.muffle(0.0)
 func hide_title() -> void: title_on = false; if title_c: title_c.queue_free(); title_c = null
 func credits(e := 0) -> void: var c := Credits.new(); c.ending = e; add_child(c); move_child(c, fade.get_index()); Pen.full(c); await c.done; c.queue_free()

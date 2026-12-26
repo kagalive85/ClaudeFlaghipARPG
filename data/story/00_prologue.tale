@@ -28,7 +28,7 @@ death [soft]: This is Hollis Ashgrove. And this is the day I ruin his life.
 === prologue.start | scene
 @stage ashgrove_plot
 @put hollis -1.2 2.2 200
-@pose hollis idle_lantern
+@pose hollis lean_spade
 @fade in 2.5
 @cam 5.5 1.1 6.5 0 1.0 0 42 7 3.4 1.5 4.6 -0.6 1.3 1.2 36
 @music ashgrove
@@ -41,7 +41,7 @@ hollis [amused]: Every year since the year stopped. Dig it in the evening, fill 
 === prologue.dug | scene
 @stage ashgrove_plot
 @put hollis -1.0 1.9 200
-@pose hollis idle_lantern
+@pose hollis lean_spade
 @shot wide hollis 5
 @fx dust 0 0 0
 hollis: There. Good straight sides. You'd be proud of that one, Dad.

@@ -51,9 +51,15 @@ class Land:
             W += 0.012 * (0.6 + 0.8 * r.random(H.shape)); L = H + W; F = [np.maximum(0, L - np.roll(L, d, (0, 1))) for d in k]; T = sum(F) + 1e-9; out = np.minimum(W, T * 0.24); flow = [f / T * out for f in F]; vel = np.sqrt(T) * out * 40; cap = np.clip(vel * 0.16, 0, 0.9); dig = np.clip((cap - S) * 0.32, -0.35, 0.30) * amount; dig = np.minimum(dig, T * 0.18 + 0.01); H -= dig; S += dig; fr = out / (W + 1e-9); mv = [S * fr * f / T for f in F]; W -= out; S -= sum(mv)
             for d, f, m in zip(k, flow, mv): W += np.roll(f, (-d[0], -d[1]), (0, 1)); S += np.roll(m, (-d[0], -d[1]), (0, 1))
             W *= 0.96
-        D = nd.zoom(nd.gaussian_filter(H - H0, 0.7), (s.n / H.shape[0], s.n / H.shape[1]), order=1); s.H = s.H + D * (1 - s.keep); s.wear_map = D; return s
+        D = nd.zoom(nd.gaussian_filter(H - H0, 1.15), (s.n / H.shape[0], s.n / H.shape[1]), order=1); s.H = s.H + D * (1 - s.keep); s.wear_map = D; return s
 
     def terrace(s, step, sharp=0.75, mask=1.0): q = s.H / step; f = q - np.floor(q); t = (np.floor(q) + smooth(sharp, 1.0, f) + f * 0.08) * step; s.H = s.H * (1 - mask) + t * mask
+
+    def crags(s, amp=6.5, wave=26, lo=0.62, hi=1.25, ledge=6.0, seed=300):
+        """Buttresses, gullies and ledges: every steep face is pushed in and out along its length, so that no cliff is a plain wall. Level ground is left alone."""
+        gz, gx = np.gradient(nd.gaussian_filter(s.H, 3.0)); sl = np.hypot(gx, gz); m = nd.gaussian_filter(smooth(lo, hi, sl), 4.0); ux, uz = gx / (sl + 1e-6), gz / (sl + 1e-6)
+        push = (s.noise(wave, 4, seed, ridged=True) - 0.1) * amp + s.noise(wave * 0.42, 3, seed + 1) * amp * 0.45; push -= nd.gaussian_filter(push, wave * 1.5); push *= m; a = np.arange(s.n, dtype=float); Z, X = np.meshgrid(a, a, indexing="ij")
+        s.H = nd.map_coordinates(s.H, [Z + uz * push, X + ux * push], order=1, mode="nearest"); q = (s.H + s.noise(60, 3, seed + 2) * 5.0) / ledge; f = q - np.floor(q); s.H += (smooth(0.30, 0.95, f) - f) * ledge * 0.62 * m; return m
 
     # ---- sculpting
     def at(s, x, z): i, k = np.clip(z + s.size / 2, 0, s.size - 1.001), np.clip(x + s.size / 2, 0, s.size - 1.001); a, b = int(i), int(k); u, v = i - a, k - b; H = s.H; return float((H[a, b] * (1 - v) + H[a, b + 1] * v) * (1 - u) + (H[a + 1, b] * (1 - v) + H[a + 1, b + 1] * v) * u)

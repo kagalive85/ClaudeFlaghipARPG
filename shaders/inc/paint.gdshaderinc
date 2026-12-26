@@ -13,6 +13,8 @@ global uniform vec4 room_dim;  // xyz how many probes, w 1 when there is a roof 
 varying float soft_v;
 
 // A normalise that never divides by nought: one bad pixel would bloom into a white ball.
+// The colour of a meadow at a spot. Ground and blades both ask here, so that one grows out of the other.
+vec3 meadow(vec2 p, float dry, float vary, vec3 a, vec3 b, vec3 c) { return mix(mix(a, b, smoothstep(0.3, 0.7, dry)), c, smoothstep(0.62, 0.85, textureLod(paint_noise, p * 0.009 + 0.3, 0.0).r + 0.07 + vary)); }
 vec3 nz(vec3 v) { float q = dot(v, v); return q > 1e-14 ? v * inversesqrt(q) : vec3(0.0, 1.0, 0.0); }
 
 // Light that has already bounced round the room, for a point and the way it faces. a 0 outdoors, where the sky does the work.

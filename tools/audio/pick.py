@@ -1,0 +1,34 @@
+"""Chooses the raw material: for every line in want.py weigh the public-domain clips and keep the best. Run: pick.py [names…]"""
+import sys, re, os, json, pickle, subprocess, numpy as np, soundfile as sf
+sys.path.insert(0, "/opt/work"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clapper; from want import W
+R = "/opt/assets/raw/sfx/fsd/"; A = pickle.load(open(R + "index.pkl", "rb")); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks.json")
+P = json.load(open(OUT)) if os.path.exists(OUT) else {}
+E = pickle.load(open(R + "clap.pkl", "rb")) if os.path.exists(R + "clap.pkl") else {}
+names = sys.argv[1:] or list(W); H = {}
+for n in names:
+    q, l, say, many, cap = W[n]; h = []
+    for k, v in A.items():
+        t = v["title"].lower(); g = " ".join(v["tags"]).lower(); s = 2 * bool(re.search(q, t)) + bool(re.search(q, g))
+        if s and (not l or re.search(l, v["labels"])): h.append((-s, k))
+    H[n] = [k for _, k in sorted(h)[:many]]
+ids = sorted({k for v in H.values() for k in v}); print(len(names), "wants,", len(ids), "clips")
+for i in range(0, len(ids), 200): print(subprocess.run([sys.executable, "-I", "/opt/work/fsd_get.py", *ids[i:i + 200]], capture_output=True, text=True).stdout.strip(), flush=True)
+def length(f):
+    try: q = sf.info(f); return q.frames / q.samplerate
+    except Exception: return 0
+todo = [k for k in ids if k not in E and length(R + "wav/" + k + ".wav") > 0.05]
+for i in range(0, len(todo), 48):
+    b = sorted(todo[i:i + 48], key=lambda k: length(R + "wav/" + k + ".wav")); e = clapper.audio([R + "wav/" + k + ".wav" for k in b], 10.0, 8); E.update(dict(zip(b, e))); print("  heard", i + len(b), "/", len(todo), flush=True)
+    pickle.dump(E, open(R + "clap.pkl", "wb"))
+T = clapper.text([W[n][2] for n in names])
+for n, t in zip(names, T):
+    cap = W[n][4]; r = []
+    for k in H[n]:
+        if k not in E: continue
+        f = R + "wav/" + k + ".wav"; d = length(f); y, sr = sf.read(f, dtype="float32", always_2d=True); y = y.mean(1); m = np.abs(y).max()
+        if m < 0.01: continue
+        w = max(1, int(0.02 * sr)); p = np.sqrt(np.convolve(y ** 2, np.ones(w) / w, "same")[::w] + 1e-12); quiet = 20 * np.log10(np.percentile(p, 8) / p.max()); clip = float((np.abs(y) > 0.985 * m).mean())
+        s = float(E[k] @ t); r.append((round(s - 0.05 * (d > cap * 1.5) - min(clip * 6, 0.1) + 0.0006 * min(0, -quiet - 60), 3), k, round(d, 1), round(quiet), A[k]["title"][:40], A[k]["by"][:18]))
+    P[n] = sorted(r, reverse=True)[:12]; print("%-10s" % n, " ; ".join("%s %.2f %ss %s" % (x[1], x[0], x[2], x[4][:22]) for x in P[n][:4]))
+json.dump(P, open(OUT, "w"), indent=0)

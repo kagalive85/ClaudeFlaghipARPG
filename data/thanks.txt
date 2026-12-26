@@ -1,0 +1,25 @@
+[font_size=38][color=#e8c070]Music[/color][/font_size]
+Every piece of music is by [b]Scott Buckley[/b], released under CC BY 4.0. www.scottbuckley.com.au
+[color=#b8a888].[/color]
+
+[font_size=38][color=#e8c070]Models, ground and movement[/color][/font_size]
+[b]Quaternius[/b] (CC0): village, props and nature kits; two animation libraries.
+[b]Kay Lousberg[/b] (CC0): skeleton animations.
+[b]Poly Haven[/b] (CC0): ground and rock photographs by Amal Kumar, Charlotte Baglioni, Dario Barresi, Dimitrios Savva, Rico Cilliers, Rob Tuytel, eye-candy.xyz.
+
+[font_size=38][color=#e8c070]Faces[/color][/font_size]
+[b]MakeHuman, MPFB and their community[/b]: bodies and skins (CC0). Hair and beards by Elvaerwyn, punkduck, o4saken and grinsegold (CC BY 4.0), and by culturalibre, Rehman Polanski, wdg and cortu (CC0).
+
+[font_size=38][color=#e8c070]Signs and letters[/color][/font_size]
+Icons by [b]Lorc, Delapouite and contributors[/b], game-icons.net (CC BY 3.0). [b]IM Fell English[/b] by Igino Marini and [b]Alegreya[/b] by Huerta Tipográfica (SIL Open Font Licence).
+
+[font_size=38][color=#e8c070]Sound[/color][/font_size]
+Recordings from [b]FSD50K[/b] by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra. Only clips given to everyone (CC0) are used, by these people:
+[color=#b8a888].[/color]
+Small bells and strings from [b]FluidR3 GM[/b] by Frank Wen (MIT).
+
+[font_size=38][color=#e8c070]Voices and paintings[/color][/font_size]
+Made on one machine with open models: voices with [b]Qwen3-TTS[/b], paintings with [b]FLUX.2 klein[/b] (both Apache 2.0). Every voice was designed from a written description. No real person's voice was copied.
+
+[font_size=38][color=#e8c070]Engine[/color][/font_size]
+Made with [b]Godot Engine[/b] (MIT), [b]Jolt Physics[/b] (MIT) and [b]Blender[/b]. Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.

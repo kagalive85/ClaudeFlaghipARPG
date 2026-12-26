@@ -8,7 +8,7 @@ CX, CZ = 214, -262; GX, GZ = -446, 66; NX, NZ = -300, 96; MX, MZ = -168, -268; J
 # ---------------------------------------------------------------- lie of the land
 n1 = L.noise(360, 5, 1); L.H = 34 + n1 * 15 + L.noise(120, 5, 2, warp=26) * 9 + smooth(0.05, 0.9, L.noise(200, 3, 3) + 0.15) * (L.noise(110, 5, 4, ridged=True) + 0.3) * 34
 val = np.exp(-((Z - 40) / 170) ** 2) * smooth(-470, -300, X); L.H = L.H * (1 - 0.62 * val) + 24 * 0.62 * val; L.H += smooth(-330, -450, X) * 26; crag = smooth(0.25, 0.65, L.noise(170, 3, 12)); L.terrace(9, 0.72, crag * 0.85); L.rim(398, 108, 92, 0.85)
-L.raise_(CX, CZ, 34, 20, 84); L.raise_(MX, MZ, 12, 34, 74); L.erode(70, 0.9)
+L.raise_(CX, CZ, 34, 20, 84); L.raise_(MX, MZ, 12, 34, 74); L.erode(70, 0.9); L.crags(6.5, 24)
 R, rh = L.river([(-512, -372), (-420, -330), (-330, -214), (-250, -96), (-150, -40), (-40, -34), (70, 4), (150, 74), (262, 76), (352, 20), (430, -10), (512, 4)], width=9, depth=1.8, bank=20, name="the Laggard")
 lv = float(np.interp(0.45, np.linspace(0, 1, len(rh)), rh)); L.lake(-40, -30, 46, level=L.at(-40, -34) + 1.55, depth=3.2, bank=24); L.lake(262, 82, 34, level=L.at(262, 76) + 1.5, depth=3.0, bank=20); L.lake(-240, 262, 30, level=L.at(-240, 262) - 0.8, depth=3, bank=20)
 for x, z, r, h, f in ((GX, GZ, 16, 62, 44), (NX, NZ, 17, None, 30), (MX, MZ, 13, None, 18), (-122, 118, 19, None, 30), (62, -196, 20, None, 30), (HX, HZ, 20, None, 30), (52, 116, 34, None, 34), (316, 168, 18, None, 28), (366, 352, 24, None, 34), (-352, -40, 14, None, 24), (-330, 330, 18, None, 28), (386, -190, 18, None, 28), (-20, -352, 16, None, 26), (-330, -350, 16, None, 26)): L.flat(x, z, r, h=h, fall=f)

@@ -26,7 +26,7 @@ bool actor_fx(vec3 wp, vec2 frag, vec3 nrm, vec3 view, inout vec3 alb, inout flo
 		float k = smoothstep(1.0 - frost, 1.25 - frost, leafy(wp * 1.7) * 0.7 + 0.3 * f + 0.15);
 		alb = mix(alb, vec3(0.62, 0.80, 0.95), k * 0.85); rough = mix(rough, 0.16, k); metal *= 1.0 - k; emit += vec3(0.05, 0.13, 0.22) * k * (0.4 + f);
 	}
-	emit += flash.rgb * flash.a * (0.35 + 1.4 * f);
+	emit += flash.rgb * flash.a * (0.16 + 1.5 * f * f);
 	emit += rimglow.rgb * rimglow.a * pow(f, 2.5);
 	return true;
 }

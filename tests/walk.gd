@@ -29,6 +29,8 @@ func _begin(A: Dictionary) -> void:
 	for e in String(A.from).split(","): var p := e.split(":"); G.s.quests[p[0]] = int(p[1])
 	for h in String(A.get("hours", "")).split(",", false): G.s.hours.append(h)
 	for f in String(A.get("flags", "")).split(",", false): var p := f.split("="); G.s.flags[p[0]] = int(p[1]) if p.size() > 1 else 1
+	for i in int(A.get("fires", 0)): G.s.fires.append("fire%d" % (i + 1)); G.s.seen["node:fire%d" % (i + 1)] = 1
+	for i in int(A.get("rites", 0)): G.s.rites["test%d" % i] = {n = i, good = 3}
 	if G.q("prologue") >= 6: G.s.scythe = true
 	if G.q("first_funeral") >= 1: G.s.flags["wren_with"] = 1
 	note("from %s" % A.from); await main.travel(A.get("region", "amberwold"), A.get("mark", "")); await main.quests.after_travel()
@@ -72,7 +74,7 @@ func A_until() -> bool:
 
 func _which() -> String:
 	if Boot.args.has("side") and G.q(String(Boot.args.side)) in range(1, 9): return Boot.args.side
-	for id in Q: if G.q(id) > 0 and G.q(id) < 9: return id
+	for id in Q: if G.q(id) > 0 and G.q(id) < (10 if id == "prologue" else 9): return id
 	return ""
 
 func _go(p: Vector3, off := 1.2) -> void:
@@ -87,8 +89,8 @@ func _do(id: String, g: Array) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(h) and h == G.hero and not G.dir.on and not main.loading and G.busy == 0:
 		# Whatever stands closest to the goal is what we came for.
-		var best = null; var bd := 6.0; var want: Vector3 = g[1] if g[1] != null else h.global_position
-		for n in Npc.list: if n.visible and n.node != "" and not n.held and n.global_position.distance_to(want) < bd: bd = n.global_position.distance_to(want); best = n
+		var best = null; var bd := 14.0 if id == "prologue" and G.q(id) == 7 else 6.0; var want: Vector3 = g[1] if g[1] != null else h.global_position
+		for n in Npc.list: if n.shown and n.node != "" and not n.held and n.global_position.distance_to(want) < bd: bd = n.global_position.distance_to(want); best = n
 		for q in Thing.list: if q.can() and q.kind in ["first_grave", "ward", "shrine", "heartbloom", "stand", "gate", "door", "key", "lantern", "bell"] and q.global_position.distance_to(want) < bd: bd = q.global_position.distance_to(want); best = q
 		if v in ["", "seal"] or k == "m" and not (best is Npc) and best != null and best.kind in ["gate", "door"]: if v != "seal" and k == "m": best = null
 		if v == "seal" and G.flag("braziers") and best is Npc and best.who == "cupbearer":

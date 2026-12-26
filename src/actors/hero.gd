@@ -22,6 +22,7 @@ var target: Actor
 var lock: Actor
 var sure_crit := 0
 var riposte := 0.0
+var hound_t := 4.0
 var honed := 0
 var last_el := ""
 var inv := 0.0
@@ -80,6 +81,7 @@ func refresh() -> void:
 		var b := Items.bonuses(it); for a in b: c[a] = c.get(a, 0.0) + b[a]
 		arm += Items.arm(it)
 	var sets := Items.worn_set(); for n in sets: var S: Dictionary = Items.SETS[n]; for q in [[2, S.two], [3, S.three]]: if sets[n] >= q[0]: c[q[1][0]] = c.get(q[1][0], 0.0) + q[1][1]
+	if int(G.s.sanct.get("hall", 0)): for t in G.s.trophies: var B: Dictionary = Quests.TROPHY[t][1] if Quests.TROPHY.has(t) else {}; for a in B: c[a] = c.get(a, 0.0) + B[a]
 	c["crit"] = 5.0 + c.get("crit", 0.0) + 3.0 * Skills.rank("keen") + (15.0 if has_buff("keen") else 0.0); c["toll"] = c.get("toll", 0.0) + (25.0 if Skills.calling("sexton") else 0.0) + 5.0 * G.s.sanct.get("chapel", 0); c["leech"] = c.get("leech", 0.0) + (8.0 if has_buff("leech") else 0.0); c["speed"] = c.get("speed", 0.0) + (15.0 if has_buff("swift") else 0.0); c["move"] = c.get("move", 0.0) + (15.0 if has_buff("swift") else 0.0); c["ward"] = c.get("ward", 0.0) + (50.0 if has_buff("ward") else 0.0); c["regen"] = c.get("regen", 0.0) + (1.5 if Skills.calling("magus", 3) else 0.0); c["critdmg"] = c.get("critdmg", 0.0) + (25.0 if Skills.calling("nightjar", 3) else 0.0); c["xp"] = c.get("xp", 0.0) + (15.0 if has_buff("scholar") else 0.0) + (5.0 if G.s.sanct.get("library", 0) else 0.0)
 	c["armour_total"] = arm * (1.0 + c.get("armour", 0.0) / 100.0); var was := hp / max_hp; lvl = G.s.lvl; max_hp = (105.0 + 15.0 * (lvl - 1)) * (1.0 + 0.08 * Skills.rank("sturdy")) + c.get("hp", 0.0); max_breath = 100.0 + 12.0 * Skills.rank("deep") + c.get("breath", 0.0) + (20.0 if Skills.calling("magus", 3) else 0.0); cache = c; hp = clampf(was * max_hp, 0.0, max_hp) if hp > 0 else hp; breath = minf(breath, max_breath)
 
@@ -151,6 +153,16 @@ func wield(s: String, force := false) -> void:
 	for q in ["main", "off"]: if not gear[q].is_empty() and (q != s): _stow(gear[q]); gear[q].held = false
 	slot = s; var g: Dictionary = gear[s]; g.held = true; _grip(g); body.hand("r", "grip" if g.fam != "bow" else "relax"); body.hand("l", "grip" if g.fam in ["bow", "sickle", "ring", "great", "staff"] else "relax")
 
+## In company the weapons go on his back; they come to hand again when the talking is over.
+var eased := false
+func stand_easy(on: bool) -> void:
+	if eased == on or not is_inside_tree(): return
+	eased = on
+	if on:
+		for q in ["main", "off"]: if not gear[q].is_empty(): _stow(gear[q]); gear[q].held = false
+		body.hand("r", "relax"); body.hand("l", "relax")
+	elif not gear[slot].is_empty(): wield(slot, true)
+
 func _grip(g: Dictionary) -> void:
 	if g.fam == "bow": body.hold_in("l", g.nodes[0])
 	else: body.hold_in("r", g.nodes[0]); if g.nodes.size() > 1: body.hold_in("l", g.nodes[1])
@@ -205,7 +217,7 @@ func _footing(dt: float) -> void:
 	elif st in ["air", "airatk"] and velocity.y < -14.0 and global_position.y < safe_at.y - 26.0 and G.main: G.main.fell_off()
 
 func _timers(dt: float) -> void:
-	inv = maxf(0.0, inv - dt); perfect = maxf(0.0, perfect - dt); riposte = maxf(0.0, riposte - dt); dash_cd = maxf(0.0, dash_cd - dt); fight_t += dt; unburied_cd = maxf(0.0, unburied_cd - dt); G.s.time += dt; chain_t -= dt; if chain_t <= 0.0: chain = 0
+	inv = maxf(0.0, inv - dt); perfect = maxf(0.0, perfect - dt); riposte = maxf(0.0, riposte - dt); hound_t -= dt; dash_cd = maxf(0.0, dash_cd - dt); fight_t += dt; unburied_cd = maxf(0.0, unburied_cd - dt); G.s.time += dt; chain_t -= dt; if chain_t <= 0.0: chain = 0
 	combo_t -= dt; if combo_t <= 0.0: combo_n = 0
 	for k in cds.keys(): cds[k] -= dt; if cds[k] <= 0.0: cds.erase(k); Snd.ui("ready", -10.0)
 	for k in haste.keys(): haste[k][0] -= dt; if haste[k][0] <= 0.0: haste.erase(k)
@@ -403,6 +415,7 @@ func _moment(e: String) -> void:
 func landed(t: Actor, hit: Dictionary, o: Dictionary) -> void:
 	fight_t = 0.0; combo_n += 1; combo_t = 2.6; if combo_n > G.s.stat.best: G.s.stat.best = combo_n
 	if sure_crit > 0: sure_crit -= 1
+	if hound_t <= 0.0 and uniq("dog_collar"): hound_t = 45.0 if randf() < 0.6 else 12.0; if hound_t > 40.0: G.main.hound()
 	var L: float = stat("leech"); if L > 0.0: hp = minf(max_hp, hp + hit.dmg * L / 100.0)
 	if o.get("weapon", false):
 		give_toll(1.4 if not hit.heavy else 2.6); breath = minf(max_breath, breath + Skills.rank("siphon") * 1.0 + 0.5)
@@ -550,6 +563,7 @@ func _hurt(dt: float) -> void:
 	elif st == "hurt" and st_t > 0.16 and Keys.peek("dodge", 0.2) and breath > 20.0: Keys.tap("dodge"); dodge()
 
 func parry(h: Dictionary, src) -> void:
+	if G.main is Main: G.main.quests._wren_says("wren.parry", 0.22, 70.0)
 	riposte = 2.4; perfect = 0.0; G.s.stat.parries += 1; give_toll(8.0); breath = minf(max_breath, breath + 14.0); inv = 0.35; end_guard(); body.play("parry", {blend = 0.03}); go("atk"); mv = {clip = "parry", t = 0.0, spd = 1.0, hit = [], cancel = 0.14, multi = 1, passes = 0, struck = {}, len = 0.6, reach = 0, arc = 0, ev = {}, fired = {}, heavy = false, fam = fam(), mul = 0, poise = 0, kind = "parry", last = false, press = "", slot = slot, yaw = facing, reach_in = 0.0, held = true}
 	Snd.at("parry", chest(), 2.0); Vfx.puff("bigstar", h.at, "gold", {k = 1.3}); Vfx.puff("spark", h.at, "gold", {more = 2.0}); Vfx.light(h.at, Color("ffd890"), 9.0, 7.0, 0.3); G.main.slow(0.22, 0.30); G.cam.shake(0.3); G.cam.pulse(-4.0); G.toast("Parry", "combat"); if Skills.calling("warden"): heal(max_hp * 0.06)
 	if set_five("winter"): for a in Actor.near(global_position, 4.5, 0): a.freeze(2.2)
@@ -612,12 +626,14 @@ func gravesight() -> void: if G.main: G.main.gravesight()
 func start_reap() -> void:
 	if reap_t > 0.0 or toll < 100.0 or not G.s.scythe or dead or busy_scene: return
 	end_guard(); aim_w = 0.0; body.fx.aim_w = 0.0; reap_len = 9.0 + (3.0 if Skills.calling("sexton", 2) else 0.0) + (4.0 if uniq("ferrymans_due") else 0.0); reap_t = reap_len + 1.3; go("cast"); mv = {len = 1.6, cancel = 1.2, v = Vector3.ZERO}; inv = 1.6; take_scythe(true); casting("reap_start", 1.0); Actor.rate = 0.34; G.atmos.reap(true); Snd.ui("reap"); Snd.reap(true); G.cam.shake(0.4)
+	if G.dir and G.main is Main: G.dir.bark("hollis.reap" if randf() < 0.6 or not G.main.with_wren() else "wren.reap", 8.0)
 	Hazards.later(0.45, func(): Vfx.pillar(global_position, "soul", 14.0, 1.6, 1.2); Vfx.mark(global_position, "rune", 5.0, Color("ffae4a"), {t = 0.3, stay = 1.4, out = 0.8, gain = 1.6})); Hazards.later(0.95, func(): Vfx.shock(global_position, 7.0, "soul", true); G.cam.shake(0.9); for a in Actor.near(global_position, 8.0, 0): Hits.strike(self, a, {mul = 1.4, poise = 60.0, push = flat_to(a.global_position).normalized() * 7.0, launch = 4.0, heavy = true, kind = "soul", at = a.chest()}))
 func end_reap() -> void:
 	if Actor.rate < 1.0 or reap_t != 0.0: Actor.rate = 1.0; reap_t = 0.0; toll = 0.0; if G.atmos: G.atmos.reap(false); Snd.reap(false); Hazards.later(0.05, func(): if not dead and st != "atk": take_scythe(false)); if st == "atk" or dead: Hazards.later(0.6, func(): take_scythe(false))
 
 ## Take the last breath of someone ready to go. Pressing in time raises the reward.
 func final_rite(t: Foe) -> void:
+	if G.dir and randf() < 0.35: G.dir.bark("hollis.final", 14.0)
 	var reaping := reap_t > 0.0; go("hold"); slide_v = Vector3.ZERO; inv = 3.0; busy_scene = false; t.held_for_rite(self); face(t.global_position); var gap_ := t.radius + 1.45; var p := t.global_position - dir() * gap_; create_tween().tween_property(self, "global_position", Vector3(p.x, global_position.y, p.z), 0.16); var was: bool = scythe.held; take_scythe(true); trails(true); var clip := "final_rite" if reaping or t.boss else "scythe_3"; body.play(clip, {speed = 1.0 if reaping else 1.15, blend = 0.08}); G.cam.finisher(self, t); Snd.ui("rite_start"); G.main.slow(0.4, 0.5)
 	var good := false; if G.ui: good = await G.ui.timing(0.95 if clip == "final_rite" else 0.55)
 	else: await get_tree().create_timer(0.8).timeout

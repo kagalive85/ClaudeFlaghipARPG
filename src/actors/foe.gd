@@ -57,10 +57,40 @@ func _exit_tree() -> void: super(); list.erase(self)
 static func spawn(id: String, at: Vector3, level: int, o := {}) -> Foe:
 	var f := Foe.new(); f.kind_id = id; f.def = Bestiary.get_def(id); f.lvl = level; f.name = id; f.elite = o.get("elite", false); f.zone = o.get("zone", ""); Vfx.root.get_parent().add_child(f); f.global_position = at; f.home = at; f.home_yaw = o.get("yaw", randf() * TAU); f.facing = f.home_yaw; f._build(o); f.reset_physics_interpolation(); return f
 
+## Who speaks when noticed, and when laid to rest.
+const TALK := {"sentinel": "gilded", "duellist": "gilded", "gilded_archer": "gilded", "enchanter": "gilded", "linger": "lingerer", "linger_soldier": "lingerer", "linger_archer": "lingerer", "linger_brute": "lingerer", "courtier": "courtier", "legionary": "legion"}
+func talk(k: String, chance: float, cd: float) -> void: if TALK.has(kind_id) and team == 1 and not war and G.dir and randf() < chance: G.dir.bark(TALK[kind_id] + k, cd, self)
+
+## Most foes have a body. A wisp is only a light that remembers having had one.
+static func figure(D: Dictionary, o: Dictionary) -> Body:
+	if D.model != "": return Body.create(D.model, o)
+	var b := Body.create("sporeling", o); for m in b.meshes: m.visible = false
+	b.add_child(Wisp.new()); return b
+
+class Wisp:
+	extends Node3D
+	var bits: Array[GPUParticles3D] = []; var lamp: OmniLight3D; var t := randf() * 9.0; var out := false; var eyes: Array[MeshInstance3D] = []
+	func _ready() -> void:
+		position.y = 0.45; var pale := Color("d8fff0"); var c := Color("58d8c0"); var none := Color(c.r, c.g, c.b, 0.0)
+		bits.append(Fx.parts({n = 8, life = 0.5, size = [0.42, 0.6], tex = "dot", cols = [pale * 1.6, c * 1.3, none], local = true, soft = 0.0}))
+		bits.append(Fx.parts({n = 22, life = 0.75, radius = 0.10, vel = [0.5, 1.1], spread = 16.0, size = [0.22, 0.42], tex = "flame", cols = [Color(c.r, c.g, c.b, 0.9), Color(c.r * 0.6, c.g * 0.7, c.b, 0.5), none], local = true, soft = 0.0}))
+		bits.append(Fx.parts({n = 34, life = 1.5, radius = 0.16, vel = [0.05, 0.4], size = [0.03, 0.08], tex = "dot", turb = 1.2, cols = [pale, c, none]}))
+		bits.append(Fx.parts({n = 14, life = 1.1, radius = 0.08, vel = [0.0, 0.15], size = [0.25, 0.5], tex = "smoke3", cols = [Color(c.r, c.g, c.b, 0.18), Color(0.3, 0.5, 0.9, 0.10), Color(0.2, 0.3, 0.7, 0.0)], soft = 0.0}))
+		for p in bits: add_child(p)
+		var dark := StandardMaterial3D.new(); dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dark.albedo_color = Color("06201c"); dark.render_priority = 4; dark.no_depth_test = false
+		for x in [-0.055, 0.055]: var e := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.022; q.height = 0.062; q.radial_segments = 10; q.rings = 5; e.mesh = q; e.material_override = dark; e.position = Vector3(x, 0.02, 0.17); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); eyes.append(e)
+		lamp = OmniLight3D.new(); lamp.light_color = c; lamp.light_energy = 1.5; lamp.omni_range = 5.0; lamp.distance_fade_enabled = true; lamp.distance_fade_begin = 26.0; lamp.distance_fade_length = 8.0; add_child(lamp)
+	func _process(dt: float) -> void:
+		t += dt; var f := get_parent().get_parent() as Foe; if f and f.dead and not out:
+			out = true; for p in bits: p.emitting = false
+			for e in eyes: e.visible = false
+		lamp.light_energy = maxf(0.0, lamp.light_energy - dt * 2.0) if out else 1.35 + 0.25 * sin(t * 5.3) + 0.15 * sin(t * 13.1)
+		var shut := fmod(t, 4.3) < 0.13; for e in eyes: e.scale.y = 0.12 if shut else 1.0
+
 ## A still figure for the codex: [body, height, how far back to stand].
 static func portrait(id: String) -> Array:
 	var D: Dictionary = Bestiary.get_def(id); var o := {family = D.get("family", "human"), motion = D.get("motion", 1.0)}; if D.has("gait"): o.gait = D.gait
-	var b := Body.create(D.model, o); for s in ["r", "l"]: if D.has(s): var w := Arms.model(D[s]); if w: b.hold_in(s, w); b.hand(s, "grip")
+	var b := figure(D, o); for s in ["r", "l"]: if D.has(s): var w := Arms.model(D[s]); if w: b.hold_in(s, w); b.hand(s, "grip")
 	if D.has("glow"): b.fx_set("rimglow", Color(D.glow))
 	var h: float = D.get("tall", 1.8); return [b, h, maxf(1.0, D.get("radius", 0.4) * 2.6 / h)]
 
@@ -69,7 +99,7 @@ static func dmg_at(l: float) -> float: return 1.0 + 0.20 * (l - 1.0) + 0.004 * (
 func _build(o: Dictionary) -> void:
 	var D := def; boss = D.get("boss", false); team = o.get("team", D.get("team", 1)); title = o.get("title", D.name); var sz: float = 1.12 if elite else 1.0; big = D.get("big", false) or boss; setup(D.get("radius", 0.4) * sz, D.get("tall", 1.8) * sz, 4, 1 | 2 | 4); collision_mask = 1 | 2; parts = D.get("parts", []); var bo := {family = D.get("family", "human"), motion = D.get("motion", 1.0)}; if D.has("gait"): bo.gait = D.gait
 	if o.has("dye"): bo.dye = Looks.of(o.dye, D.model)
-	war = o.get("war", false); body = Body.create(D.model, bo); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.scale = Vector3.ONE * sz; body.fx.plant = body.family == "human" and not D.has("float") and tall < 3.0; float_h = D.get("float", 0.0)
+	war = o.get("war", false); body = figure(D, bo); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.scale = Vector3.ONE * sz; body.fx.plant = body.family == "human" and not D.has("float") and tall < 3.0; float_h = D.get("float", 0.0)
 	var d: Dictionary = G.diff(); var ngp: float = 1.0 + 0.6 * G.s.ng; max_hp = 42.0 * D.get("hp", 1.0) * Items.power(lvl) * (1.0 + 0.025 * lvl) * d.hp * (2.2 if elite else 1.0) * ngp; hp = max_hp; max_poise = D.get("poise", 30.0) * (1.6 if elite else 1.0); poise = max_poise; dmg = 9.0 * D.get("dmg", 1.0) * dmg_at(lvl) * (1.25 if elite else 1.0) * (1.0 + 0.35 * G.s.ng); walk_v = D.get("walk", 1.5); run_v = D.get("run", 4.8); keep = D.get("keep", 1.9); see = D.get("see", 15.0); stagger_len = D.get("reel", 2.6 if not boss else 5.0); leash = 1e9 if boss or o.get("arena", false) else 48.0
 	for s in ["r", "l"]: if D.has(s): var w := Arms.model(D[s]); if w: body.hold_in(s, w); body.hand(s, "grip"); vis[s] = w; if not String(D[s]).begins_with("bow") and not String(D[s]).begins_with("shield"): var T: Array = D.get("tip", [0.25, 1.05]); var h: Array = Arms.HUE[Arms.court(D[s])]; var t := Vfx.Trail.new(Color(h[1]), Color(h[0]), w, T[0], T[1]); add_child(t); trails.append(t)
 	if elite: body.fx_set("rimglow", Color(D.get("elite_col", "ffb040")) * Color(1, 1, 1, 0.9)); title = o.get("title", Bestiary.elite_name(D.name))
@@ -80,6 +110,7 @@ func _build(o: Dictionary) -> void:
 	if o.get("awake", false): wake(true)
 	body.clip_done.connect(_clip_done); orbit = 1.0 if randf() < 0.5 else -1.0; stamp = randi() % 7; think_t = randf() * 0.4
 
+func aloft() -> float: return maxf(0.0, body.position.y) if body and (float_h > 0.0 or flying > 0.0) else 0.0
 func say(k: String, vol := -4.0) -> void: Snd.at(def.get("voice", "beast") + "_" + k, head() if body else global_position, vol, 0.08)
 func at_len(p: float) -> float: return max_hp * p
 
@@ -88,7 +119,8 @@ func wake(quiet := false) -> void:
 	if awake or dead or scene_only: return
 	awake = true; if st in ["rest"]: go("fight")
 	rest_t = randf_range(0.2, 0.7); if body.cur != "" and body.hold: body.stop(0.25)
-	if not quiet: say("alert"); if zone != "": for f in list: if f != self and f.zone == zone and not f.awake: f.wake_later()
+	if not quiet: say("alert"); talk(".spot", 0.4, 24.0); if boss and G.main is Main and G.main.boss_foe != self: G.main.boss_start(self)
+	if not quiet: if zone != "": for f in list: if f != self and f.zone == zone and not f.awake: f.wake_later()
 	if G.hero: G.hero.fight_t = minf(G.hero.fight_t, 3.0)
 	G.s.seen[kind_id] = G.s.seen.get(kind_id, 0); if not boss and not quiet and float_h == 0.0 and body.clips.has("howl") and randf() < 0.3: body.play("howl", {speed = 1.4}); go("busy"); mv = {len = 1.6}
 func wake_later() -> void: get_tree().create_timer(randf_range(0.15, 0.7)).timeout.connect(func(): if is_instance_valid(self): wake())
@@ -126,7 +158,16 @@ func _physics_process(dt0: float) -> void:
 		"stagger": move(Vector3.ZERO, dt); if st_t > stagger_len: poise = max_poise; _back()
 		"busy": _plain(dt); if st_t > mv.get("len", 1.0): _back()
 		"return": _return(dt)
-		"hidden", "rite", "scene": pass
+		"hidden": _lurk(dt)
+		"rite", "scene": pass
+
+## Under the sand, listening for feet.
+func _lurk(dt: float) -> void:
+	think_t -= dt; if think_t > 0.0 or not visible: return
+	think_t = 0.2; var h: Hero = G.hero; if h == null or not h.alive() or G.busy > 0 or dist(h) > def.get("lurk", 8.5): return
+	Vfx.mark(global_position, "circle", 2.6, Color("ff5a24"), {t = 0.55, out = 0.1}); Vfx.dust(global_position, 1.6); Snd.at("burrow", global_position); think_t = 9.0; Hazards.later(0.6, func(): if is_instance_valid(self) and not dead: come_up())
+func come_up() -> void:
+	body.visible = true; collision_layer = 4; tgt = G.hero; go("fight"); wake(true); say("roar", 0.0); Vfx.dust(global_position, 2.5); Vfx.leaves(global_position, def.get("blood", "sand"), 40, Vector3.UP, 1.6); start("rise" if def.moves.has("rise") else def.moves.keys()[0]); Hazards.foe_burst(global_position, 2.6, dmg * 0.9, "phys", self, {launch = 6.0, jump = 9.0})
 
 func _plain(dt: float) -> void: body.move_blend(Vector2.ZERO); move_speed = 0.0; glide(Vector3.ZERO, dt)
 
@@ -204,6 +245,7 @@ func _path(n: Vector3) -> Vector3:
 	return n.rotated(Vector3.UP, steer)
 
 func _return(dt: float) -> void:
+	if boss and G.main is Main and G.main.boss_foe == self: G.main.boss_over()
 	hp = minf(max_hp, hp + max_hp * dt * 0.25); var to := flat_to(home); if to.length() < 1.5 or st_t > 14.0: awake = false; go("rest"); hp = max_hp; poise = max_poise; return
 	turn(yaw_of(to), 5.0, dt); _step(_path(to.normalized()) * run_v * 0.8, dt); if G.hero and dist(G.hero) < 7.0 and st_t > 3.0: go("fight")
 
@@ -284,12 +326,13 @@ func take(h: Dictionary) -> void:
 		if boss and k == "chill" and status.get("chill", {pow = 0.0}).pow + pw >= 100.0: status.erase("chill"); poise -= 45.0; Vfx.status(self, "chill", false); immune["chill"] = 9.0; Vfx.ice(global_position, radius + 0.8)
 		else: afflict(k, pw, -1.0, src if src is Actor else null)
 	if G.ui and h.dmg > 0.0: G.ui.number(h.at, d, "crit" if h.get("crit", false) else el)
-	Vfx.impact(h.at, away.normalized() if away.length() > 0.1 else Vector3.UP, el, h.get("heavy", false), h.get("crit", false), def.get("blood", "leaf")); Vfx.blink(body, Color(1.0, 0.75, 0.45), 0.9 if not h.get("crit", false) else 1.6, 0.12); Snd.at("hit_" + def.get("flesh", "body"), h.at, -3.0 if h.get("heavy", false) else -7.0, 0.1); if h.get("crit", false): Snd.at("crit", h.at, -5.0, 0.05)
+	Vfx.impact(h.at, away.normalized() if away.length() > 0.1 else Vector3.UP, el, h.get("heavy", false), h.get("crit", false), def.get("blood", "leaf")); Vfx.blink(body, Color(1.0, 0.62, 0.34), 0.45 if not h.get("crit", false) else 0.9, 0.11); Snd.at("hit_" + def.get("flesh", "body"), h.at, -3.0 if h.get("heavy", false) else -7.0, 0.1); if h.get("crit", false): Snd.at("crit", h.at, -5.0, 0.05)
 	if hp <= 0.0: die(h); return
 	if boss: _phase()
 	poise -= h.get("poise", 0.0) * (0.0 if st == "stagger" else 1.0); body.fx.hit(hit_dir, 0.55 if big else 1.0)
 	if poise <= 0.0 and st != "stagger" and st != "air": _break(); return
-	var L: float = h.get("launch", 0.0); if L != 0.0 and not big and not def.get("root", false) and not has("frozen"): _launch(L, away); return
+	var L: float = h.get("launch", 0.0); if L != 0.0 and not big and not def.get("root", false) and not has("frozen"): _launch(L, away); if kind_id == "huskling" and G.main is Main: G.main.quests._wren_says("wren.launch", 0.10, 240.0)
+	if L != 0.0 and not big and not def.get("root", false) and not has("frozen"): return
 	if st == "air": velocity.y = maxf(velocity.y, 1.4); return
 	push = away * (0.25 if big else 0.9); if def.get("root", false) or boss: push = Vector3.ZERO
 	if big or (st == "atk" and mv.t > mv.hs * 0.55 and h.poise < 24.0) or elite and h.poise < 20.0:
@@ -354,7 +397,11 @@ func die(h := {}) -> void:
 	else: body.play("death", {hold = true, blend = 0.08})
 	if boss: G.main.slow(0.25, 1.6); G.cam.shake(0.9)
 	elif hard: Vfx.leaves(chest(), def.get("blood", "leaf"), 40, hit_dir, 1.3)
+	if def.has("pop") and not h.get("rite", false):
+		var at := global_position; var r: float = def.pop; Vfx.mark(at, "circle", r, Color(Hazards.WARN.rot), {t = 0.7 / Actor.rate, out = 0.12}); Snd.at("fuse", at, -4.0)
+		Hazards.later(0.7 / Actor.rate, func(): if is_instance_valid(self): Hazards.foe_burst(at, r, dmg, "rot", self, {poise = 26.0, shove = 6.0, status = {"rot": dmg * 0.15}}); Vfx.dissolve(body, "moss", 0.4))
 	if h.get("src") is Hero or team != 0: G.main.felled(self, h)
+	talk(".down", 0.25, 20.0); if TALK.get(kind_id, "") == "gilded" and randf() < 0.3: for f in list: if f != self and f.alive() and f.awake and TALK.get(f.kind_id, "") == "gilded" and f.dist(self) < 14.0: G.dir.bark("gilded.fear", 30.0, f) if G.dir else null; break
 	G.bus.died.emit(self); if on_dead.is_valid(): on_dead.call()
 
 func _dead(dt: float) -> void:
