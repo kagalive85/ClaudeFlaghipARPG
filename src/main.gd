@@ -140,15 +140,18 @@ func travel(region: String, mark := "", o := {}) -> void:
 	if o.get("dark", false): G.ui.fade.color.a = 1.0
 	else: await G.ui.loading(true, P)
 	var vp := get_viewport(); var blind := vp.disable_3d; vp.disable_3d = true   # nobody can see the world while it is being built, so it is not drawn
+	var t0 := Time.get_ticks_msec()
 	await clear_stage(); G.s.region = region; if not region in G.s.places: G.s.places.append(region)
 	stage = Node3D.new(); stage.name = "Stage"; stage.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(stage); if G.atmos == null: G.atmos = Atmos.new(); G.atmos.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(G.atmos); apply_opt()
 	mood_name = mood_now(); G.atmos.mood(mood_name); Vfx.root = Node3D.new(); Vfx.root.name = "Vfx"; Vfx.root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; stage.add_child(Vfx.root)
 	var r := Region.new(); G.region = r; stage.add_child(r); r.step_ms = slice_ms; await r.build(region)
+	print("%s built in %d ms" % [region, Time.get_ticks_msec() - t0])
 	var h := Hero.new(); stage.add_child(h); G.hero = h; h.build(); var xf := Transform3D(); if o.has("at") and o.at.size() >= 4: xf = Transform3D(Basis(Vector3.UP, o.at[3]), Vector3(o.at[0], o.at[1], o.at[2]))
 	else: xf = stage_mark(mark if mark != "" else r.data.get("start", "start"))
 	put_hero(xf); G.atmos.follow = h; var c: Cam = G.cam; if c == null or not is_instance_valid(c): c = Cam.new(); c.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(c); G.cam = c
 	c.hero = h; c.scene = false; c.still = false; c.make_current(); c.snap(); _load_zones(); bring_wren(); refresh_things(); G.ui.track(); vp.disable_3d = blind; Vfx.warm(); Snd.room(1.0 if P.mood == "indoors" else 0.0)
 	for i in 8: await get_tree().process_frame
+	print("%s ready after %d ms" % [region, Time.get_ticks_msec() - t0])
 	if not o.get("dark", false): Snd.music(tune_for())
 	Snd.amb(P.amb); loading = false; playing = true; near_t = 0.5; zone_t = 0.2; save_t = 0.0
 	if not o.get("quiet", false): G.save()

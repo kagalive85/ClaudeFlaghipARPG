@@ -308,7 +308,7 @@ func _prop(n: String, p: Vector3, yaw: float) -> void:
 ## The crown changes heads: Death's candles go out on him and burn on, all twelve, round the gravedigger's hat.
 func _candles() -> void:
 	var d := _find("death"); var h := _bring("hollis"); if d: d.body.part("crown", false)
-	h.body.crown(12); var p := h.head() + Vector3(0, 0.25, 0); Vfx.puff("motes", p, "gold", {more = 2.0}); Vfx.light(p, Color("ffc070"), 6.0, 7.0, 1.6)
+	h.body.wear("head", "gravedigger"); h.body.crown(12); var p := h.head() + Vector3(0, 0.25, 0); Vfx.puff("motes", p, "gold", {more = 2.0}); Vfx.light(p, Color("ffc070"), 6.0, 7.0, 1.6)
 	var l := OmniLight3D.new(); l.light_color = Color("ffb45a"); l.light_energy = 0.0; l.omni_range = 6.0; l.omni_attenuation = 1.2; G.main.stage.add_child(l); l.global_position = p + Vector3(0, 0.3, 0); temp.append(l); l.create_tween().tween_property(l, "light_energy", 0.9, 2.0)
 
 func _fx(n: String, p: Vector3) -> void:
