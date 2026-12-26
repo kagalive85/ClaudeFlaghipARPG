@@ -37,6 +37,8 @@ var skein_at := Vector3.ZERO
 var skein_r := 0.0
 var skein_a := 0.0
 var skein_node: Node3D
+var leaving := false          # their Hour has come: once, they fly south over whoever freed it
+var leave_t := 3.5
 var pens := {}
 var used := {}
 var rng := RandomNumberGenerator.new()
@@ -59,7 +61,7 @@ func settle(L: Dictionary) -> void:
 		flocks.append({c = region.at(f[0], f[1]), r = float(f[2]), birds = A, placed = false, cluck = 2.0, fuss = 0.0})
 	if L.has("crows"): _find_seats(L); _roost(L.crows + _fields(L))
 	if L.has("wren") and back(L.wren[3]): _wren(L.wren)
-	if L.has("geese") and not back(L.geese[5]): _geese(L.geese)
+	if L.has("geese"): if not back(L.geese[5]) or not G.flag("geese_gone"): _geese(L.geese); leaving = back(L.geese[5])
 	if L.has("flies"): var F: Dictionary = L.flies; if not (F.has("until") and back(F.until)) and not (F.has("after") and not back(F.after)): _swarm("butterfly", F.like, int(F.each), F.tints)
 	if L.has("bees") and not back(L.get("bees_until")): _swarm("bee", L.bees, 16, ["ffffff"])
 	for k in ["hen_russet", "hen_white", "hen_speckled", "cockerel", "crow", "wren", "goose"]:
@@ -273,8 +275,22 @@ func _return(b: Bird, dt: float, hp: Vector3) -> void:
 
 # ---- the geese
 func _fly_skein(dt: float) -> void:
+	if leaving: _go_south(dt); return
 	skein_a = fposmod(skein_a + dt * 13.0 / skein_r, TAU); var t := Time.get_ticks_msec() * 0.001
 	for i in skein.size():
 		var b := skein[i]; var n := (i + 1) / 2; var side := 1.0 if i % 2 else -1.0; var a := skein_a - n * 1.75 / skein_r; var r := skein_r + side * n * (1.9 if side > 0.0 else 1.7) + sin(t * 0.7 + i * 2.1) * 0.35
 		b.p = skein_at + Vector3(sin(a) * r, sin(t * 0.45 + i) * 0.5 + sin(a * 2.0) * 5.0, cos(a) * r); b.yaw = a + PI * 0.5; b.roll = -0.10; b.pitch = 0.0; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
 	skein_node.global_position = skein[0].p
+
+## They come from behind the hero, pass low overhead and go on until they are out of sight. It happens once.
+func _go_south(dt: float) -> void:
+	if leave_t > 0.0:
+		if G.dir == null or G.dir.on or G.busy > 0 or not G.main.playing: return
+		leave_t -= dt; if leave_t > 0.0: return
+		skein_at = G.hero.global_position + Vector3(-9, 0, -70); skein_at.y = maxf(skein_at.y, region.h(skein_at.x, skein_at.z)) + 27.0; skein_a = 0.0; G.set_flag("geese_gone")
+	skein_a += dt * 13.5; var t := Time.get_ticks_msec() * 0.001; skein_at.y += dt * (0.9 if skein_a < 150.0 else 2.2)
+	for i in skein.size():
+		var b := skein[i]; var n := (i + 1) / 2; var side := 1.0 if i % 2 else -1.0
+		b.p = skein_at + Vector3(side * n * 1.8 + sin(t * 0.7 + i * 2.1) * 0.35, sin(t * 0.45 + i) * 0.5, skein_a - n * 1.75); b.yaw = 0.0; b.roll = 0.0; b.pitch = -0.04; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
+	skein_node.global_position = skein[0].p
+	if skein_a > 620.0: skein.clear(); skein_node.queue_free()

@@ -35,7 +35,7 @@ void vertex() {
 
 void fragment() {
 	vec3 c = pow(vc, vec3(2.2)); c = stroke(c, UV * 0.9 + op.xy * 1.7, 0.22); vec3 n = nz(NORMAL); float f = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-	c += sheen * (f * 0.8 + 0.12) * mix(vec3(0.05, 0.07, 0.16), vec3(0.10, 0.06, 0.17), 0.5 + 0.5 * sin(op.z * 40.0)); ALBEDO = tame(c, 0.0); ROUGHNESS = mix(0.86, 0.46, sheen); SPECULAR = 0.25; BACKLIGHT = c * thin; NORMAL = n; soft_v = 0.3; ROOM_LIGHT
+	c += sheen * (f * 0.55 + 0.05) * mix(vec3(0.04, 0.07, 0.15), vec3(0.07, 0.05, 0.13), 0.5 + 0.5 * sin(op.z * 40.0)); ALBEDO = tame(c, 0.0); ROUGHNESS = mix(0.86, 0.46, sheen); SPECULAR = 0.25; BACKLIGHT = c * thin; NORMAL = n; soft_v = 0.3; ROOM_LIGHT
 }
 
 void light() {
