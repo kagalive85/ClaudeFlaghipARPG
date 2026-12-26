@@ -208,7 +208,7 @@ brannoc: Get me the antler and the ice, and I'll tell you how it *ends*.
 brannoc [soft]: It's done.
 @shot over brannoc hollis
 hollis: It's a good sword.
-@shot push brannoc
+@cam 1.05 1.66 2.25 0.02 1.68 0 33 7 0.62 1.68 1.35 0.0 1.70 0 30
 brannoc [grief]: It's got a flaw in the fuller, and the balance is a hair forward. It's *finished*. Oh, look at that. I'm crying on it. It'll rust.
 @item last_stroke
 brannoc [warm]: Take it. Go on, take it, before I improve it.

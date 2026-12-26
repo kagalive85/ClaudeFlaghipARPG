@@ -21,7 +21,7 @@ bool actor_fx(vec3 wp, vec2 frag, vec3 nrm, vec3 view, inout vec3 alb, inout flo
 		if (e < 0.0) return false;
 		float g = 1.0 - smoothstep(0.0, 0.09, e); emit += vec3(1.0, 0.46, 0.10) * g * g * 7.0; alb = mix(alb, vec3(0.75, 0.32, 0.06), smoothstep(0.3, 0.0, e));
 	}
-	float f = 1.0 - max(dot(nrm, view), 0.0);
+	float f = 1.0 - clamp(dot(nrm, view), 0.0, 1.0);   // never below nought: a power of that is no number, and one such pixel blooms into a white ball
 	if (frost > 0.001) {
 		float k = smoothstep(1.0 - frost, 1.25 - frost, leafy(wp * 1.7) * 0.7 + 0.3 * f + 0.15);
 		alb = mix(alb, vec3(0.62, 0.80, 0.95), k * 0.85); rough = mix(rough, 0.16, k); metal *= 1.0 - k; emit += vec3(0.05, 0.13, 0.22) * k * (0.4 + f);

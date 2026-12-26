@@ -18,6 +18,13 @@ func _ready() -> void:
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-38, 38, 0); sun.light_color = Color(1.0, 0.86, 0.66); sun.light_energy = 2.1; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 20; add_child(sun)
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-25, 200, 0); rim.light_color = Color(0.55, 0.72, 1.0); rim.light_energy = 1.1; add_child(rim)
+	for q in String(opt.get("off", "")).split(",", false):   # --off ssao,glow,sun,rim,sunshadow : to find out who is to blame
+		match q:
+			"ssao": env.ssao_enabled = false
+			"glow": env.glow_enabled = false
+			"sun": sun.visible = false
+			"rim": rim.visible = false
+			"sunshadow": sun.shadow_enabled = false
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(40, 40); fl.mesh = pm; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.24, 0.20, 0.17); m.roughness = 0.9; fl.material_override = m; add_child(fl)
 	var cam := Camera3D.new(); add_child(cam); cam.position = v3(opt.cam); cam.look_at(v3(opt.at)); cam.fov = float(opt.fov); cam.make_current(); var n := specs.size(); var g := float(opt.gap)
 	for q in String(opt.get("props", "")).split(";", false): add_child(Fx.fire(0.95) if q == "fire" else Kit.spawn(q))
@@ -31,12 +38,20 @@ func _ready() -> void:
 		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")
 		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh])); b.mood[String(sh).substr(2)] = float(o[sh])
 		if o.has("lit"): b.crown(int(o.lit))
+		if o.has("back"):   # back=model:px:py:pz:rx:ry:rz on spine_03
+			var e := String(o.back).split(":"); var w: Node3D = load("res://src/combat/arms.gd").model(e[0]); b.anchor("spine_03").add_child(w); var rest := b.skel.get_bone_global_rest(b.bones.spine_03); w.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO) * Transform3D(Basis.from_euler(Vector3(float(e[4]), float(e[5]), float(e[6])) * PI / 180.0), Vector3(float(e[1]), float(e[2]), float(e[3])))
 		for h in ["r", "l"]: if o.has("hold_" + h): b.hold_in(h, Kit.spawn(o["hold_" + h]), PI if "open" in String(o["hold_" + h]) else 0.0); b.hand(h, "relax" if "open" in String(o["hold_" + h]) else "grip")
 		if o.has("look"): var e := String(o.look).split(":"); b.fx.look_at_point = Vector3(float(e[0]), float(e[1]), float(e[2]))
 		if o.has("take"): for q in String(o.take).split("+"): if q == "hat": b.wear("head", "")
 		if o.has("take"): for q in String(o.take).split("+"): if q != "hat": b.part(q, false)
 		if s.size() > 1 and s[1] != "": b.set_meta("clip", [s[1], float(s[2])]); b.set_process(false)
 		bodies.append(b)
+		if opt.has("swap"):   # --swap cloth=res://tests/x.gdshader : look at one shader's inner values
+			var q: PackedStringArray = String(opt.swap).split("="); var alt: Shader = load(q[1])
+			for mi in b.find_children("*", "MeshInstance3D", true, false):
+				for si in mi.mesh.get_surface_count():
+					var mt = mi.get_active_material(si)
+					if mt is ShaderMaterial and mt.shader.resource_path.ends_with("/" + q[0] + ".gdshader"): var d: ShaderMaterial = mt.duplicate(); d.shader = alt; mi.set_surface_override_material(si, d)
 
 func _process(dt: float) -> void:
 	frames += 1; RenderingServer.render_loop_enabled = frames > int(opt.settle) - 5  # skip drawing while poses settle

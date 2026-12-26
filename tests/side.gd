@@ -11,12 +11,12 @@ func ok(c: bool, what: String) -> void:
 	else: bad.append(what); print("  FAIL  ", what)
 
 func _ready() -> void:
-	G.bot = true; main = load("res://src/main.tscn").instantiate(); add_child(main); process_mode = Node.PROCESS_MODE_ALWAYS; G.bot_pick = _pick
+	G.bot = true; main = load("res://src/main.tscn").instantiate(); add_child(main); load("res://tests/lens.gd").watch(G.dir); process_mode = Node.PROCESS_MODE_ALWAYS; G.bot_pick = _pick
 	G.fresh("wayfarer"); main.start_kit(); G.s.lvl = 24; for q in ["prologue", "first_funeral", "the_patient_king", "mother_of_may", "the_noon_prince"]: G.s.quests[q] = 9
 	G.s.hours = ["hern", "orrin", "maelis", "halcyon"]; G.s.flags = {wren_with = 1, peace = 1}; G.s.scythe = true; G.s.pennies = 9000; G.s.quests["kept_ground"] = 1; for m in Items.MATS: G.s.mats[m] = 200
 	var only: String = Boot.args.get("only", ""); var parts := ["ashgrove", "amberwold", "waiting", "overbloom", "glassnoon", "evergold", "supers", "rest"]; if only != "": parts = Array(only.split(","))
 	for p in parts: print("== ", p); await call("_" + p)
-	print("SIDE %s  %d ok, %d failed %s" % ["OK" if bad.is_empty() else "BAD", good, bad.size(), bad]); print("WALKDONE"); get_tree().quit(0 if bad.is_empty() else 1)
+	print("SIDE %s  %d ok, %d failed %s" % ["OK" if bad.is_empty() else "BAD", good, bad.size(), bad]); print("LENSES ", load("res://tests/lens.gd").n); print("WALKDONE"); get_tree().quit(0 if bad.is_empty() else 1)
 
 var asked := 0
 ## The first question of a talk gets the wanted answer; after that work down the list, so no talk goes round for ever.

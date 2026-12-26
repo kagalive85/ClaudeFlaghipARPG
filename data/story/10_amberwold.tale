@@ -48,7 +48,7 @@ wren: I'm Wren. Nobody else came, so I sat with you. It was the first funeral in
 @hold wren quill r
 @pose wren write
 hollis [soft]: You sat vigil. For a stranger.
-@shot wide wren 1.9
+@cam 0.62 1.50 -0.62 1.47 1.24 0.86 36 9 0.72 1.48 -0.46 1.47 1.25 0.86 33
 wren [warm]: Well, somebody ought to. Did you say anything? At the end? I collect them. Last words. People have had three centuries to work on theirs, and nobody ever gets to use them.
 @shot close hollis
 hollis: I said, "That's different."

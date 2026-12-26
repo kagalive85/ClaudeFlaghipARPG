@@ -35,6 +35,7 @@ var beat := 0
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 30; Tale.boot()
 
+var on_shot := Callable()       # the lens check of the story tests: called whenever the camera is put somewhere
 var on_beat := Callable()       # the scene photographer: called half way through every line and every pause
 func secs(t: float) -> void:
 	if on_beat.is_valid() and t >= 0.9: await _hold(t * 0.55); await on_beat.call(); await _hold(t * 0.45)
@@ -93,7 +94,7 @@ func _say(l: Dictionary) -> void:
 	hurry = false; speaker = l.who; var a: Actor = _find(l.who); var t := Snd.say(l.who, l.id) if not G.bot else 0.0; var len := maxf(t + 0.22, 1.5 + l.text.split(" ").size() * 0.31) if t <= 0.0 else t + 0.22; line_t = 0.0
 	if kind == "talk": _auto_shot(l.who)
 	if a: _gesture(a, l); a.body.fx.look_to = _facing(l.who)
-	for k in acts: if k != l.who and a and is_instance_valid(acts[k]) and acts[k].body: acts[k].body.fx.look_to = a
+	for k in acts: if k != l.who and a and is_instance_valid(acts[k]) and acts[k].body: acts[k].body.fx.look_to = acts[only[k]] if only.has(k) and is_instance_valid(acts.get(only[k])) else a
 	if a: lips(a, l.who, l.id, len)
 	if G.ui: G.ui.line(Tale.who(l.who), Tale.rich(l.text), len, kind)
 	await secs(len * pace()); if a and is_instance_valid(a) and a.body: hush(a)
@@ -102,6 +103,7 @@ func _say(l: Dictionary) -> void:
 	await secs(0.16 * pace())
 
 var eyes := {}   # who keeps looking at whom while speaking (@look), until told otherwise
+var only := {}   # who has eyes for nobody else, whoever speaks (@look a b always)
 func _facing(who: String) -> Actor:
 	if eyes.has(who) and is_instance_valid(acts.get(eyes[who])): return acts[eyes[who]]
 	if who == "hollis":
@@ -192,7 +194,7 @@ func _close() -> void:
 		elif a is Foe: _lend_foe(a, false)
 		elif a.has_method("lend") and (kind != "talk" or a == G.hero): a.lend(false)
 	for t in temp: if is_instance_valid(t): t.queue_free()
-	temp.clear(); acts.clear(); eyes.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
+	temp.clear(); acts.clear(); eyes.clear(); only.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
 	if key: key.visible = false; rim.visible = false
 	if G.cam: G.cam.scene = false; G.cam.focus(0.0); if cut: G.cam.snap()
 	if nightly != "": G.atmos.mood(nightly, 0.0); nightly = ""
@@ -207,7 +209,7 @@ const AWAY := {"ashgrove_wren": "amberwold"}
 func _journey(region: String, mark: String) -> void:
 	await G.ui.black(1.0, 0.3 * pace()); for t in temp: if is_instance_valid(t): t.queue_free()
 	for k in acts: if is_instance_valid(acts[k]) and acts[k].body: acts[k].body.repose = ""
-	temp.clear(); acts.clear(); eyes.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null; await G.main.travel(region, mark, {quiet = true, dark = true}); G.hero.lend(true); G.hero.busy_scene = true; Keys.clear()
+	temp.clear(); acts.clear(); eyes.clear(); only.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null; await G.main.travel(region, mark, {quiet = true, dark = true}); G.hero.lend(true); G.hero.busy_scene = true; Keys.clear()
 
 # ------------------------------------------------------------------ stage directions
 func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
@@ -232,13 +234,17 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			else: w.body.play(k, {hold = a[1] in HOLD, blend = 0.2, speed = 0.8 if a[1] == "dying" else 1.0})
 			if a[1] == "cough": Snd.at("cough_wren", w.head(), -2.0)
 		"walk": _walk(_bring(a[0]), at(float(a[1]), float(a[2])), frame.basis.get_euler().y + deg_to_rad(float(a[3])), a.size() > 4)
-		"look": eyes[a[0]] = a[1]; _bring(a[0]).body.fx.look_to = _bring(a[1])
+		"look":
+			eyes[a[0]] = a[1]; _bring(a[0]).body.fx.look_to = _bring(a[1])
+			if a.size() > 2: only[a[0]] = a[1]
+			else: only.erase(a[0])
 		"hide": var w := _find(a[0]); if w: Vfx.puff("motes", w.chest(), "gold"); w.body.visible = false
 		"show": _bring(a[0]).body.visible = true
 		"cam":
 			var f: Array = Array(a).map(func(x): return float(x)); shot = {p0 = _pt(f, 0), l0 = _pt(f, 3), f0 = f[6], t = 0.0, len = 1.0, p1 = _pt(f, 0), l1 = _pt(f, 3), f1 = f[6]}
 			if f.size() > 13: shot.len = f[7]; shot.p1 = _pt(f, 8); shot.l1 = _pt(f, 11); shot.f1 = f[14] if f.size() > 14 else f[6]
 			_light_shot(_subject(shot.l0))
+			if on_shot.is_valid(): on_shot.call("cam " + " ".join(a))
 		"shot": _shot(a[0], a.slice(1))
 		"fade":
 			if G.ui:
@@ -255,7 +261,7 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 		"hold":
 			# somebody takes a thing in hand (from whoever has it)
 			var w := _bring(a[0]); var side := a[2] if a.size() > 2 else "r"; var m: Node3D = props.get(a[1])
-			if not is_instance_valid(m): m = Arms.model("spade") if a[1] == "spade" else Kit.spawn({"open_book": "make/book_open", "quill": "make/quill"}.get(a[1], "make/book_wren")); props[a[1]] = m; temp.append(m)
+			if not is_instance_valid(m): m = Arms.model("spade") if a[1] == "spade" else Kit.dry(Kit.spawn({"open_book": "make/book_open", "quill": "make/quill"}.get(a[1], "make/book_wren"))); props[a[1]] = m; temp.append(m)
 			w.body.hold_in(side, m, PI if a[1] == "open_book" else 0.0); w.body.hand(side, "relax" if a[1] == "open_book" else "grip")
 			if a[1] == "spade" and w != G.hero: _only_spade(m)
 		"unprop": if props.has(a[0]) and is_instance_valid(props[a[0]]): props[a[0]].queue_free(); props.erase(a[0])
@@ -314,7 +320,7 @@ func _prop(n: String, p: Vector3, yaw: float) -> void:
 	var m: Node3D = null
 	match n:
 		"bucket": m = Kit.spawn("props/Bucket_Wooden_1")
-		"book": m = Node3D.new(); var b := Kit.spawn("make/book_wren"); m.add_child(b); b.rotation.z = PI / 2; b.position.y = 0.026
+		"book": m = Node3D.new(); var b := Kit.dry(Kit.spawn("make/book_wren")); m.add_child(b); b.rotation.z = PI / 2; b.position.y = 0.026
 		"arm_from_grave": m = Node3D.new(); var b := Body.create("hollis"); m.add_child(b); b.wear("chest", "gravedigger"); b.wear("hands", "gravedigger"); b.position = Vector3(0, -1.62, 0.1); b.play("cheer", {hold = true}); b.cur_speed = 0.4; Vfx.dust(p, 1.4)
 	if m == null: return
 	m.position = p; m.rotation.y = frame.basis.get_euler().y + yaw; G.main.stage.add_child(m); props[n] = m; temp.append(m)
@@ -367,10 +373,41 @@ func _shot(k: String, a: PackedStringArray) -> void:
 			var b := mate if mate else w; var hb := _head_of(b); var d := hb - h; d.y = 0; d = d.normalized(); var q := d.cross(Vector3.UP) * side; s.p0 = h - d * 0.95 * big + q * 0.46 * big + Vector3(0, 0.12, 0); s.p1 = s.p0 + d * 0.06; s.l0 = hb - q * 0.05; s.l1 = s.l0; s.f0 = 34.0; s.f1 = 33.0
 	if lie and k in ["close", "push"]: s.p0 = h + f * (1.15 if k == "close" else 1.9) + r * 0.22 + Vector3(0, 0.42 if k == "close" else 0.75, 0); s.p1 = h + f * 1.02 + r * 0.18 + Vector3(0, 0.36, 0); s.l0 = h; s.l1 = h
 	s.dof = k in ["close", "push", "over"]
+	_free(s, h, f, r, [w, mate] if k in ["over", "two"] and mate else [w])
 	for q in ["p0", "p1"]: s[q] = _clear(s.l0, s[q])
 	# Somebody who stands up or kneels down stays in the picture.
 	if k != "two": s.who = mate if k == "over" and mate else w; s.hy = _head_of(s.who).y; s.rise = 0.0; s.lift = {"low": 0.25, "wide": 0.3, "over": 0.5}.get(k, 0.85)
 	shot = s; _light_shot(s.who if s.has("who") else w)
+	if on_shot.is_valid(): on_shot.call(k + " " + " ".join(a))
+
+## Nobody else may stand in the lens, or between the lens and whom we are looking at: the camera changes sides then, or comes closer.
+func _crowded(p: Vector3, l: Vector3, but: Array) -> Actor:
+	var d := Vector2(l.x - p.x, l.z - p.z)
+	for a in acts.values():
+		if not (a is Actor) or not is_instance_valid(a) or a in but or a.body == null or not a.body.visible: continue
+		var o := _where(a); var top := o.y + 0.6 if a.body.cur.begins_with("lie") or a.body.cur.begins_with("propped") or a.body.cur == "sink" else _head_of(a).y + 0.2; var v := Vector2(o.x - p.x, o.z - p.z); var t := clampf(v.dot(d) / maxf(d.length_squared(), 0.0001), 0.0, 0.92); var y := lerpf(p.y, l.y, t)
+		if (v - d * t).length() < 0.40 * clampf(a.tall / 1.8, 0.85, 2.4) and y < top and y > o.y - 0.1: return a
+	return null
+
+## The lens inside a tree, or a wall between it and what it looks at.
+func _walled(p: Vector3, l: Vector3) -> bool:
+	var sp: PhysicsDirectSpaceState3D = G.cam.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = 0.08; q.shape = b; q.transform.origin = p; q.collision_mask = 1 | 64
+	if sp.intersect_shape(q, 1).size(): return true
+	var r: Dictionary = sp.intersect_ray(PhysicsRayQueryParameters3D.create(p, l, 1 | 64)); return not r.is_empty() and r.position.distance_to(l) > 0.45
+
+## Looks for a free place for the camera: as planned, seen from the other side, further round the person, and all of that again from nearer.
+func _free(s: Dictionary, h: Vector3, f: Vector3, r: Vector3, but: Array) -> void:
+	var bad := func(q: Dictionary) -> bool: return _crowded(q.p0, q.l0, but) != null or _crowded(q.p1, q.l1, but) != null or _walled(q.p0, q.l0) or _walled(q.p1, q.l1)
+	if not bad.call(s): return
+	for near in [1.0, 0.75, 0.55]:
+		for way in [[1.0, 0.0], [-1.0, 0.0], [1.0, 0.45], [-1.0, 0.45], [1.0, 0.9], [-1.0, 0.9], [1.0, 1.4], [-1.0, 1.4]]:
+			var q := {}
+			for n in ["l0", "l1", "p0", "p1"]:
+				var v: Vector3 = s[n] - h; var x := v.dot(r); var z := v.dot(f)
+				if n[0] == "p": var d := Vector2(x, z).length(); var a: float = absf(atan2(x, z)) + way[1]; z = cos(a) * d; x = sin(a) * d * (1.0 if x >= 0.0 else -1.0)
+				q[n] = h + r * x * way[0] + f * z + Vector3(0, v.y, 0)
+			for i in 2: q["p%d" % i] = (q["l%d" % i] as Vector3).lerp(q["p%d" % i], near)
+			if not bad.call(q): s.merge(q, true); return
 
 # ------------------------------------------------------------------ film light
 const LIT := 16                 # the visual layer of everybody who is being filmed: these lamps shine on people only

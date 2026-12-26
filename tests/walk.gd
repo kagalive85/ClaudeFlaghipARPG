@@ -40,7 +40,7 @@ var dark_t := 0.0
 func note(s: String) -> void: print("[%7.1f] %s" % [t, s])
 
 func _ready() -> void:
-	real = Boot.args.has("real") or "--real" in OS.get_cmdline_user_args(); G.bot = not real; main = load("res://src/main.tscn").instantiate(); add_child(main); var A := Boot.args; ending = int(A.get("ending", 1)); limit = float(A.get("secs", 3600)); G.bot_pick = _pick; process_mode = Node.PROCESS_MODE_ALWAYS
+	real = Boot.args.has("real") or "--real" in OS.get_cmdline_user_args(); G.bot = not real; main = load("res://src/main.tscn").instantiate(); add_child(main); load("res://tests/lens.gd").watch(G.dir); var A := Boot.args; ending = int(A.get("ending", 1)); limit = float(A.get("secs", 3600)); G.bot_pick = _pick; process_mode = Node.PROCESS_MODE_ALWAYS
 	G.bus.quest.connect(func(id): note("quest %s -> %d" % [id, G.q(id)])); G.bus.place.connect(func(a, _b): note("place: %s" % a)); G.bus.lesson.connect(func(_id): pass)
 	if A.has("from"): _begin(A)
 	else: note("a new tale"); main.new_game("wayfarer")

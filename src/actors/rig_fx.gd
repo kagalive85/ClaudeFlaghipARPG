@@ -6,6 +6,8 @@ var look_to: Node3D
 var look_at_point := Vector3.INF
 var look_w := 0.0
 var gaze := Vector2.ZERO
+var face := Vector3.BACK   # where the nose points in the end (the tests read it)
+var chest := 0.167        # the share of a glance that the chest takes
 var held := Vector2.ZERO  # how the clip itself holds the head
 var spot := Vector3.INF   # what the eyes are on
 var sight := Vector2.ZERO # where they point, seen from the head
@@ -69,13 +71,14 @@ func _gaze(sk: Skeleton3D, dt: float) -> void:
 	look_w = lerpf(look_w, w, 1.0 - exp(-dt * 5.0)); gaze = gaze.lerp(want, 1.0 - exp(-dt * 6.5))
 	if look_w < 0.01: return
 	var a := Vector2((gaze.x - held.x) * 0.84, clampf((gaze.y - held.y) * (0.84 if gaze.y < held.y else 0.62), -0.5, 0.45)) * look_w
-	for p in [["spine_03", 0.167], ["neck_01", 0.357], ["head", 0.476]]: turn(sk, ix[p[0]], Quaternion(Vector3.UP, a.x * p[1]) * Quaternion(Vector3.RIGHT, -a.y * p[1]))
+	chest = lerpf(chest, 0.0 if body.repose != "" else 0.167, 1.0 - exp(-dt * 4.0))   # hands that rest on somebody do not move with a glance
+	for p in [["spine_03", chest], ["neck_01", 0.357 + (0.167 - chest) * 0.45], ["head", 0.476 + (0.167 - chest) * 0.55]]: turn(sk, ix[p[0]], Quaternion(Vector3.UP, a.x * p[1]) * Quaternion(Vector3.RIGHT, -a.y * p[1]))
 
 ## The eyes do the rest from wherever the head has ended up, and are never quite still.
 func _eyes(sk: Skeleton3D, dt: float) -> void:
 	if ix.eye_l < 0 or ix.eye_r < 0: return
 	var R := sk.get_bone_global_pose(ix.head).basis.get_rotation_quaternion() * sk.get_bone_global_rest(ix.head).basis.get_rotation_quaternion().inverse()
-	dart_t -= dt; if dart_t < 0.0: dart_t = randf_range(0.5, 2.4); dart = Vector2(randf_range(-0.05, 0.05), randf_range(-0.025, 0.02))
+	face = R * Vector3.BACK; dart_t -= dt; if dart_t < 0.0: dart_t = randf_range(0.5, 2.4); dart = Vector2(randf_range(-0.05, 0.05), randf_range(-0.025, 0.02))
 	var e := dart
 	if spot.is_finite():
 		var mid := (sk.get_bone_global_pose(ix.eye_l).origin + sk.get_bone_global_pose(ix.eye_r).origin) * 0.5; var v := angles(R.inverse() * (sk.global_transform.affine_inverse() * spot - mid))

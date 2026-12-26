@@ -105,6 +105,17 @@ static func solid(n: String) -> Material:
 			for e in p[2].split(","): var kv := e.split("="); s.set_shader_parameter(kv[0], float(kv[1]))
 	s.resource_name = n; mats[n] = s; return s
 
+## What people carry about: no snow, rain or petals settle on it.
+static func dry(n: Node3D) -> Node3D:
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var o: Material = m.mesh.surface_get_material(i)
+			if not (o is ShaderMaterial) or o.resource_name == "" or not o.shader.resource_path.get_file() in ["solid.gdshader", "prop.gdshader"]: continue
+			var k := o.resource_name + "|dry"
+			if not mats.has(k): var c: ShaderMaterial = o.duplicate(); c.set_shader_parameter("shelter", 1.0); mats[k] = c
+			m.set_surface_override_material(i, mats[k])
+	return n
+
 ## A ready model node (not batched).
 static func spawn(k: String, shadow := true) -> Node3D:
 	var r := Node3D.new(); r.name = k.get_file()

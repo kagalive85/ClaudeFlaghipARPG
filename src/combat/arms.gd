@@ -16,10 +16,10 @@ const MELEE := ["sword", "great", "sickle", "scythe"]
 static func model(n: String) -> Node3D:
 	if n == "" or not Kit.has("arms/" + n): return null
 	var m := Kit.spawn("arms/" + n); for c in m.get_children(): if c is MeshInstance3D: c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	return m
+	return Kit.dry(m)
 
 static func court(m: String) -> String: var c := m.get_slice("_", 1); return c if HUE.has(c) else "iron"
 static func hue(m: String) -> Color: return Color(HUE[court(m)][1])
 
 ## Where a sheathed weapon hangs: bone, place, and turn (degrees) relative to that bone in the bind pose.
-const REST := {"sword": ["pelvis", Vector3(0.17, 0.02, 0.02), Vector3(200, 0, 12)], "great": ["spine_03", Vector3(-0.20, 0.10, -0.24), Vector3(180, 90, -24)], "sickle": ["pelvis", Vector3(0.18, -0.05, -0.08), Vector3(170, 0, 10)], "bow": ["spine_03", Vector3(0.04, 0.02, -0.25), Vector3(0, 90, 28)], "staff": ["spine_03", Vector3(0.02, 0.05, -0.24), Vector3(0, 90, -28)], "ring": ["pelvis", Vector3(0.19, -0.02, -0.10), Vector3(0, 0, 90)]}
+const REST := {"sword": ["pelvis", Vector3(0.17, 0.02, 0.02), Vector3(200, 0, 12)], "great": ["spine_03", Vector3(-0.20, 0.10, -0.24), Vector3(180, 90, -24)], "sickle": ["pelvis", Vector3(0.18, -0.05, -0.08), Vector3(170, 0, 10)], "bow": ["spine_03", Vector3(0.02, -0.06, -0.21), Vector3(0, 90, -48)], "staff": ["spine_03", Vector3(0.02, 0.05, -0.24), Vector3(0, 90, -28)], "ring": ["pelvis", Vector3(0.19, -0.02, -0.10), Vector3(0, 0, 90)]}
