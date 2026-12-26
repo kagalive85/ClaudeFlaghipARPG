@@ -44,11 +44,24 @@ func _ready() -> void:
 	ui.show_title()
 
 func apply_opt() -> void:
-	Engine.max_fps = int(G.opt.fps); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if G.opt.vsync else DisplayServer.VSYNC_DISABLED); if not OS.has_feature("editor") and DisplayServer.get_name() != "headless": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if G.opt.full else DisplayServer.WINDOW_MODE_WINDOWED)
+	Engine.max_fps = int(G.opt.fps); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if G.opt.vsync else DisplayServer.VSYNC_DISABLED); _window()
 	var free: bool = G.opt.scale < 0.01; if not free: auto_i = 0; auto_low = 0
 	Fx.level = maxi(mini(int(G.opt.quality), 1), int(G.opt.quality) - auto_low); _render_size(SIZES[auto_i] if free else clampf(G.opt.scale, 0.5, 1.0)); Snd.levels(); if G.atmos: Fx.quality(G.atmos); G.atmos.pp("paint", G.opt.paint); G.atmos.pp("gamma", G.opt.bright); G.atmos.pp("vision", int(G.opt.filter))
 
-func _input(e: InputEvent) -> void: Keys.feed(e)
+## Full screen is the exclusive kind: less delay, and a screen with a variable refresh rate can follow the game. Touched only when it has to change.
+func _window() -> void:
+	if OS.has_feature("editor") or DisplayServer.get_name() == "headless": return
+	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	if full == bool(G.opt.full): return
+	if G.opt.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN); return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED); var r := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var k := minf(1.0, minf(r.size.x / 1920.0, r.size.y / 1080.0) * 0.88)
+	var s := Vector2i(int(1920.0 * k), int(1080.0 * k)); DisplayServer.window_set_size(s); DisplayServer.window_set_position(r.position + (r.size - s) / 2)
+
+## Alt and Enter, or F11, change between full screen and a window at any time.
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or e.keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
+		G.opt.full = not G.opt.full; G.save_opt(); _window(); get_viewport().set_input_as_handled(); return
+	Keys.feed(e)
 
 ## At full size the picture is smoothed over time; below it, FSR 2 draws it up to the size of the screen.
 func _render_size(k: float) -> void:

@@ -69,6 +69,7 @@ The first launch prepares graphics for your card, which can take a minute. The g
 | Satchel, paths, journal, map, codex | I K J M L | View |
 | Photo mode | P | Start, then *Take a picture* |
 | Pause; in a scene: tap to pause, hold to skip | Esc | Start |
+| Full screen or window | Alt+Enter or F11 | |
 
 Every key can be changed in the settings. Saves are in `%APPDATA%\TheLongAutumn`.
 
