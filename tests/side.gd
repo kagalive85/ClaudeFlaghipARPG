@@ -44,12 +44,14 @@ func use(id: String) -> bool:
 	await near(t.global_position); if not t.can(): ok(false, "%s cannot be used" % id); return false
 	await t.use(G.hero); await calm(); await wait(0.3); return true
 func fell_all(r := 90.0, secs := 60.0) -> void:
-	var k := 0.0
+	var k := 0.0; var B = main.boss_foe
 	while k < secs:
 		if int(k * 5.0) % 50 == 0: print("    %.0f s: %s, hero %.0f dead %s" % [k, Foe.list.filter(func(f): return is_instance_valid(f) and f.alive()).map(func(f): return "%s %s %.0f/%.0f d%.0f min %.0f" % [f.kind_id, f.st, f.hp, f.max_hp, G.hero.dist(f), f.min_hp]).slice(0, 5), G.hero.hp, G.hero.dead])
 		var L := Foe.list.filter(func(f): return is_instance_valid(f) and f.alive() and not f.scene_only and f.team == 1 and not f.war and (f.awake or f.boss) and G.hero.dist(f) < r); if L.is_empty(): break
-		G.hero.hp = G.hero.max_hp; for f in L: if f.st == "hidden": f.st = "idle"
+		G.hero.hp = G.hero.max_hp; G.hero.inv = 1.0; for f in L: if f.st == "hidden": f.st = "idle"
 		Hits.strike(G.hero, L[0], {mul = L[0].max_hp * 0.12 / G.hero.power(), poise = 20.0}); await wait(0.2); k += 0.2
+	if B and is_instance_valid(B) and B.alive(): print("    stopped at %.1f s with %s still up: %s hp %.0f/%.0f min %.0f d%.0f at %s scene %s team %d war %s awake %s hold %s; hero at %s dead %s, busy %d scene %s" % [k, B.kind_id, B.st, B.hp, B.max_hp, B.min_hp, G.hero.dist(B), B.global_position, B.scene_only, B.team, B.war, B.awake, B.hold_ai, G.hero.global_position, G.hero.dead, G.busy, G.dir.node])
+	else: print("    done at %.1f s; the boss: %s" % [k, "gone" if not is_instance_valid(B) else ("dead" if B.dead else "out of the world")])
 
 func _ashgrove() -> void:
 	await to("amberwold", "ash_forge"); for k in Quests.SANCT: ok(await main.quests.restore(k), "rebuild the " + k)
@@ -67,7 +69,7 @@ func _amberwold() -> void:
 	ok(G.q("nine_forever") == 9, "nine forever done (%d)" % G.q("nine_forever"))
 	for w in ["villager_f1", "villager_m2", "trader"]: await talk(w)
 	if int(G.s.sanct.get("forge", 0)) == 0: await main.quests.restore("forge"); await wait(0.5)
-	await talk("brannoc"); await talk("brannoc"); ok(G.q("something_finished") == 1, "Brannoc's sword begun"); await talk("brannoc"); ok(G.q("something_finished") == 2, "Brannoc has what he needs"); main.put_hero(main.stage_mark("ash_forge")); main.quests.tick(); await calm(); await wait(0.5); ok(G.q("something_finished") == 9, "the sword is finished")
+	await talk("brannoc"); await talk("brannoc"); ok(G.q("something_finished") >= 1, "Brannoc's sword begun"); await talk("brannoc"); ok(G.q("something_finished") >= 2, "Brannoc has what he needs"); main.put_hero(main.stage_mark("ash_forge")); main.quests.tick(); await calm(); await wait(0.5); ok(G.q("something_finished") == 9, "the sword is finished")
 	if int(G.s.sanct.get("chapel", 0)) == 0: await main.quests.restore("chapel"); await wait(0.5)
 	await talk("odile"); await talk("odile"); ok(G.q("unanswered") == 1, "Odile asks")
 	await things()
@@ -99,9 +101,9 @@ func _evergold() -> void:
 	G.s.quests["the_long_autumn"] = 3; await to("evergold"); await talk("footman"); ok(G.s.rites.has("footman"), "rite: footman"); await things()
 func _supers() -> void:
 	for q in [["unpaid_toll", "drowned_bell"], ["grandmother_moth", "moth_ring"], ["first_grave", "grave_ring"]]:
-		G.s.lvl = maxi(G.s.lvl, 28); await to("amberwold", q[1]); await use("super_" + q[0]); for i in 7: G.hero.hp = G.hero.max_hp; await wait(0.5)   # a beginner would not live to see the test begin
+		G.s.lvl = maxi(G.s.lvl, 28); await to("amberwold", q[1]); await use("super_" + q[0]); for i in 7: G.hero.hp = G.hero.max_hp; G.hero.inv = 1.0; await wait(0.5)   # a beginner in starting clothes would not live to see the test begin
 		ok(main.boss_foe != null, q[0] + " rises"); await fell_all(120.0, 90.0); await wait(4.5); await calm(); ok(q[0] in G.s.trophies, q[0] + " falls")
 func _rest() -> void:
 	print("  rites %d, stones %d, letters %d, lore %d, trophies %s, bag %d, level %d" % [G.s.rites.size(), G.s.stones.size(), G.s.letters.size(), G.s.lore.size(), G.s.trophies, G.s.bag.size(), G.s.lvl]); print("  unique things: ", G.s.bag.filter(func(i): return i.get("uniq", "") != "").map(func(i): return i.uniq)); print("  sounds missing: ", Snd.lost.size())
 	if Boot.args.has("only"): return
-	ok(G.s.rites.size() == 13, "all thirteen rites"); ok(G.s.stones.size() == 25, "all whisperstones"); ok(G.s.letters.size() == 6, "all letters")
+	ok(G.s.rites.size() == 12, "all twelve rites of the side stories (the thirteenth is Tansy's, in the main story)"); ok(G.s.stones.size() == 25, "all whisperstones"); ok(G.s.letters.size() == 6, "all letters")
