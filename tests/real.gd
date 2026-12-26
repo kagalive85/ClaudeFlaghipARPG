@@ -107,6 +107,17 @@ func talk() -> void:
 		check(G.ui.page == null and G.busy == 0, "and closes after %d (busy %d)" % [n, G.busy])
 	var a: Vector3 = G.hero.global_position; await key(KEY_W, 1.0); check(G.hero.global_position.distance_to(a) > 1.2, "and Hollis walks on (%.1f m)" % G.hero.global_position.distance_to(a))
 
+## Esc in the middle of a scene, and another window in front: everything waits.
+func halt() -> void:
+	await begin("amberwold", "ashgrove_wren", {"prologue": 10, "first_funeral": 1}); if not G.dir.on: G.dir.play("amber.wake")
+	await wait(4.0); check(G.dir.on, "a scene plays (%s)" % G.dir.node); await key(KEY_ESCAPE); await wait(0.4); var what := func() -> String: return G.ui.page.what if G.ui.page else ""
+	check(what.call() == "halt", "a tap on Esc stops it"); var l: float = G.dir.line_t; var c: String = G.ui.cap_text.text; var at: float = G.dir.shot.get("t", 0.0); await wait(4.0)
+	check(G.dir.line_t == l and G.ui.cap_text.text == c and G.dir.shot.get("t", 0.0) == at and get_tree().paused, "and everything waits (%.2f, %.2f)" % [G.dir.line_t, l]); await key(KEY_ESCAPE); await wait(1.0)
+	check(what.call() == "" and G.dir.on and not get_tree().paused and G.dir.line_t != l, "Esc goes on"); main._away(); await wait(0.4); check(what.call() == "halt", "another window in front stops it too")
+	await key(KEY_DOWN); await key(KEY_ENTER); await wait(0.4); check(what.call() == "settings", "settings open from there"); await key(KEY_ESCAPE); await wait(0.4); check(what.call() == "halt", "and lead back")
+	await key(KEY_DOWN); await key(KEY_DOWN); note("focus: " + focus()); await key(KEY_ENTER); var n0: String = G.ui.cap_text.text; await wait(1.0); check(G.ui.choosing or not G.dir.on, "the last entry skips to the next question or the end (%s)" % n0.left(20)); await skip_scene(); await settle("after it"); clear_view("after skipping")
+	main._away(); await wait(0.4); check(what.call() == "pause", "looking away pauses the game"); await key(KEY_ESCAPE); await wait(0.5); clear_view("after coming back")
+
 func rite() -> void:
 	G.s.rites["one"] = {n = 0, good = 3}; G.s.rites["two"] = {n = 1, good = 3}; var done := [false]; var f := func(): await main.last_rite("test", null); done[0] = true
 	f.call(); var n := 0

@@ -179,7 +179,18 @@ func leave() -> void:
 	if playing and calm(): G.save()
 	G.save_opt(); var t := Thread.new(); t.start(_shut); get_tree().quit()
 func _shut() -> void: OS.delay_msec(5000); OS.kill(OS.get_process_id())
-func _notification(w: int) -> void: if w == NOTIFICATION_WM_CLOSE_REQUEST: leave()
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_CLOSE_REQUEST: leave()
+	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and not Boot.args.has("test"): _away()
+	elif w == NOTIFICATION_APPLICATION_FOCUS_IN and G.opt.has("fps"): Engine.max_fps = int(G.opt.fps)
+
+## Another window comes to the front: nothing may happen to somebody who is not looking.
+func _away() -> void:
+	Keys.clear(); if G.bot or G.ui == null or G.dir == null or not G.opt.get("away", true): return
+	if G.ui.page == null and not G.ui.title_on and not loading:
+		if G.dir.on: G.dir.halt()
+		elif playing and G.busy == 0 and G.hero and is_instance_valid(G.hero) and not G.hero.dead: G.ui.open("pause")
+	if G.ui.page or G.ui.title_on: Engine.max_fps = 20   # and the graphics card may rest
 
 func floor_at(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 12.0, 0), 1); var r := get_world_3d().direct_space_state.intersect_ray(q); if r: return r.position.y

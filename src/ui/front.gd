@@ -9,6 +9,7 @@ var wait_key := ""
 func build() -> void:
 	match what:
 		"pause": _pause()
+		"halt": _halt()
 		"settings": _settings()
 		"saves": _saves()
 		"read": _read()
@@ -20,10 +21,16 @@ func box(x: float, y: float, w: float, h: float) -> Control: var c := Control.ne
 func back() -> void:
 	if wait_key != "": wait_key = ""; _tab("keys"); return
 	if what == "photo": _photo_end()
+	if what in ["settings", "saves"] and G.dir.on: G.ui.open("halt"); return
 	if what in ["settings", "saves"] and G.main.playing: G.ui.open("pause"); return
 	G.ui.close()
 
 # ------------------------------------------------------------------ pause
+## In the middle of a scene.
+func _halt() -> void:
+	var v := Pen.vbox(4); v.add_child(Pen.text("Paused", 62, Pen.PAPER, "title", {mid = true})); v.add_child(Pen.text("The tale waits.", 28, Pen.GOLD, "fell_it", {mid = true})); v.add_child(Pen.Rule.new(22.0)); var first: Control = null
+	for q in [["Go on", "npc", func(): G.ui.close()], ["Settings", "settings", func(): G.ui.open("settings")], ["Skip this scene", "swift", func(): G.ui.close(); G.dir.skip = true; Snd.hush_voice()]]: var b := Pen.Btn.new(q[0], q[2], {size = 34, icon = q[1], mid = 1}); v.add_child(b); if first == null: first = b
+	var c := box(680, 330, 560, 400); var s := Pen.Sheet.new(v, 50, 44); c.add_child(s); Pen.full(s); s.reveal(0.35); first.grab_focus.call_deferred(); footer([["Esc", "Go on"]] if not Keys.pad else [["B", "Go on"]])
 func _pause() -> void:
 	var v := Pen.vbox(4); v.add_child(Pen.text("Paused", 62, Pen.PAPER, "title")); v.add_child(Pen.text(Main.PLACES[G.s.region].title, 28, Pen.GOLD, "fell_it")); v.add_child(Pen.Rule.new(22.0)); var L := [["Carry on", "npc", func(): G.ui.close()], ["Save the tale", "page", func(): G.ui.open("saves", "save")], ["Open a tale", "journal", func(): G.ui.open("saves", "load")], ["Settings", "settings", func(): G.ui.open("settings")], ["Take a picture", "photo", func(): G.ui.open("photo")], ["Lay it down", "gate", func(): _leave()]]; var first: Control = null
 	for q in L: var b := Pen.Btn.new(q[0], q[2], {size = 34, icon = q[1]}); v.add_child(b); if first == null: first = b
@@ -90,7 +97,7 @@ func _tab(k: String) -> void:
 			v.add_child(Pen.Btn.new("Measure this machine and choose for me", func(): G.ui.close(); Bench.run(), {size = 26, icon = "hammer"}))
 		"sound": for q in [["vol_master", "Everything"], ["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_voice", "Voices"], ["vol_amb", "The world itself"]]: _bar(v, q[1], q[0], 0.0, 1.0, 0.05, "%d%%", 100, "")
 		"play":
-			_bar(v, "Mouse speed", "mouse", 0.2, 3.0, 0.1, "%d%%", 100, ""); _opt(v, "Look up and down", "inv_y", [[false, "Normal"], [true, "Inverted"]], ""); _opt(v, "Sprint", "hold_sprint", [[true, "Hold"], [false, "Press once"]], ""); _opt(v, "Damage numbers", "numbers", [[false, "Off"], [true, "On"]], "")
+			_bar(v, "Mouse speed", "mouse", 0.2, 3.0, 0.1, "%d%%", 100, ""); _opt(v, "Look up and down", "inv_y", [[false, "Normal"], [true, "Inverted"]], ""); _opt(v, "Sprint", "hold_sprint", [[true, "Hold"], [false, "Press once"]], ""); _opt(v, "Damage numbers", "numbers", [[false, "Off"], [true, "On"]], ""); _opt(v, "In the background", "away", [[true, "Pause"], [false, "Carry on"]], "What happens when another window comes to the front.")
 		"comfort":
 			_opt(v, "Subtitles", "sub", [[false, "Off"], [true, "On"]], ""); _opt(v, "Subtitle size", "sub_size", [[0, "Small"], [1, "Medium"], [2, "Large"], [3, "Huge"]], ""); _opt(v, "Colour vision", "filter", [[0, "Unchanged"], [1, "Red-weak"], [2, "Green-weak"], [3, "Blue-weak"]], "Shifts colours that are easily confused apart.")
 			_bar(v, "Camera shake", "shake", 0.0, 1.5, 0.1, "%d%%", 100, ""); _bar(v, "Hit pause", "hitstop", 0.0, 1.5, 0.1, "%d%%", 100, "The tiny freeze when a blow lands.")

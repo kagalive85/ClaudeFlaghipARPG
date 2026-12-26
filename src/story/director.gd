@@ -23,6 +23,7 @@ var shot := {}
 var line_t := 0.0
 var speaker := ""
 var talk_to: Actor
+var esc_was := false
 var hold_skip := 0.0
 var choice := -1
 var chose := false
@@ -42,7 +43,15 @@ func secs(t: float) -> void:
 	else: await _hold(t)
 func _hold(t: float) -> void:
 	var left := t
-	while left > 0.0 and not skip and not hurry: await get_tree().process_frame; left -= get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+	while left > 0.0 and not skip and not hurry:
+		await get_tree().process_frame
+		if not still(): left -= get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+
+## The tale waits while a menu is open that has nothing to do with it.
+func still() -> bool: return G.ui != null and G.ui.page != null and G.ui.page.what in ["halt", "pause", "settings", "saves", "photo"]
+## A scene can be stopped too: Esc, or another window in front.
+func halt() -> void:
+	if on and not skip and G.ui and G.ui.page == null and not G.ui.choosing and not G.bot and not G.main.loading: hold_skip = 0.0; G.ui.skip_ring(0.0); G.ui.open("halt")
 func pace() -> float: return 0.02 if G.bot else 1.0
 
 # ------------------------------------------------------------------ running a node
@@ -301,10 +310,13 @@ func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
 		await get_tree().process_frame
 		if not is_instance_valid(w): going.clear(); return
 		if stride.get(w) != me: return
+		if still(): continue
 		var dt := get_process_delta_time(); t += dt; var u := clampf(t / T, 0.0, 1.0); var p := p0.lerp(to, u); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)); w.global_position = p; w.facing = lerp_angle(w.facing, dir if u < 0.92 else yaw, 1.0 - exp(-dt * 9.0)); w.body.move_blend(Vector2(0, v * smoothstep(0.0, 0.25, minf(t, T - t))))
 	going.erase(w); if is_instance_valid(w): w.body.move_blend(Vector2.ZERO); w.global_position = to; if skip: w.facing = yaw
 	var k := 0.0; while k < 0.5 and is_instance_valid(w) and on and not skip and stride.get(w) == me:
-		await get_tree().process_frame; k += get_process_delta_time(); if is_instance_valid(w) and stride.get(w) == me: w.facing = lerp_angle(w.facing, yaw, 0.15)
+		await get_tree().process_frame
+		if still(): continue
+		k += get_process_delta_time(); if is_instance_valid(w) and stride.get(w) == me: w.facing = lerp_angle(w.facing, yaw, 0.15)
 
 ## The spade stands in the ground before him, his hands folded on its handle.
 func _spade(w: Actor) -> void:
@@ -459,10 +471,13 @@ func _auto_shot(who: String, wait := false) -> void:
 	_shot("over" if beat % 3 != 2 or wait else "close", PackedStringArray([o, who] if beat % 3 != 2 or wait else [who]))
 
 func _process(dt0: float) -> void:
+	if Snd.mouth and Snd.mouth.stream_paused != still(): Snd.mouth.stream_paused = still()
+	if still(): return
 	var dt := dt0 / maxf(Engine.time_scale, 0.01); _lips(dt); _barks(dt); if not on: return
 	if kind != "talk" or true:
 		if Keys.tap("jump") or Keys.tap("use") or Keys.tap("attack1"): if line_t > 0.25: hurry = true
-		hold_skip = hold_skip + dt if Keys.down("pause") or Input.is_key_pressed(KEY_TAB) else 0.0; if hold_skip > 0.7 and not skip: skip = true; Snd.hush_voice()
+		var esc := Keys.down("pause"); if esc_was and not esc and hold_skip < 0.35 and not skip: esc_was = false; halt(); return   # a tap stops the scene, holding skips it
+		esc_was = esc; hold_skip = hold_skip + dt if esc or Input.is_key_pressed(KEY_TAB) else 0.0; if hold_skip > 0.7 and not skip: skip = true; Snd.hush_voice()
 		if G.ui: G.ui.skip_ring(hold_skip / 0.7)
 	line_t += dt; _lamp_step(); if shot.is_empty() or not G.cam or not G.cam.scene: return
 	shot.t += dt; var u := smoothstep(0.0, 1.0, clampf(shot.t / shot.len, 0.0, 1.0)); var p: Vector3 = shot.p0.lerp(shot.p1, u); var l: Vector3 = shot.l0.lerp(shot.l1, u); if p.distance_to(l) < 0.05: return

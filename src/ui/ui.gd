@@ -55,7 +55,7 @@ func _full() -> Control: var c := Control.new(); c.mouse_filter = Control.MOUSE_
 func _process(dt0: float) -> void:
 	var dt := dt0 / maxf(Engine.time_scale, 0.01); hurt_v = maxf(0.0, hurt_v - dt * 1.4); var low := 0.0; if G.hero and is_instance_valid(G.hero) and not G.hero.dead and hud.visible: low = smoothstep(0.32, 0.05, G.hero.hp / G.hero.max_hp) * (0.42 + 0.18 * sin(Time.get_ticks_msec() * 0.005))
 	(hurt_r.material as ShaderMaterial).set_shader_parameter("v", clampf(maxf(hurt_v, low), 0.0, 1.0)); var bar := 1.0 if kind == "scene" or kind == "talk" else 0.0; for i in 2: var b: ColorRect = bars[i]; var h: float = lerpf(b.get_meta("h", 0.0), bar * 92.0, 1.0 - exp(-dt * 6.0)); b.set_meta("h", h); b.offset_top = 0.0 if i == 0 else -h; b.offset_bottom = h if i == 0 else 0.0
-	if cap_t > 0.0: cap_t -= dt; cap.modulate.a = move_toward(cap.modulate.a, 1.0, dt * 6.0)
+	if cap_t > 0.0: cap_t -= 0.0 if G.dir and G.dir.still() else dt; cap.modulate.a = move_toward(cap.modulate.a, 1.0, dt * 6.0)
 	elif cap.modulate.a > 0.0 and cap_text.text == "" or cap_kind == "bark": cap.modulate.a = move_toward(cap.modulate.a, 0.0, dt * 5.0)
 	var free: bool = title_on or page != null or choosing or dying or asking; var want := Input.MOUSE_MODE_VISIBLE if free or G.main == null or not G.main.playing else Input.MOUSE_MODE_CAPTURED
 	if DisplayServer.get_name() != "headless" and not G.bot and Input.mouse_mode != want and get_window().has_focus(): Input.mouse_mode = want
@@ -219,7 +219,7 @@ func open(n: String, arg = null) -> void:
 	var P: Page
 	match n:
 		"bag", "skills", "journal", "map", "codex": P = Book.new()
-		"pause", "settings", "saves", "read", "new", "about", "photo": P = Front.new()
+		"pause", "halt", "settings", "saves", "read", "new", "about", "photo": P = Front.new()
 		_: P = Craft.new()
 	P.what = n; P.arg = arg; page = P; menus.add_child(P); Pen.full(P); if not title_on: get_tree().paused = true
 	_veil(n not in ["photo", "way"] or false, 0.25); P.theme = Pen.theme(); P.build(); P.modulate.a = 0.0; P.create_tween().tween_property(P, "modulate:a", 1.0, 0.18); Snd.muffle(0.35 if not title_on else 0.0)
