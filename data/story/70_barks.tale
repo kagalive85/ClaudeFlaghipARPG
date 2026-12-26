@@ -9,8 +9,9 @@ wren: See the geese? They've been setting off south for as long as I've known th
 === wren.amberwold_snow | bark
 wren [warm]: I'm going to be insufferable about this snow. I want you to be ready.
 wren: The leaves have *stopped*, Hollis. Look at the branches. You can see all the way through.
-wren [soft]: The geese went. Did you see? They got to the mill, and they just... kept going. I waved.
 wren [amused]: I made a snow gravedigger. It's a snowman, but it's disappointed in me.
+=== geese.gone | bark
+wren [soft]: The geese went. Did you see? They got to the mill, and they just... kept going. I waved.
 === wren.waiting | bark
 wren [soft]: It's like walking through somebody holding their breath.
 wren: I said good morning to six people before I noticed the icicles.

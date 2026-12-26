@@ -39,6 +39,8 @@ var skein_a := 0.0
 var skein_node: Node3D
 var leaving := false          # their Hour has come: once, they fly south over whoever freed it
 var leave_t := 3.5
+var waved := false
+var haze := Color.BLACK
 var pens := {}
 var used := {}
 var rng := RandomNumberGenerator.new()
@@ -72,7 +74,7 @@ func settle(L: Dictionary) -> void:
 
 func _mat(k: String) -> ShaderMaterial:
 	var d: Dictionary = KIND[k]; if d.has("like"): d = KIND[d.like]
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/critter.gdshader"); for u in d: m.set_shader_parameter(u, d[u])
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % ("skein" if k == "goose" else "critter")); for u in d: m.set_shader_parameter(u, d[u])
 	return m
 
 static var meshes := {}
@@ -147,7 +149,7 @@ func _wren(w: Array) -> void:
 
 func _geese(g: Array) -> void:
 	skein_at = region.at(g[0], g[1]) + Vector3(0, g[3], 0); skein_r = g[2]; skein_node = Node3D.new(); add_child(skein_node); Snd.loop("geese_loop", skein_node, 0.0, 300.0)
-	for i in int(g[4]): var b := Bird.new(); b.k = "goose"; b.size = rng.randf_range(1.15, 1.3); b.ph = rng.randf() * 0.7; skein.append(b)
+	for i in int(g[4]): var b := Bird.new(); b.k = "goose"; b.size = rng.randf_range(1.7, 1.95); b.ph = rng.randf() * 0.7; skein.append(b)
 
 # ------------------------------------------------------------------ living
 func _process(dt: float) -> void:
@@ -276,10 +278,11 @@ func _return(b: Bird, dt: float, hp: Vector3) -> void:
 
 # ---- the geese
 func _fly_skein(dt: float) -> void:
+	if haze != G.atmos.env.fog_light_color: haze = G.atmos.env.fog_light_color; find_child("goose", false, false).material_override.set_shader_parameter("haze", haze)
 	if leaving: _go_south(dt); return
 	skein_a = fposmod(skein_a + dt * 13.0 / skein_r, TAU); var t := Time.get_ticks_msec() * 0.001
 	for i in skein.size():
-		var b := skein[i]; var n := (i + 1) / 2; var side := 1.0 if i % 2 else -1.0; var a := skein_a - n * 1.75 / skein_r; var r := skein_r + side * n * (1.9 if side > 0.0 else 1.7) + sin(t * 0.7 + i * 2.1) * 0.35
+		var b := skein[i]; var n := (i + 1) / 2; var side := 1.0 if i % 2 else -1.0; var a := skein_a - n * 2.5 / skein_r; var r := skein_r + side * n * (2.7 if side > 0.0 else 2.4) + sin(t * 0.7 + i * 2.1) * 0.35
 		b.p = skein_at + Vector3(sin(a) * r, sin(t * 0.45 + i) * 0.5 + sin(a * 2.0) * 5.0, cos(a) * r); b.yaw = a + PI * 0.5; b.roll = -0.10; b.pitch = 0.0; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
 	skein_node.global_position = skein[0].p
 
@@ -289,10 +292,11 @@ func _go_south(dt: float) -> void:
 		if G.dir == null or G.dir.on or G.busy > 0 or not G.main.playing: return
 		leave_t -= dt; if leave_t > 0.0: return
 		var cam := get_viewport().get_camera_3d(); var facing := cam != null and cam.global_basis.z.z > 0.0; skein_at = G.hero.global_position + Vector3(-9, 0, -240 if facing else -70);   # never out of thin air: from far off, or from behind
-		skein_at.y = maxf(skein_at.y, region.h(skein_at.x, skein_at.z)) + 27.0; skein_a = 0.0; G.set_flag("geese_gone")
+		skein_at.y = maxf(skein_at.y, region.h(skein_at.x, skein_at.z)) + 22.0; skein_a = 0.0; G.set_flag("geese_gone")
 	skein_a += dt * 13.5; var t := Time.get_ticks_msec() * 0.001; skein_at.y += dt * (0.5 if skein_a < 260.0 else 2.2)
+	if not waved and skein_at.z + skein_a > G.hero.global_position.z + 150.0 and G.main.with_wren() and not G.hero.fighting() and G.dir.bark_t <= 0.0: waved = G.dir.bark("geese.gone")
 	for i in skein.size():
 		var b := skein[i]; var n := (i + 1) / 2; var side := 1.0 if i % 2 else -1.0
-		b.p = skein_at + Vector3(side * n * 1.8 + sin(t * 0.7 + i * 2.1) * 0.35, sin(t * 0.45 + i) * 0.5, skein_a - n * 1.75); b.yaw = 0.0; b.roll = 0.0; b.pitch = -0.04; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
+		b.p = skein_at + Vector3(side * n * 2.6 + sin(t * 0.7 + i * 2.1) * 0.35, sin(t * 0.45 + i) * 0.5, skein_a - n * 2.5); b.yaw = 0.0; b.roll = 0.0; b.pitch = -0.04; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
 	skein_node.global_position = skein[0].p
 	if skein_a > 760.0: skein.clear(); skein_node.queue_free()
