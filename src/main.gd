@@ -4,7 +4,7 @@ extends Node3D
 
 const PLACES := {
 	"amberwold": {title = "The Amberwold", sub = "Where it is always about to be evening", mood = "golden", after = "firstsnow", hour = "hern", music = "amberwold", amb = "amb_forest", court = "gilded", base = 1, paint = "gravedigger"},
-	"hollow_oak": {title = "The Hollow Oak", sub = "Under the oldest roots", mood = "indoors", air = "oak", music = "dungeon_oak", amb = "amb_cave", court = "gilded", base = 5, paint = "the_hollow_oak", from = "amberwold", back = "oak_gate"},
+	"hollow_oak": {title = "The Hollow Oak", sub = "Under the oldest roots", mood = "indoors", air = "oak", music = "dungeon_oak", amb = "amb_cave", court = "gilded", base = 5, paint = "the_hollow_oak", from = "amberwold", back = "from_oak"},
 	"barrow": {title = "The Quiet Barrow", sub = "Somebody wanted this left alone", mood = "indoors", air = "barrow", music = "dungeon_barrow", amb = "amb_cave", court = "", base = 6, paint = "the_barrow", from = "amberwold", back = "barrow_door"},
 	"stillwater": {title = "The Stillwater", sub = "A harbour with nobody to ferry", mood = "grey", after = "dawn", hour = "all", music = "stillwater", amb = "amb_shore", court = "", base = 2, paint = "empty_harbour"},
 	"waiting": {title = "The Waiting", sub = "The hour before a dawn that never comes", mood = "bluehour", after = "dawn", hour = "orrin", music = "waiting", amb = "amb_snow", court = "winter", base = 9, paint = "the_waiting"},

@@ -235,7 +235,7 @@ func _boss_down(f: Foe) -> void:
 	var id := f.kind_id; G.main.boss_over(); G.main.slow(0.25, 1.6); if TROPHY.has(id) and not id in G.s.trophies: G.s.trophies.append(id); if int(G.s.sanct.get("hall", 0)): G.toast("A relic for the trophy hall: %s" % TROPHY[id][0], "good")
 	await get_tree().create_timer(3.2, true, false, true).timeout; for e in Foe.list: if is_instance_valid(f) and e != f and e.alive() and not e.boss and e.dist(f) < 45.0: e.die()
 	match id:
-		"hern": f.visible = false; G.s.hours.append("hern"); G.quest("first_funeral", 6); await G.dir.play("hern.end"); await _home("oak_gate")
+		"hern": f.visible = false; G.s.hours.append("hern"); G.quest("first_funeral", 6); await G.dir.play("hern.end"); await _home("from_oak")
 		"orrin": f.visible = false; G.s.hours.append("orrin"); G.quest("the_patient_king", 6); await G.dir.play("orrin.end"); await _visit(); G.quest("the_patient_king", 9); await _home("gallery_door"); _all_hours()
 		"maelis": f.visible = false; G.s.hours.append("maelis"); G.quest("mother_of_may", 6); await G.dir.play("maelis.end"); await _visit(); G.quest("mother_of_may", 9); await _home("cradle_door"); _all_hours()
 		"halcyon": f.visible = false; G.s.hours.append("halcyon"); G.quest("the_noon_prince", 6); await G.dir.play("halcyon.end"); await _visit(); G.quest("the_noon_prince", 9); await _home("mirror_door"); _all_hours()

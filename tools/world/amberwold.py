@@ -68,7 +68,7 @@ for nm, x, z in (("ridge", -250, -190), ("ruin", 245, -235), ("lake", 402, 66)):
     for X, Z, a in ring(6, 9.5, x, z, 20): L.put("make/standing_stone", X, Z, a, 0.8 + (int(X * 3) % 5) * 0.1, block=1.5)
 for i in range(7): a = i * 51; X, Z = 245 + 21 * math.sin(math.radians(a)), -235 + 21 * math.cos(math.radians(a)); L.put("make/ruin_arch" if i % 2 else "make/ruin_wall", X, Z, a, 1, block=3)
 for nm, x, z, t in (("harrowdene", -30, 128, "Harrowdene"), ("ashgrove", -227, 262, "Ashgrove"), ("crossroads", -30, -62, "The Crossroads"), ("oakroot", 6, -340, "Oakroot"), ("lakeside", 300, 74, "Alder Mere"), ("southpass", 366, 384, "South Pass")): L.put("play/waystone", x, z, 0, id="way_" + nm, name=t, block=2); L.mark("way_" + nm, x + 1.8, z + 1.8, 45)
-L.put("great/hollow_oak", 20, -404, 0, 1.0, block=24); L.mark("oak_gate", 20, -372, 180); L.put("play/door", 20, -382.5, 0, id="oak_door", to="hollow_oak", name="The Hollow Oak", g="q:first_funeral>=5")
+L.put("great/hollow_oak", 20, -404, 0, 1.0, block=24); L.mark("oak_gate", 20, -372, 180); L.mark("from_oak", 20, -370.5, 0); L.put("play/door", 20, -382.5, 0, id="oak_door", to="hollow_oak", name="The Hollow Oak", g="q:first_funeral>=5")
 for nm, x, z, yaw, to, t in (("waiting", -392, -412, 28, "waiting", "The Waiting"), ("overbloom", 472, -136, 280, "overbloom", "The Overbloom"), ("glassnoon", 424, 444, 222, "glassnoon", "The Glassnoon")): L.put("play/gate", x, z, yaw, id="gate_" + nm, to=to, name=t, block=6); L.mark("from_" + nm, x + 7 * math.sin(math.radians(yaw)), z + 7 * math.cos(math.radians(yaw)), yaw)
 # bridge over the Alder at the mill road
 L.put("make/bridge", -45, 56, 4, 1.0, dy=0.0, span=1, block=5)

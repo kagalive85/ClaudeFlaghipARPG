@@ -282,15 +282,16 @@ func _fly_skein(dt: float) -> void:
 		b.p = skein_at + Vector3(sin(a) * r, sin(t * 0.45 + i) * 0.5 + sin(a * 2.0) * 5.0, cos(a) * r); b.yaw = a + PI * 0.5; b.roll = -0.10; b.pitch = 0.0; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
 	skein_node.global_position = skein[0].p
 
-## They come from behind the hero, pass low overhead and go on until they are out of sight. It happens once.
+## They come from the north, pass low over the hero's head and go on until they are out of sight. It happens once.
 func _go_south(dt: float) -> void:
 	if leave_t > 0.0:
 		if G.dir == null or G.dir.on or G.busy > 0 or not G.main.playing: return
 		leave_t -= dt; if leave_t > 0.0: return
-		skein_at = G.hero.global_position + Vector3(-9, 0, -70); skein_at.y = maxf(skein_at.y, region.h(skein_at.x, skein_at.z)) + 27.0; skein_a = 0.0; G.set_flag("geese_gone")
-	skein_a += dt * 13.5; var t := Time.get_ticks_msec() * 0.001; skein_at.y += dt * (0.9 if skein_a < 150.0 else 2.2)
+		var cam := get_viewport().get_camera_3d(); var facing := cam != null and cam.global_basis.z.z > 0.0; skein_at = G.hero.global_position + Vector3(-9, 0, -240 if facing else -70);   # never out of thin air: from far off, or from behind
+		skein_at.y = maxf(skein_at.y, region.h(skein_at.x, skein_at.z)) + 27.0; skein_a = 0.0; G.set_flag("geese_gone")
+	skein_a += dt * 13.5; var t := Time.get_ticks_msec() * 0.001; skein_at.y += dt * (0.5 if skein_a < 260.0 else 2.2)
 	for i in skein.size():
 		var b := skein[i]; var n := (i + 1) / 2; var side := 1.0 if i % 2 else -1.0
 		b.p = skein_at + Vector3(side * n * 1.8 + sin(t * 0.7 + i * 2.1) * 0.35, sin(t * 0.45 + i) * 0.5, skein_a - n * 1.75); b.yaw = 0.0; b.roll = 0.0; b.pitch = -0.04; b.wing = 2.05 + sin(t * TAU * 2.7 - n * 0.55 + b.ph) * 0.9; _put(b)
 	skein_node.global_position = skein[0].p
-	if skein_a > 620.0: skein.clear(); skein_node.queue_free()
+	if skein_a > 760.0: skein.clear(); skein_node.queue_free()
