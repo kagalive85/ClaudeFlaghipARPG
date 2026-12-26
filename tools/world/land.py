@@ -1,0 +1,130 @@
+"""Landscape kit: sculpts a region's height, ground cover, water and placement lists. Units are metres, x east, z south.
+
+A region script draws with this, then save() writes everything the game needs:
+  height (uint16), cover (RGBA8: path, litter, rock, wet), tint + density maps, placements and markers (JSON), and a painted map.
+"""
+import numpy as np, json, os, zlib, math
+from scipy import ndimage as nd
+from PIL import Image, ImageDraw, ImageFilter
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+
+
+def smooth(a, b, x): x = np.clip((x - a) / (b - a + 1e-9), 0, 1); return x * x * (3 - 2 * x)
+
+
+class Land:
+    def __init__(s, name, size=1024, seed=1):
+        s.name, s.size, s.n, s.seed = name, size, size + 1, seed; c = np.arange(s.n) - size / 2; s.X, s.Z = np.meshgrid(c, c); s.H = np.zeros((s.n, s.n)); s.path = np.zeros_like(s.H); s.litter = np.zeros_like(s.H); s.rock = np.zeros_like(s.H); s.wet = np.zeros_like(s.H); s.grass = np.ones_like(s.H); s.keep = np.zeros_like(s.H)
+        s.items, s.marks, s.water, s.zones, s.houses, s.paths, s.rng = [], {}, [], [], [], [], np.random.default_rng(seed); s.taken = []; s.sea = None
+
+    # ---- noise and base shape
+    def noise(s, scale, octaves=5, seed=0, ridged=False, gain=0.5, warp=0.0):
+        r = np.random.default_rng(s.seed * 1000 + seed); out = np.zeros((s.n, s.n)); amp, tot = 1.0, 0.0; X, Z = s.X, s.Z
+        if warp: X, Z = X + warp * s.noise(scale * 0.7, 2, seed + 501), Z + warp * s.noise(scale * 0.7, 2, seed + 502)
+        for o in range(octaves):
+            f = 2 ** o / scale; m = int(math.ceil(s.size * f)) + 8; g = nd.gaussian_filter(r.standard_normal((m, m)), 0.6, mode="wrap"); g /= g.std(); v = nd.map_coordinates(g, [(Z + s.size / 2) * f + 3, (X + s.size / 2) * f + 3], order=3, mode="wrap", prefilter=True)
+            out += amp * ((1 - np.abs(v) * 1.2) if ridged else v * 0.55); tot += amp; amp *= gain
+        return out / tot
+
+    def blob(s, x, z, r, fall=None):
+        """1 inside radius r, easing to 0 over fall metres, with a wobbly edge."""
+        fall = fall or r * 0.6; d = np.hypot(s.X - x, s.Z - z); return 1 - smooth(r, r + fall, d)
+
+    def erode(s, it=90, amount=1.0, coarse=2):
+        """Grid hydraulic erosion: rain runs downhill, cuts valleys and fills their floors."""
+        H = nd.zoom(s.H, 1 / coarse, order=1); W = np.zeros_like(H); S = np.zeros_like(H); r = np.random.default_rng(s.seed + 7); k = [(0, 1), (0, -1), (1, 0), (-1, 0)]; H0 = H.copy()
+        for i in range(it):
+            W += 0.012 * (0.6 + 0.8 * r.random(H.shape)); L = H + W; F = [np.maximum(0, L - np.roll(L, d, (0, 1))) for d in k]; T = sum(F) + 1e-9; out = np.minimum(W, T * 0.24); flow = [f / T * out for f in F]; vel = np.sqrt(T) * out * 40; cap = np.clip(vel * 0.16, 0, 0.9); dig = np.clip((cap - S) * 0.32, -0.35, 0.30) * amount; dig = np.minimum(dig, T * 0.18 + 0.01); H -= dig; S += dig; fr = out / (W + 1e-9); mv = [S * fr * f / T for f in F]; W -= out; S -= sum(mv)
+            for d, f, m in zip(k, flow, mv): W += np.roll(f, (-d[0], -d[1]), (0, 1)); S += np.roll(m, (-d[0], -d[1]), (0, 1))
+            W *= 0.96
+        D = nd.zoom(nd.gaussian_filter(H - H0, 0.7), (s.n / H.shape[0], s.n / H.shape[1]), order=1); s.H = s.H + D * (1 - s.keep); s.wear_map = D; return s
+
+    def terrace(s, step, sharp=0.75, mask=1.0): q = s.H / step; f = q - np.floor(q); t = (np.floor(q) + smooth(sharp, 1.0, f) + f * 0.08) * step; s.H = s.H * (1 - mask) + t * mask
+
+    # ---- sculpting
+    def at(s, x, z): i, k = np.clip(z + s.size / 2, 0, s.size - 1.001), np.clip(x + s.size / 2, 0, s.size - 1.001); a, b = int(i), int(k); u, v = i - a, k - b; H = s.H; return float((H[a, b] * (1 - v) + H[a, b + 1] * v) * (1 - u) + (H[a + 1, b] * (1 - v) + H[a + 1, b + 1] * v) * u)
+
+    def flat(s, x, z, r, h=None, fall=None, keep=True, square=None, yaw=0):
+        h = s.at(x, z) if h is None else h
+        if square:
+            c, w = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); u = (s.X - x) * c - (s.Z - z) * w; v = (s.X - x) * w + (s.Z - z) * c; d = np.hypot(np.maximum(np.abs(u) - square[0], 0), np.maximum(np.abs(v) - square[1], 0)); m = 1 - smooth(0, fall or 14, d)
+        else: m = s.blob(x, z, r, fall or r * 0.7)
+        s.H = s.H * (1 - m) + h * m
+        if keep: s.keep = np.maximum(s.keep, m)
+        return h
+
+    def raise_(s, x, z, r, h, fall=None): s.H += h * s.blob(x, z, r, fall)
+
+    def line(s, pts, closed=False, step=3.0):
+        """Smooth curve through points as dense samples."""
+        P = np.array(pts, float); Q = np.vstack([P[-1], P, P[0], P[1]]) if closed else np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); out = []
+        for i in range(1, len(Q) - 2):
+            a, b, c, d = Q[i - 1:i + 3]; m = max(2, int(np.linalg.norm(c - b) / step)); t = np.linspace(0, 1, m, endpoint=False)[:, None]; out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+        out.append(Q[-2][None]); return np.vstack(out)
+
+    def dist(s, pts):
+        """Distance to a polyline and the index of the nearest sample, everywhere."""
+        L = pts if len(pts) > 40 else s.line(pts); M = np.ones((s.n, s.n), bool); I = np.zeros((s.n, s.n), int); a = np.clip(np.round(L + s.size / 2).astype(int), 0, s.size)
+        for i in range(len(a) - 1):
+            m = int(max(abs(a[i + 1] - a[i]).max(), 1)); q = np.round(np.linspace(a[i], a[i + 1], m + 1)).astype(int); M[q[:, 1], q[:, 0]] = False; I[q[:, 1], q[:, 0]] = i
+        d, (iy, ix) = nd.distance_transform_edt(M, return_indices=True); return d, I[iy, ix], L
+
+    def road(s, pts, width=4.0, level=0.75, shoulder=9.0, paint=1.0, sink=0.12, name=None, bridge=None):
+        """A path that is graded into the hillside and painted."""
+        d, I, L = s.dist(pts); hh = np.array([s.at(*p) for p in L]); hh = nd.gaussian_filter1d(hh, 6, mode="nearest"); m = (1 - smooth(width * 0.5, width * 0.5 + shoulder, d)) * level; s.H = s.H * (1 - m) + (hh[I] - sink) * m; w = width * 0.5 + s.noise(14, 2, 77) * 0.9; s.path = np.maximum(s.path, (1 - smooth(w * 0.55, w + 0.8, d)) * paint); s.grass *= smooth(w * 0.6, w + 1.5, d); s.keep = np.maximum(s.keep, m); s.paths.append(dict(pts=L[::2].round(1).tolist(), w=width, name=name)); return L
+
+    def near_roads(s): return np.minimum.reduce([s.dist(np.array(p["pts"]))[0] for p in s.paths])
+
+    def river(s, pts, width=9, depth=2.2, bank=16, flow=1.0, drop=0.6, name="river"):
+        """Cuts a channel that always runs downhill and lays a water ribbon in it."""
+        d, I, L = s.dist(pts); h = np.array([s.at(*p) for p in L]); h = np.minimum.accumulate(nd.gaussian_filter1d(h, 5, mode="nearest")) - drop; w = width * 0.5 * (1 + 0.25 * s.noise(30, 2, 88)); bed = h[I] - depth * (1 - smooth(0, 1, d / np.maximum(w, 0.1))) * 1.0; m = 1 - smooth(w, w + bank, d); tgt = np.where(d < w, bed, h[I] + (d - w) * 0.22); s.H = np.where(m > 0, np.minimum(s.H, s.H * (1 - m) + tgt * m), s.H); s.wet = np.maximum(s.wet, 1 - smooth(w, w + 4, d)); s.grass *= smooth(w - 0.5, w + 1.2, d); s.rock = np.maximum(s.rock, (1 - smooth(w * 0.6, w + 1.5, d)) * 0.7); s.keep = np.maximum(s.keep, m); s.water.append(dict(kind="ribbon", pts=np.c_[L, h].round(2).tolist(), w=width + 3.0, flow=flow, name=name)); return L, h
+
+    def lake(s, x, z, r, level=None, depth=5, bank=14, shape=None, kind="water"):
+        th = np.arctan2(s.Z - z, s.X - x); rr = r * (1 + 0.16 * np.sin(th * 2 + 1) + 0.09 * np.sin(th * 3 + 2.4) + 0.05 * np.sin(th * 5)); d = np.hypot(s.X - x, s.Z - z) - rr; level = s.at(x, z) - 0.5 if level is None else level; bed = level - depth * smooth(0, r * 0.7, -d) - 0.25; m = 1 - smooth(0, bank, d); shore = level + 0.35 + np.maximum(d, 0) * 0.08; s.H = np.where(d < 0, np.minimum(bed, s.H), s.H * (1 - m) + np.maximum(np.minimum(s.H, shore), level + 0.2) * m); s.wet = np.maximum(s.wet, 1 - smooth(0, 5, d)); s.grass *= smooth(-0.5, 2, d); s.water.append(dict(kind=kind, x=x, z=z, r=float(r * 1.35), level=round(float(level), 2))); s.keep = np.maximum(s.keep, (d < 4) * 1.0); return level
+
+    def rim(s, inner, width, height, jag=0.35, seed=60):
+        """Mountains round the edge so the world never shows its border."""
+        d = np.maximum(np.abs(s.X), np.abs(s.Z)) * 0.55 + np.hypot(s.X, s.Z) * 0.45; k = smooth(inner, inner + width, d + s.noise(120, 3, seed) * 40); s.H += k * height * (1 + jag * s.noise(90, 5, seed + 1, ridged=True)); return k
+
+    # ---- placing things
+    def put(s, model, x, z, yaw=0.0, scale=1.0, dy=0.0, block=0.0, **kw): s.items.append(dict(k=model, x=round(float(x), 2), z=round(float(z), 2), r=round(float(yaw), 1), s=round(float(scale), 3), y=round(float(dy), 2), **kw)); s.taken.append((x, z, block)) if block else None; return s.items[-1]
+
+    def mark(s, name, x, z, yaw=0.0, dy=0.0, **kw): s.marks[name] = dict(x=round(float(x), 2), z=round(float(z), 2), yaw=round(float(yaw), 1), dy=dy, **kw)
+
+    def clear(s, x, z, r): s.taken.append((x, z, r)); s.grass *= 1 - s.blob(x, z, r * 0.8, r * 0.35)
+
+    def slope(s): gy, gx = np.gradient(nd.gaussian_filter(s.H, 0.8)); return np.hypot(gx, gy)
+
+    def scatter(s, kinds, density, spacing, scale=(0.85, 1.25), slope=0.75, mask=None, seed=0, sink=0.0, border=0.0, collide=None, align=0.0):
+        """Poisson-ish scatter. density: array 0..1. kinds: names or {name: weight}. Returns count."""
+        r = np.random.default_rng(s.seed * 77 + seed + 13); names = list(kinds); w = np.array([kinds[k] for k in names], float) if isinstance(kinds, dict) else np.ones(len(names)); w /= w.sum(); cell = spacing; m = int(s.size / cell); gx, gz = np.meshgrid(np.arange(m), np.arange(m)); x = ((gx + 0.5 + (r.random((m, m)) - 0.5) * 0.95) * cell - s.size / 2).ravel(); z = ((gz + 0.5 + (r.random((m, m)) - 0.5) * 0.95) * cell - s.size / 2).ravel(); i, k = np.clip((z + s.size / 2).astype(int), 0, s.size), np.clip((x + s.size / 2).astype(int), 0, s.size); D = density * (1.0 if mask is None else mask); ok = (r.random(len(x)) < D[i, k]) & (s.slope()[i, k] < slope) & (s.path[i, k] < 0.12) & (s.wet[i, k] < 0.35) & (np.maximum(np.abs(x), np.abs(z)) < s.size / 2 - 4 - border); x, z = x[ok], z[ok]
+        for tx, tz, tr in s.taken: q = np.hypot(x - tx, z - tz) > tr; x, z = x[q], z[q]
+        kd = r.choice(len(names), len(x), p=w); sc = scale[0] + (scale[1] - scale[0]) * r.random(len(x)) ** 1.4; ya = r.random(len(x)) * 360; tn = r.random(len(x))
+        for j, nm in enumerate(names):
+            q = kd == j
+            if q.any(): s.fields.setdefault(nm, []).append(np.stack([x[q], z[q], ya[q], sc[q], tn[q], np.full(q.sum(), sink)], 1))
+        return len(x)
+    fields = None
+
+    # ---- output
+    def save(s, meta=None, palette=None):
+        d = os.path.join(ROOT, "assets/world", s.name); os.makedirs(d, exist_ok=True); lo, hi = float(s.H.min()), float(s.H.max()); q = ((s.H - lo) / (hi - lo) * 65535).round().astype("<u2"); open(f"{d}/height.bin", "wb").write(zlib.compress(q.tobytes(), 9)); sl = s.slope(); rock = np.clip(np.maximum(s.rock, smooth(0.70, 1.25, sl + s.noise(9, 2, 301) * 0.12)), 0, 1)
+        cov = np.stack([s.path, s.litter, rock, s.wet], -1); Image.fromarray((np.clip(cov, 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/cover.png"); g = np.clip(s.grass * (1 - smooth(0.55, 0.95, sl)) * (1 - rock) * (1 - s.path), 0, 1); tn = s.noise(46, 4, 310) * 0.5 + 0.5; t2 = s.noise(17, 3, 311) * 0.5 + 0.5; ao = np.clip(0.5 + (nd.gaussian_filter(s.H, 1) - nd.gaussian_filter(s.H, 14)) * 0.10, 0, 1); Image.fromarray((np.clip(np.stack([g, tn, t2, ao], -1), 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/growth.png")
+        fl = {k: np.vstack(v) for k, v in (s.fields or {}).items()}; blob = b""; head = {}
+        for k, a in fl.items(): head[k] = [len(blob) // 4, len(a)]; blob += a.astype("<f4").tobytes()
+        open(f"{d}/fields.bin", "wb").write(zlib.compress(blob, 9)); json.dump(dict(name=s.name, size=s.size, lo=round(lo, 3), hi=round(hi, 3), sea=s.sea, fields=head, items=s.items, houses=s.houses, marks=s.marks, water=s.water, zones=s.zones, paths=s.paths, **(meta or {})), open(f"{d}/region.json", "w"), separators=(",", ":")); s.paint_map(f"{d}/map.jpg", palette or {}, sl, rock); print(s.name, f"height {lo:.0f}..{hi:.0f}", {k: len(v) for k, v in fl.items()}, len(s.items), "items", len(s.marks), "marks"); return s
+
+    def paint_map(s, path, pal, sl, rock):
+        """A hand-inked looking map, also used in the game's map screen."""
+        c = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float); base, lit, pth, cl, wat, tree = [c(pal.get(k, v)) for k, v in (("base", "c9a35a"), ("litter", "b8743a"), ("path", "e2cfa0"), ("rock", "8a7f78"), ("water", "5f8795"), ("tree", "a4522a"))]; H = nd.gaussian_filter(s.H, 1.2); gy, gx = np.gradient(H); sh = np.clip(0.62 + (-gx * 0.7 - gy * 0.7) * 0.55, 0.25, 1.25); im = base[None, None] * np.ones((s.n, s.n, 1)); f = lambda m, col: im * (1 - m[..., None]) + col * m[..., None]; im = f(np.clip(s.litter, 0, 1) * 0.8, lit); im = f(np.clip(rock, 0, 1) * 0.9, cl); im = im * (0.86 + 0.2 * (s.noise(30, 4, 400)[..., None] * 0.5 + 0.5)) * sh[..., None]; im = f(np.clip(s.path, 0, 1), pth); W = np.zeros((s.n, s.n))
+        for w in s.water:
+            if w["kind"] == "ribbon": dd, _, _ = s.dist(np.array(w["pts"])[:, :2]); W = np.maximum(W, 1 - smooth(w["w"] * 0.42, w["w"] * 0.5, dd))
+            else: W = np.maximum(W, (np.hypot(s.X - w["x"], s.Z - w["z"]) < w["r"]) & (s.H < w["level"]))
+        if s.sea is not None: W = np.maximum(W, s.H < s.sea)
+        im = f(W, wat); lev = np.abs(((H / 6) % 1) - 0.5) < (0.03 * (0.4 + np.hypot(gx, gy))); im *= (1 - 0.10 * lev)[..., None]; I = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).resize((2048, 2048), Image.BICUBIC); D = ImageDraw.Draw(I); k = 2048 / s.n; o = s.size / 2
+        for nm, a in ((n, np.vstack(v)) for n, v in (s.fields or {}).items()):
+            if not any(t in nm for t in ("Tree", "Pine", "tree", "coral", "spire")): continue
+            tc = tuple(int(x) for x in tree)
+            for x, z, _, sc, tn, _ in a[np.argsort(a[:, 1])]: X, Y, R = (x + o) * k, (z + o) * k, 3.4 * sc * (1.5 if "Twisted" in nm else 1); q = 0.72 + 0.5 * tn; D.ellipse((X - R, Y - R * 1.3, X + R, Y + R * 0.7), fill=tuple(int(min(255, v * q)) for v in tc), outline=tuple(int(v * 0.45) for v in tc))
+        for h in s.houses: X, Y = (h["x"] + o) * k, (h["z"] + o) * k; a = math.radians(-h["r"]); w, l = h["w"] * k * 0.55, h["l"] * k * 0.55; D.polygon([(X + u * w * math.cos(a) - v * l * math.sin(a), Y + u * w * math.sin(a) + v * l * math.cos(a)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=(122, 58, 42), outline=(50, 26, 20))
+        I = I.filter(ImageFilter.MedianFilter(3)); I.save(path, quality=88)
