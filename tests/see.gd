@@ -26,6 +26,7 @@ func _ready() -> void:
 	var o := {quiet = true}; if A.has("at"): o.at = Array(String(A.at).split(",")).map(func(x): return float(x))
 	var t0 := Time.get_ticks_msec(); await main.travel(A.get("region", "amberwold"), A.get("mark", ""), o); print("travelled in %d ms" % (Time.get_ticks_msec() - t0)); G.ui.fade.color.a = 0.0; G.bus.quest.emit("")
 	if A.has("cam"): var c := String(A.cam).split(","); G.cam.yaw = deg_to_rad(float(c[0])); G.cam.pitch = float(c[1]); G.cam.zoom = float(c[2])
+	if A.has("clean"): G.ui.hud.visible = false
 	if A.has("foes"): for f in String(A.foes).split(";"): var q := f.split(","); var h: Hero = G.hero; var p := h.global_position + h.dir() * float(q[2]) + h.dir().cross(Vector3.UP) * float(q[1]); p.y = main.floor_at(p + Vector3(0, 2, 0)) + 0.05; Foe.spawn(q[0], p, G.s.lvl, {awake = true, arena = true, yaw = h.facing + PI, elite = q.size() > 3})
 	if A.has("play"):
 		load("res://tests/lens.gd").watch(G.dir); G.dir.on_beat = beat; _rites(); for nd in String(A.play).split(","): seen_ = 0; ni += 1; await G.dir.play(nd, _mate(nd))

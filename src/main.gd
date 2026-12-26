@@ -49,18 +49,21 @@ func apply_opt() -> void:
 	Fx.level = maxi(mini(int(G.opt.quality), 1), int(G.opt.quality) - auto_low); _render_size(SIZES[auto_i] if free else clampf(G.opt.scale, 0.5, 1.0)); Snd.levels(); if G.atmos: Fx.quality(G.atmos); G.atmos.pp("paint", G.opt.paint); G.atmos.pp("gamma", G.opt.bright); G.atmos.pp("vision", int(G.opt.filter))
 
 ## Full screen is the exclusive kind: less delay, and a screen with a variable refresh rate can follow the game. Touched only when it has to change.
+var full_was := 1
 func _window() -> void:
 	if OS.has_feature("editor") or DisplayServer.get_name() == "headless": return
-	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-	if full == bool(G.opt.full): return
-	if G.opt.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN); return
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED); var r := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var k := minf(1.0, minf(r.size.x / 1920.0, r.size.y / 1080.0) * 0.88)
+	var want: int = [DisplayServer.WINDOW_MODE_WINDOWED, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN, DisplayServer.WINDOW_MODE_FULLSCREEN][int(G.opt.full)]; var now := DisplayServer.window_get_mode()
+	if now == want or want == DisplayServer.WINDOW_MODE_WINDOWED and not now in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]: return
+	DisplayServer.window_set_mode(want); if int(G.opt.full) > 0: return
+	var r := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var k := minf(1.0, minf(r.size.x / 1920.0, r.size.y / 1080.0) * 0.88)
 	var s := Vector2i(int(1920.0 * k), int(1080.0 * k)); DisplayServer.window_set_size(s); DisplayServer.window_set_position(r.position + (r.size - s) / 2)
 
 ## Alt and Enter, or F11, change between full screen and a window at any time.
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or e.keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
-		G.opt.full = not G.opt.full; G.save_opt(); _window(); get_viewport().set_input_as_handled(); return
+		if int(G.opt.full) > 0: full_was = int(G.opt.full)
+		G.opt.full = 0 if int(G.opt.full) > 0 else full_was
+		G.save_opt(); _window(); get_viewport().set_input_as_handled(); return
 	Keys.feed(e)
 
 ## At full size the picture is smoothed over time; below it, FSR 2 draws it up to the size of the screen.

@@ -99,10 +99,11 @@ func _tab(k: String) -> void:
 	Pen.clear(holder); var v := Pen.vbox(2)
 	match k:
 		"picture":
+			var now: int = G.main.auto_i if G.main is Main and G.opt.scale < 0.01 else 0; var auto := "Automatic" if now == 0 else "Automatic: %d%%" % roundi(Main.SIZES[now] * 100.0)
 			_opt(v, "Quality", "quality", [[0, "Low"], [1, "Medium"], [2, "High"], [3, "Extreme"]], "How much light, leaf and mist to draw. Extreme is what this game was painted for.")
 			_opt(v, "Frame limit", "fps", [[30, "30"], [40, "40"], [45, "45"], [60, "60"], [0, "None"]], "A steady 40 often feels better than an uneven 60.")
-			_opt(v, "Render size", "scale", [[0.0, "Automatic"], [0.5, "50%"], [0.59, "59%"], [0.67, "67%"], [0.77, "77%"], [0.87, "87%"], [1.0, "100%"]], "Draw smaller and sharpen up. Lower is faster. Automatic shrinks only when the graphics card cannot keep up.")
-			_opt(v, "Vertical sync", "vsync", [[false, "Off"], [true, "On"]], "Stops the picture tearing."); _opt(v, "Window", "full", [[false, "Windowed"], [true, "Full screen"]], "")
+			_opt(v, "Render size", "scale", [[0.0, auto], [0.5, "50%"], [0.59, "59%"], [0.67, "67%"], [0.77, "77%"], [0.87, "87%"], [1.0, "100%"]], "Draw smaller and sharpen up. Lower is faster. Automatic shrinks only when the graphics card cannot keep up.")
+			_opt(v, "Vertical sync", "vsync", [[false, "Off"], [true, "On"]], "Stops the picture tearing."); _opt(v, "Window", "full", [[0, "Windowed"], [1, "Full screen"], [2, "Borderless"]], "Full screen answers fastest; borderless changes faster to other programs. Alt+Enter: a window and back.")
 			_bar(v, "Brightness", "bright", 0.7, 1.4, 0.05, "%d%%", 100, ""); _bar(v, "Paint", "paint", 0.0, 1.0, 0.1, "%d%%", 100, "How much the world looks brushed on rather than photographed."); _bar(v, "Field of view", "fov", 50.0, 85.0, 1.0, "%d°", 1, "")
 			v.add_child(Pen.Btn.new("Measure this machine and choose for me", func(): G.ui.close(); Bench.run(), {size = 26, icon = "hammer"}))
 		"sound": for q in [["vol_master", "Everything"], ["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_voice", "Voices"], ["vol_amb", "The world itself"]]: _bar(v, q[1], q[0], 0.0, 1.0, 0.05, "%d%%", 100, "")

@@ -203,7 +203,10 @@ class Bar extends ColorRect:
 
 ## A row in a list of hints: [E] Open   [Esc] Back
 static func hints(L: Array) -> HBoxContainer:
-	var h := hbox(10); for q in L: h.add_child(Cap.new(q[0], 28.0)); h.add_child(text(q[1], 20, DIM, "sc")); h.add_child(gap(12))
+	var h := hbox(10)
+	for q in L:
+		h.add_child(Cap.new(q[0], 28.0)); if q[1] == "": continue   # keys that belong together share the next label
+		h.add_child(text(q[1], 20, DIM, "sc")); h.add_child(gap(12))
 	return h
 
 static func clear(c: Node) -> void: for q in c.get_children(): c.remove_child(q); q.queue_free()
