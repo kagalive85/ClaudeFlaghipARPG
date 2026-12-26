@@ -63,9 +63,9 @@ def make(name):
         for s, p in cx.p.items(): A.add_skin(b, h, {s: p}, skinmat)
         cov = None
     else: cov = A.add_skin(b, h, cx.p, skinmat, loose=True)
-    if hair is not None and sp.get("hairtop"):
+    if hair is not None and (sp.get("hairtop") or "hairend" in sp):  # cut off what a hat or a scarf hides
         import bmesh
-        z = b.height + sp["hairtop"]; bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (hair.matrix_world @ v.co).z > z], context="VERTS"); bm.to_mesh(hair.data); bm.free()
+        hi = b.height + sp["hairtop"] if sp.get("hairtop") else 9.0; lo = b.head("neck_01")[2] + sp["hairend"] if "hairend" in sp else -9.0; bm = bmesh.new(); bm.from_mesh(hair.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not lo < (hair.matrix_world @ v.co).z < hi], context="VERTS"); bm.to_mesh(hair.data); bm.free()
     if hair is not None and not modular and b.__dict__.get("worn_hat"): W.tuck(hair, b, [p.ob for k, p in cx.p.items() if k != "head"])
     head = A.build_head(b, h, parts, shapes, skinmat, cov, name="face", masked=sp.get("masked", "head" in cx.p and not modular))
     h.hide_set(True); h.hide_render = True

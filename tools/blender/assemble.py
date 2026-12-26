@@ -83,6 +83,20 @@ def covered(b, pieces, ids, reach=0.10, sink=0.030):
     return cov, thin
 
 
+def in_view(b, pieces, ids, reach=0.8, count=72):
+    """Which body vertices an onlooker can see past the edges of the clothes: some straight line from the skin meets no cloth at all."""
+    vs, fs = [], []
+    for ob in pieces:
+        o = len(vs); vs += [ob.matrix_world @ v.co for v in ob.data.vertices]; fs += [tuple(i + o for i in p.vertices) for p in ob.data.polygons if not ob.data.materials[p.material_index].name.startswith("skin")]
+    bv = BVHTree.FromPolygons(vs, fs); k = np.arange(count) + 0.5; z = 1 - 2 * k / count; a = k * 2.39996323; r = np.sqrt(1 - z * z); D = np.stack([r * np.cos(a), r * np.sin(a), z], 1); D = D[D[:, 2] > -0.3]
+    seen = np.zeros(len(b.co), bool); DV = [Vector(d) for d in D]
+    for i in ids:
+        n = b.N[i]; o = Vector(b.co[i] + n * 0.0015)
+        for j in np.nonzero(D @ n > 0.10)[0]:
+            if bv.ray_cast(o, DV[j], reach)[0] is None: seen[i] = True; break
+    return seen
+
+
 def skin_part(pc, b, h, faces, mat, sink=None):
     """Copy base-mesh faces with their real UVs into a Piece."""
     me = h.data; uvl = me.uv_layers[0].data; polys = {tuple(p.vertices): p for p in me.polygons}; key, V, UV, F = {}, [], [], []
@@ -117,27 +131,27 @@ def region_of(b):
 
 def add_skin(b, h, pieces, mat, always=(), loose=False):
     """Give each slot piece the skin it leaves visible. pieces: {slot: Piece} already built once for the cover test."""
-    reg = region_of(b); ids = np.nonzero(b.is_body)[0]; cov, thin = covered(b, [p.ob for p in pieces.values() if getattr(p, "ob", None)], ids)
+    reg = region_of(b); ids = np.nonzero(b.is_body)[0]; cov, through = covered(b, [p.ob for p in pieces.values() if getattr(p, "ob", None)], ids)
+    gone = cov
     if loose:  # one-piece people: skin from slots without a garment joins the first piece
-        first = next(iter(pieces))
+        seen = in_view(b, [p.ob for p in pieces.values() if getattr(p, "ob", None)], ids); wide = seen.copy()
+        for p in b.polys:  # one ring of skin more than can be seen
+            if any(seen[i] for i in p): wide[list(p)] = True
+        gone = through | (cov & ~wide); cov = through | (cov & ~seen); first = next(iter(pieces))
         for k in [k for k in reg if k != "head" and k not in pieces]: reg.setdefault(first, []).extend(reg.pop(k))
     for slot, pc in pieces.items():
         if slot not in reg or slot == "head": continue
-        fs = [f for f in reg[slot] if not all(cov[i] for i in f)]; old = pc.ob; name = old.name; bpy.data.objects.remove(old, do_unlink=True); skin_part(pc, b, h, fs, mat, sink=cov.astype(float)); pc.build().name = name
-    return cov
+        fs = [f for f in reg[slot] if not all(gone[i] for i in f)]; old = pc.ob; name = old.name; bpy.data.objects.remove(old, do_unlink=True); skin_part(pc, b, h, fs, mat, sink=cov.astype(float)); pc.build().name = name
+    return gone, cov
 
 
 def build_head(b, h, parts, shapes, skin_mat, cov=None, name="face", masked=False):
     """Face mesh plus everything attached to it, all with matching shape keys. parts: {object: material name}."""
     reg = region_of(b)["head"]
     if cov is not None:
-        if not masked: cov = cov & (b.co[:, 2] < b.head("neck_01")[2] + 0.012)  # never bite into the jaw
-        for _ in range(2):   # a margin of skin stays under every edge, or slanting looks find a hole
-            keep = cov.copy()
-            for p in b.polys:
-                if not all(cov[i] for i in p): keep[list(p)] = False
-            cov = keep
-        reg = [f for f in reg if not all(cov[i] for i in f)]
+        gone, cov = cov
+        if not masked: low = b.co[:, 2] < b.head("neck_01")[2] + 0.012; gone, cov = gone & low, cov & low  # never bite into the jaw
+        reg = [f for f in reg if not all(gone[i] for i in f)]
     pc = Piece(name, b); skin_part(pc, b, h, reg, skin_mat, sink=None if cov is None else cov.astype(float)); face = pc.build(); used = {i for f in reg for i in f}
     kd = KDTree(len(used))
     for i in used: kd.insert(Vector(b.co[i]), i)

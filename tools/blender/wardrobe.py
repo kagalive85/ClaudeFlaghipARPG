@@ -94,7 +94,22 @@ def sleeve(pc, L, mat, t0=0.0, t1=0.93, off=0.012, puff=0.0, wrinkle=0.0035, rim
     def folds(T, TH):
         el = np.exp(-((T - 0.52) / 0.09) ** 2); wr = np.exp(-((T - 0.86) / 0.07) ** 2)
         return wrinkle * ((0.35 + el * 1.6 + wr * 1.2) * noise1(T * 34 + 1.8 * np.sin(TH + seed), seed) + 0.8 * noise1(TH * 1.9 + T * 7, seed + 3)) + puff * np.sin(np.clip((T - t0) / (t1 - t0), 0, 1) * math.pi) ** 1.5
-    return patch(pc, L, mat, t_lo=t0, t_hi=t1, off=off, nu=36, nv=46, folds=folds, rim=rim, rim_mat=rim_mat, thick=thick)
+    b = pc.body; near = b.bvh([x for x in b.bones if x.startswith(("spine", "clavicle", "upperarm", "neck"))], 0.3)
+    worn = BVHTree.FromPolygons(np.vstack(pc.v).tolist(), pc.f) if pc.v and t0 < 0.1 else None; ax = unit(L.C[2] - L.C[0])
+
+    def sew(P, T, TH):
+        """The head of the sleeve is sewn in: its first centimetres come down to the shoulder and run on until they lie under the shirt, instead of standing open like a pipe."""
+        P = P.copy(); K = 1 - smooth(t0, t0 + 0.085, T); go = np.full(P.shape[1], 0.012)
+        for j in range(P.shape[1] if worn else 0):
+            for d in np.arange(0.0, 0.095, 0.005):
+                q, n, *_ = near.find_nearest(Vector(P[0, j] - ax * d))
+                if q is not None and worn.ray_cast(q + n * 0.0015, n, 0.06)[0] is not None: go[j] = d + 0.014; break
+        go = np.maximum(go, np.maximum(np.roll(go, 1), np.roll(go, -1))); go = (np.roll(go, 1) + 2 * go + np.roll(go, -1)) / 4
+        for i, j in zip(*np.nonzero(K > 0.002)):
+            q, n, *_ = near.find_nearest(Vector(P[i, j] - ax * go[j] * K[i, j] ** 1.4))
+            if q is not None: P[i, j] = lerp(P[i, j], np.array(q + n * 0.001), K[i, j])
+        return P
+    return patch(pc, L, mat, t_lo=t0, t_hi=t1, off=off, nu=36, nv=52, folds=folds, rim=rim, rim_mat=rim_mat, thick=thick, shift=sew if t0 < 0.1 else None, bias=(lambda v: v ** 1.18) if t0 < 0.1 else None)
 
 
 def cuff(pc, L, mat, t0=0.78, t1=0.955, flare=0.010, off=0.018, rim=0.010, rim_mat=None):
@@ -153,11 +168,40 @@ def glove(pc, b, s, mat, off=0.0035, fingers=True, cut=None):
     pc.add(V, [tuple(ix[i] for i in p) for p in fs], np.stack([(V - h) @ d, V @ np.cross(d, [0, 0, 1.0])], 1), mat, b.W[ids], 0, 0.1)
 
 
+def taut(P, D):
+    """Distance from the middle to a band pulled tight round the points P, measured along the unit directions D."""
+    q = sorted(map(tuple, P)); lo, up = [], []
+    for run, seq in ((lo, q), (up, q[::-1])):
+        for x in seq:
+            while len(run) > 1 and (run[-1][0] - run[-2][0]) * (x[1] - run[-2][1]) - (run[-1][1] - run[-2][1]) * (x[0] - run[-2][0]) <= 0: run.pop()
+            run.append(x)
+    H = np.array(lo[:-1] + up[:-1]); E = np.roll(H, -1, 0) - H; out = np.zeros(len(D))
+    for i, d in enumerate(D):
+        den = d[0] * E[:, 1] - d[1] * E[:, 0]; ok = np.abs(den) > 1e-12; dn = np.where(ok, den, 1); r = (H[:, 0] * E[:, 1] - H[:, 1] * E[:, 0]) / dn; u = (H[:, 0] * d[1] - H[:, 1] * d[0]) / dn; k = ok & (r > 0) & (u > -1e-6) & (u < 1 + 1e-6); out[i] = r[k].max() if k.any() else np.hypot(*P[i])
+    return out
+
+
+def clear_of(pc, P, D, gap=0.014, reach=0.10, soft=3):
+    """How far the points P of a new garment must move outwards along D to lie on top of everything this piece already wears. Evened out, so that it bulges instead of folding."""
+    add = np.zeros(P.shape[:2])
+    if not pc.v: return add
+    worn = BVHTree.FromPolygons(np.vstack(pc.v).tolist(), pc.f)
+    for i in range(P.shape[0]):
+        for j in range(P.shape[1]):
+            hit = worn.ray_cast(Vector(P[i, j] + D[i, j] * reach), Vector(-D[i, j]), reach + np.max(gap))
+            if hit[0] is not None: add[i, j] = max(reach - hit[3] + (gap[i] if np.ndim(gap) else gap), 0)
+    for _ in range(2): q = np.pad(add, 1, mode="edge"); add = np.max([q[1 + a:q.shape[0] - 1 + a, 1 + b:q.shape[1] - 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0)
+    for _ in range(soft): q = np.pad(add, 1, mode="edge"); add = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:] + 2 * add) / 6
+    return add
+
+
 def belt(pc, L, z, mat, width=0.045, off=0.02, buckle="iron:8a8378", tilt=0.0, bones=("pelvis", "spine_01"), thick=0.006):
-    t = L.t_at_z(z); w = width / L.length
+    t = L.t_at_z(z); w = width / L.length; base = off; an = np.linspace(0, TAU, 145); C, D, R = L.sample(np.full(145, t), an); span = np.maximum(taut(D[:, :2] * R[:, None], D[:, :2]) - R, 0)
+
+    def off(T, TH): return base + np.interp(np.mod(TH, TAU), an, span)   # leather is stretched over hollows, it does not follow them
     r = patch(pc, L, mat, t_lo=lambda s: t - w / 2 + tilt * math.sin(s * TAU) / L.length, t_hi=lambda s: t + w / 2 + tilt * math.sin(s * TAU) / L.length, off=off, nu=80, nv=4, thick=thick, bones=bones, rim=0.005)
     if buckle:
-        c = L.pos(np.array([t]), np.array([0.0]), off + thick + 0.004)[0]
+        c = L.pos(np.array([t]), np.array([0.0]), base + span[0] + thick + 0.004)[0]
         W = pc.body.weights_at([c], bones)
         h = width * 0.72; pts = [c + np.array([x * h, 0, y * h * 0.92]) for x, y in ((-1, -0.7), (-0.7, -1), (0.7, -1), (1, -0.7), (1, 0.7), (0.7, 1), (-0.7, 1), (-1, 0.7))]
         tube(pc, pts, 0.0055, buckle, np.repeat(W, 8, 0), n=8, closed=True, edge=0.9)
@@ -277,7 +321,13 @@ def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip
     def room(T, TH): x = np.clip((1.62 - np.abs(np.asarray(TH) - math.pi)) / 0.34, 0, 1); return over * x * x * (3 - 2 * x) * (0.28 + 0.72 * np.clip((t1 - T) / (t1 - t0), 0, 1))
     if over: base = off; off = lambda T, TH: base + room(T, TH); inn = lambda T, TH: base - 0.002 + room(T, TH)
     else: inn = off - 0.002
-    kw = dict(th=(gap, TAU - gap) if gap else (0, TAU), t_lo=lo, t_hi=t1, nu=112, nv=26, folds=fo, weights=wf, sway=lambda T, TH: 0.35 * np.clip((t1 - T) / (t1 - t0), 0, 1))
+    rise = []
+
+    def over_all(P, T, TH):
+        _, D, _ = L.sample(T, TH)
+        if not rise: rise.append(clear_of(pc, P, D, gap=0.020, reach=0.08) * smooth(1.50, 1.15, np.abs(np.mod(TH, TAU) - math.pi)))   # only at the back, where the cloak lies beneath; at the arms it would stand off like wings
+        return P + D * rise[0][..., None]
+    kw = dict(shift=over_all if b.__dict__.get("cloaked") else None, th=(gap, TAU - gap) if gap else (0, TAU), t_lo=lo, t_hi=t1, nu=112, nv=26, folds=fo, weights=wf, sway=lambda T, TH: 0.35 * np.clip((t1 - T) / (t1 - t0), 0, 1))
     patch(pc, L, mat, off=off, thick=thick, rim=trim and 0.011, rim_mat=trim, inner=lining is None, **kw)
     if lining: patch(pc, L, lining, off=inn, thick=-0.0002, inner=False, **kw)
     return L
@@ -363,6 +413,7 @@ def cloak(pc, b, mat, prefix, count, segs, z1=0.30, arc=(1.75, TAU - 1.75), trim
     f = (z0 - zs) / (z0 - z1)
     for i, z in enumerate(zs):
         t = L.t_at_z(max(z, 1.22)); C, D, r = L.sample(np.full(k, t), ths); rr = np.minimum(r, 0.26) + off + flare * f[i] ** 1.1 + fold_amp * min(f[i] * 1.6, 1) * (np.sin((ths - arc[0]) / (arc[1] - arc[0]) * TAU * folds_n / 2 + 0.6) + 0.4 * noise1(ths * 6, seed)); q = C + D * rr[:, None]; q[:, 2] = z; q = q + D * np.maximum(short_by(b, q) + 0.020, 0)[:, None]; q[:, 2] = z + (ragged * float(f[i] > 0.97) * noise1(ths * 17, seed)); P[i] = q
+    out = np.stack([L.sample(np.full(k, L.t_at_z(max(z, 1.22))), ths)[1] for z in zs]); mid = np.clip((1.45 - np.abs(ths - math.pi)) / 0.35, 0, 1); P = P + out * (clear_of(pc, P, out, gap=0.012 + 0.028 * smooth(0.02, 0.22, f), reach=0.13) * mid)[..., None]; b.__dict__["cloaked"] = True
     N = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))); N = N if N[m // 2, k // 2, 1] > 0 else -N
     T, TH = np.meshgrid(f, ths, indexing="ij"); W = Wf(P.reshape(-1, 3), T.ravel(), TH.ravel())
     if hasattr(b, "robe"):              # over a floor-length robe the lower part of a cloak moves with the robe, or the robe would come through it
