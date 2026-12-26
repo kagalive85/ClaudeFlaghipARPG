@@ -13,10 +13,10 @@ D.put("hall/sun_end_shut", 0, 0, 0, 180); D.put("hall/sun_end", 0, 0, -91, 0)
 # two side galleries that lead nowhere anybody needs, as they do in palaces
 def side(sx, z, name):
     for j in range(3): D.put("hall/sun_" + ("mirror" if j != 1 else "window"), sx * (12.6 + 7 * j - 0.0), 0, z, 90); D.put("hall/sun_mirror", sx * (12.6 + 7 * j), 0, z, 270); D.put("hall/sun_floor", sx * (12.6 + 7 * j), 0, z, 90); D.light(sx * (12.6 + 7 * j), 6.5, z, "ffd8a0", 2.2, 11)
-    D.put("hall/sun_end_shut", sx * 30.1, 0, z, -90 * sx); m = M(4); [m.box("stone:e4cc9e:moss=0,bumpy=0.2,rough=0.5", (3.6, 11.4, 4.2), (sx * 7.7, 5.7, z + s * 3.9)) for s in (-1, 1)]; m.box("stone:e4cc9e:moss=0,bumpy=0.2,rough=0.5", (3.6, 6, 4.0), (sx * 7.7, 8.4, z)); m.box("stone:e6cc98:moss=0,bumpy=0.08,rough=0.12", (3.6, 0.3, 4.0), (sx * 7.7, -0.15, z)); D.solid(m)
+    D.put("hall/sun_end_shut", sx * 30.1, 0, z, -90 * sx); m = M(4); [m.box("stone:f6e2b8:moss=0,bumpy=0.2,rough=0.5", (3.6, 11.4, 4.2), (sx * 7.7, 5.7, z + s * 3.9)) for s in (-1, 1)]; m.box("stone:f6e2b8:moss=0,bumpy=0.2,rough=0.5", (3.6, 6, 4.0), (sx * 7.7, 8.4, z)); m.box("stone:e6cc98:moss=0,bumpy=0.08,rough=0.12", (3.6, 0.3, 4.0), (sx * 7.7, -0.15, z)); D.solid(m)
 side(1, zc(5), "a"); side(-1, zc(4), "b")
 # steps down, and the court under the dome
-m = M(5); S = "stone:e2c894:moss=0,bumpy=0.2,rough=0.4"; m.box(S, (6.4, 0.3, 5), (0, -0.16, -93.4)); [m.box("stone:e4cc9e:moss=0,bumpy=0.2,rough=0.5", (1.6, 8, 5.2), (sx * 3.4, 4, -93.5)) for sx in (-1, 1)]; m.box("stone:e4cc9e:moss=0,bumpy=0.2,rough=0.5", (8.4, 1.4, 5.2), (0, 7.4, -93.5)); D.solid(m)
+m = M(5); S = "stone:e2c894:moss=0,bumpy=0.2,rough=0.4"; m.box(S, (6.4, 0.3, 5), (0, -0.16, -93.4)); [m.box("stone:f6e2b8:moss=0,bumpy=0.2,rough=0.5", (1.6, 8, 5.2), (sx * 3.4, 4, -93.5)) for sx in (-1, 1)]; m.box("stone:f6e2b8:moss=0,bumpy=0.2,rough=0.5", (8.4, 1.4, 5.2), (0, 7.4, -93.5)); D.solid(m)
 Z = -(95.4 + 18 * math.cos(math.pi / 14)); D.put("hall/sun_court", 0, 0, Z, 0); D.put("hall/sun_disc", 0, 15.0, Z, 0, 1.0); D.light(0, 11.4, Z, "ffecb8", 5.0, 30, shadow=True, fog=0.0); D.shaft((0, 13, Z), (0, 0, Z), 2.4, 7.5, "fff0c0", 0.5)
 # balustrade before the open arches, and the end of the world beyond
 m = M(6); r = 17.0
@@ -30,4 +30,4 @@ for x, z, yaw, s in ((3.0, -14, 215, 1.0), (-3.2, -34, 40, 1.0), (3.2, -63, 230,
 D.put("play/chest", 28.4, 0, zc(5), 270, id="mirrors_chest1", loot=3); D.put("play/chest", -28.4, 0, zc(4), 90, id="mirrors_chest2", loot=2); D.put("play/lore", -24, 0, zc(4) + 2.6, 180, id="lore_mirror"); D.put("play/chest", 4.2, 0, -88.6, 270, id="mirrors_chest3", loot=2); D.put("play/waystone", -3.6, 0, -87, 90, id="way_mirrors", name="the Prince's Door"); D.mark("way_mirrors", -1.8, 0, -87, 270)
 for i in range(0, n, 2): D.probe(0, 5, zc(i), 13, 12, 15)
 D.probe(0, 7, Z, 38, 16, 38); D.probe(19, 5, zc(5), 23, 12, 13); D.probe(-19, 5, zc(4), 23, 12, 13)
-D.save(dict(title="The Hall of Mirrors", start="start"), cell=0.36, gap=1.5, amb="8c9cd0", ambe=0.16, sky="9cc0ec", skye=0.6, rays=128, bounces=3, lift=0.3, gain=0.95)
+D.save(dict(title="The Hall of Mirrors", start="start"), cell=0.36, gap=1.5, amb="b4a8c4", ambe=0.26, sky="9cc0ec", skye=0.6, rays=128, bounces=3, lift=0.3, gain=1.1)

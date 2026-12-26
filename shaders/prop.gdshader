@@ -35,5 +35,5 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * ATTENUATION / 3.14159;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += min(s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)), vec3(2.5)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }

@@ -10,7 +10,7 @@ def cap(m, at, h, r, col, stem="bone:cfc4a8", lean=0.0, seed=0, glow=2.2):
     q = np.random.default_rng(seed); top = V3(at[0] + lean * h * 0.4, at[1] + h, at[2] + q.uniform(-0.1, 0.1) * h); m.tube(stem, curve([at, (V3(*at) + top) / 2 + V3(lean * h * -0.12, 0, 0), top], 7), [r * 0.22, r * 0.13, r * 0.17], 9, wob=0.15, seed=seed); m.push(top, (q.uniform(-10, 10), q.random() * 360, -lean * 28)); n = 28; prof = curve([(0.0, 0.60), (0.26, 0.55), (0.55, 0.40), (0.82, 0.17), (1.0, -0.07), (0.95, -0.13)], 11); c = [int(col[k:k + 2], 16) / 255 for k in (0, 2, 4)]; mix = lambda a, b, t: "".join("%02x" % int(255 * np.clip(x * (1 - t) + y * t, 0, 1)) for x, y in zip(a, b))
     A = np.arange(n + 1) * TAU / n; wv = 1 + 0.05 * np.sin(A * 3 + seed) + 0.03 * np.sin(A * 7 + seed * 2); wv[-1] = wv[0]; V = np.array([(math.cos(a) * p[0] * r * w, (p[1] - 0.05 * (i % 2) * p[0]) * r + (0.10 * r * math.sin(a * 2 + seed) if p[0] > 0.7 else 0) * (p[0] - 0.7) * 3, math.sin(a) * p[0] * r * w) for p in prof for i, (a, w) in enumerate(zip(A, wv))]); F = [[j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1] for j in range(len(prof) - 1) for i in range(n)]; F = [f[::-1] for f in F]
     T = np.array([np.clip(0.30 + 0.45 * p[0] ** 1.5 + (0.10 if i % 2 else -0.08) * p[0] + q.uniform(-0.04, 0.04), 0, 1) for p in prof for i in range(n + 1)]); m.add("leaf:%s:glow=%.2f,rough=0.42,scale=0.6,bumpy=0.5,sway=0,wear=0.2" % (mix(c, (0.45, 0.12, 0.38), 0.18), glow * 0.10), V, F, tone=T, crease=80)
-    G = np.array([(math.cos(a) * d * r * w, y * r, math.sin(a) * d * r * w) for d, y in ((0.95, -0.13), (0.55, 0.05), (0.15, 0.06)) for a, w in zip(A, wv)]); m.add("glow:%s:glow=%.2f" % (mix(c, (1, 1, 1), 0.25), glow * 0.42), G, [[j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1][::-1] for j in range(2) for i in range(n)], tone=np.array([0.35 + 0.4 * (i % 2) for _ in range(3) for i in range(n + 1)]), crease=80)
+    G = np.array([(math.cos(a) * d * r * w, y * r, math.sin(a) * d * r * w) for d, y in ((0.95, -0.13), (0.55, 0.05), (0.15, 0.06)) for a, w in zip(A, wv)]); m.add("glow:%s:glow=%.2f" % (mix(c, (1, 1, 1), 0.25), glow * 0.17), G, [[j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1][::-1] for j in range(2) for i in range(n)], tone=np.array([0.35 + 0.4 * (i % 2) for _ in range(3) for i in range(n + 1)]), crease=80)
     for i in range(11): a = q.random() * TAU; d = q.uniform(0.12, 0.84); y = np.interp(d, prof[:, 0][:9], prof[:, 1][:9]); m.rock("bone:f4ecd0", (r * q.uniform(0.05, 0.12),) * 3, (math.cos(a) * d * r, y * r - r * 0.02, math.sin(a) * d * r), seed=i, n=3, facet=False)
     return m.pop()
 
@@ -86,7 +86,8 @@ def petal(m, mat, L, W, bend, yaw, at=(0, 0, 0), cup=0.35, lift=0.0, vein=None, 
     """One big petal growing from at, leaning outwards by bend degrees at its tip."""
     m.push(at, (0, yaw, 0)); b = math.radians(bend)
     def f(u, v): t = v * b + lift; w = W * np.sin(np.clip(v * 0.94 + 0.06, 0, 1) * math.pi) ** 0.6 * (1 - tip * v); x = (u - 0.5) * w; r = v * L; return np.stack([x, np.sin(math.pi / 2 - t * 0.9) * r + cup * L * 0.3 * ((u - 0.5) * 2) ** 2 * np.cos(t), np.cos(math.pi / 2 - t * 0.9) * r - cup * L * 0.25 * ((u - 0.5) * 2) ** 2 * np.sin(v * math.pi) + 0.03 * L * np.sin(u * 9 + v * 5) * v], -1)
-    m.sheet(mat, f, 12, 14, 0.03 * L / 4, 0.5, lambda u, v: v * 0.25)
+    nu, nv = (12, 14) if L > 2.4 else (8, 9) if L > 0.9 else (4, 5)
+    m.sheet(mat, f, nu, nv, 0.03 * L / 4, 0.5, lambda u, v: v * 0.25)
     if vein: [m.tube(vein, f(np.full(9, 0.5 + q), np.linspace(0.04, 0.9, 9)) + [0, 0.012, 0.02], [0.02 * L / 4, 0.005], 4, caps=False) for q in (-0.22, 0, 0.22)]
     return m.pop()
 @model

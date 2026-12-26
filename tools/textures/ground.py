@@ -52,7 +52,7 @@ SETS = {
     "waiting": lambda: [layer("snow_02", "c3d3e6", 0.8, 0.5, nstr=1.4), layer("snow_field_aerial", "9fb6d4", 0.7, 0.8), layer("snow_floor", "8fa3bd", 0.9, 0.5), layer("marble_cliff_05", "56697f", 1.25, 0.7, nstr=1.4), ice()],
     "overbloom": lambda: [layer("aerial_grass_rock", "4f7a2c", 1.0, 0.9), petals(layer("mud_forest", "3d3a22", 1.1, 0.9), "c2418c", "f3a6cf"), layer("mud_forest", "54452c", 1.1, 1.0), layer("mossy_rock", "4b5f46", 1.2, 1.0, nstr=1.3), layer("roots", "5b5136", 1.2, 0.9, nstr=1.5)],
     "glassnoon": lambda: [layer("coast_sand_01", "e2bd80", 0.8, 0.7), layer("dry_ground_01", "d49d5e", 0.9, 0.6), layer("gravelly_sand", "c99a62", 0.9, 0.7), layer("marble_cliff_02", "c87f4c", 1.1, 0.9, nstr=1.3), glass()],
-    "stillwater": lambda: [layer("dense_sand", "6d6a68", 0.9, 0.3), layer("burned_ground_01", "4b494b", 1.0, 0.35), layer("coast_sand_03", "7a7674", 0.9, 0.3), layer("lichen_rock", "454850", 1.1, 0.4, nstr=1.2), layer("rock_wall_08", "5a5c62", 1.0, 0.4)],
+    "stillwater": lambda: [layer("dense_sand", "aaa6a0", 0.8, 0.35), layer("burned_ground_01", "86837f", 0.7, 0.4), layer("coast_sand_03", "b9b4ac", 0.8, 0.35), layer("lichen_rock", "6b6f79", 1.0, 0.45, nstr=1.2), layer("rock_wall_08", "8a8c92", 0.9, 0.4)],
     "evergold": lambda: [layer("leafy_grass", "a88a2e", 1.0, 1.0), layer("forest_leaves_04", "c0761e", 1.1, 1.2), layer("marble_01", "d9c08a", 0.9, 0.7), layer("rock_face_03", "9a7f55", 1.1, 0.8), layer("marble_01", "eadcb4", 1.0, 0.6)],
 }
 if __name__ == "__main__":

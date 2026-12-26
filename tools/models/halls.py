@@ -6,7 +6,7 @@ ALL = {}
 def model(f): ALL[f.__name__.replace("__", "/", 1)] = f; return f
 
 ICE = dict(hw=6.0, L=8.0, sp=7.6, H=14.0, k=0.62, wall="ice:6d9bd0:bumpy=0.5,rough=0.32,wear=0.7", web="ice:86b2e0:bumpy=0.4,rough=0.4", trim="stone:dfeaf6:moss=0,bumpy=0.35,rough=0.45", rib="stone:e6f0fa:moss=0,bumpy=0.3,rough=0.4", dark="ice:3d6aa8:bumpy=0.4,rough=0.22", glow="glow:5ea8f4:glow=%s", lead="silver:b8c8dc", frame="silver:c8d4e4", floor=("ice:5a88c0:bumpy=0.12,rough=0.12,wear=0.15", "ice:9cc0e4:bumpy=0.15,rough=0.18,wear=0.2"), inlay="silver:dfe8f4:bumpy=0.2,rough=0.2", lit=0.8)
-SUN = dict(hw=5.5, L=7.0, sp=5.6, H=11.0, k=0.0, wall="stone:e4cc9e:moss=0,bumpy=0.2,rough=0.5", web="stone:ecd8b0:moss=0,bumpy=0.15,rough=0.55", trim="gold:e8b24a:bumpy=0.3", rib="gold:e0a840:bumpy=0.3", dark="stone:a8623a:moss=0,bumpy=0.2", glow="glow:fff0c0:glow=%s", lead="gold:c8963a", frame="gold:f0c060:bumpy=0.3", floor=("stone:e6cc98:moss=0,bumpy=0.08,rough=0.10,wear=0.1", "stone:8a4628:moss=0,bumpy=0.08,rough=0.12,wear=0.1"), inlay="gold:e8b84a:bumpy=0.1,rough=0.15", lit=1.2)
+SUN = dict(hw=5.5, L=7.0, sp=5.6, H=11.0, k=0.0, wall="stone:f6e2b8:moss=0,bumpy=0.2,rough=0.5", web="stone:f8e6c4:moss=0,bumpy=0.15,rough=0.55", trim="gold:e8b24a:bumpy=0.3", rib="gold:e0a840:bumpy=0.3", dark="stone:a8623a:moss=0,bumpy=0.2", glow="glow:fff0c0:glow=%s", lead="gold:c8963a", frame="gold:f0c060:bumpy=0.3", floor=("stone:e6cc98:moss=0,bumpy=0.08,rough=0.10,wear=0.1", "stone:8a4628:moss=0,bumpy=0.08,rough=0.12,wear=0.1"), inlay="gold:e8b84a:bumpy=0.1,rough=0.15", lit=1.2)
 MIRROR = "silver:f2f4f6:bumpy=0.02,rough=0.03,wear=0,cavity=0,brush=0"
 
 def gothic(u, k): u = np.clip(np.abs(u), 0, 1); R = 1 + k; return np.sqrt(np.maximum(R * R - (u + k) ** 2, 0)) / math.sqrt(R * R - k * k)
@@ -54,7 +54,7 @@ def wallface(m, S, w, top, hole=None, x=0.0, depth=0.55, n=20, tone=0.5):
         q([(x, la[1], a), (x, lb[1], b), (x, max(hb, lb[1] + 0.01), b), (x, max(ha, la[1] + 0.01), a)]); q([(x + depth, la[1], a), (x + depth, lb[1], b), (x, lb[1], b), (x, la[1], a)], S["trim"])
     if hole:
         for z, s in zip(hole.edges, (1, -1)):
-            l = hole(z + s * 1e-3); P = [(x, l[0], z), (x + depth, l[0], z), (x + depth, l[1], z), (x, l[1], z)]; q(P if s < 0 else P[::-1], S["trim"])
+            l = hole(z + s * 1e-3); P = [(x, l[0], z), (x + depth, l[0], z), (x + depth, l[1], z), (x, l[1], z)]; q(P if s > 0 else P[::-1], S["trim"])
     return m
 class Hole:
     """An arched opening."""

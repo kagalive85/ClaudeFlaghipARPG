@@ -290,5 +290,6 @@ func last_rite(id: String, who: Actor) -> void:
 	if G.s.rites.has(id): return
 	var good: int = await G.ui.rite_words() if not G.bot else 3; G.s.rites[id] = {n = G.s.rites.size(), good = good}; if who and is_instance_valid(who): Vfx.pillar(who.global_position, "soul", 12.0, 1.2, 2.0); Vfx.leaves(who.chest(), "gold", 50, Vector3.UP, 1.4); Vfx.dissolve(who.body, "gold", 2.2); who.set_meta("gone", true); if who is Npc: who.node = ""; Hazards.later(2.6, func(): if is_instance_valid(who): who.queue_free())
 	Snd.ui("rite_done"); G.mark("npc_" + id); Skills.gain(Skills.xp_for(G.s.lvl) * (0.10 + 0.05 * good + 0.02 * int(G.s.trades.grave))); G.toast("Last Rite spoken. A stone has gone up at Ashgrove.", "rite"); G.dir.bark("hollis.rite", 5.0); G.bus.stats.emit()
+	if id == "dog": give("dog_collar")
 
 func scene_fight(id: String, who: Actor) -> void: quests.scene_fight(id, who)

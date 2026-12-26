@@ -25,13 +25,13 @@ var wind_t := 0.0
 const LOOK := {
 	"amberwold": {ramp = ["c4501a", "e0982e", "8f2a14"], ramp2 = ["d8a234", "c96f22", "a3b03a"], bush = ["b8662a", "8f8a34", "a33a1c"], tone = ["b08a36", "86803a"], grass = ["3a3012", "c9a040", "8f9238", "cf6a2a"], amt = 0.30, rock = "a89a90"},
 	"waiting": {ramp = ["7d8f9c", "9fb4c2", "5f7284"], ramp2 = ["8fa3ae", "6f8794", "a9bcc8"], bush = ["6d7f86", "8b9da6", "566a72"], tone = ["9aa6ac", "7f8c8a"], grass = ["3a4646", "a9b8b4", "8fa09a", "c3cfcf"], amt = 0.25, rock = "8f9cab"},
-	"overbloom": {ramp = ["d8638f", "e79ab4", "7fae3f"], ramp2 = ["8dc24a", "e58fb0", "5f9e3a"], bush = ["5f9e3a", "c94f86", "84b83f"], tone = ["6f9a34", "4f8438"], grass = ["16280c", "7fb83a", "4f9a3a", "c85a92"], amt = 0.40, rock = "8a8f80"},
-	"glassnoon": {ramp = ["b8a24a", "d8bf62", "8f8a3a"], ramp2 = ["a8a04a", "cdb55a", "7f8438"], bush = ["b09a48", "8a8a3c", "cbb060"], tone = ["d8b06a", "c8924a"], grass = ["5a4420", "e0c070", "c9a24e", "e8d49a"], amt = 0.30, rock = "c99a6a"},
-	"stillwater": {ramp = ["5f6468", "777d80", "4a4f55"], ramp2 = ["6b7074", "565c60", "7f8588"], bush = ["585e60", "6f7577", "474c50"], tone = ["6a6e70", "585c60"], grass = ["26282a", "8a8e8e", "6f7475", "9a9e9e"], amt = 0.5, rock = "6a6c74"},
-	"evergold": {ramp = ["f2b63c", "ffd873", "e08a24"], ramp2 = ["ffcf5a", "eaa030", "ffe39a"], bush = ["e8b040", "c98a2a", "ffd66a"], tone = ["d8a83e", "b98a34"], grass = ["5a3f10", "f0c452", "d8a83a", "ffe08a"], amt = 0.45, rock = "c9b48a"}}
+	"overbloom": {ramp = ["f08cb4", "ffc4d4", "d8659c"], ramp2 = ["9ccc58", "f6b4c8", "6fae48"], bush = ["6fae42", "e07aa6", "93c85a"], leaf = ["5fa040", "8cc858", "4a8c4c"], petal = ["ff9ac0", "fff0e0", "c49af2"], tone = ["7faa44", "62994a"], grass = ["2c5226", "a2d25a", "6cb45a", "ee9cc0"], amt = 0.40, rock = "98a094"},
+	"glassnoon": {ramp = ["b8a24a", "d8bf62", "8f8a3a"], ramp2 = ["a8a04a", "cdb55a", "7f8438"], bush = ["b09a48", "8a8a3c", "cbb060"], leaf = ["b8a060", "d0bc78", "948a48"], petal = ["f0c860", "f8e8c0", "f0907a"], tone = ["d8b06a", "c8924a"], grass = ["5a4420", "e0c070", "c9a24e", "e8d49a"], amt = 0.30, rock = "c99a6a"},
+	"stillwater": {ramp = ["7d8488", "959c9f", "666d73"], ramp2 = ["868d91", "707880", "9aa2a5"], bush = ["737b7e", "8b9396", "5f676c"], leaf = ["8b9396", "a2a8a8", "70787c"], tone = ["b2b2ae", "9a9c9e"], grass = ["5a5e60", "c6c8c2", "a2a6a4", "d8d8d0"], amt = 0.35, rock = "868a94"},
+	"evergold": {ramp = ["f2b63c", "ffd873", "e08a24"], ramp2 = ["ffcf5a", "eaa030", "ffe39a"], bush = ["e8b040", "c98a2a", "ffd66a"], leaf = ["d8a838", "f4d070", "a8882e"], petal = ["ffe6a0", "fff8e4", "f8b84a"], tone = ["d8a83e", "b98a34"], grass = ["5a3f10", "f0c452", "d8a83a", "ffe08a"], amt = 0.45, rock = "c9b48a"}}
 
 ## Pieces that shine: where the flame is, colour, strength, reach, flicker.
-const LAMP := {"make/lamp": [Vector3(0, 2.55, 0.42), "ffb45a", 1.5, 8.5, 0.15], "fae/lamp": [Vector3(0, 2.4, 0), "ffc860", 1.6, 9.0, 0.0], "make/lamp_hand": [Vector3(0, -0.28, 0), "ffb45a", 1.4, 8.0, 0.2], "hall/lamp_ice": [Vector3(0, 2.3, 0), "8fd0ff", 2.0, 9.0, 0.0], "hall/brazier": [Vector3(0, 1.35, 0), "ff9a48", 2.4, 11.0, 0.35], "hall/lamp_sun": [Vector3(0, 2.4, 0), "ffdf90", 2.2, 10.0, 0.0], "deep/shroom": [Vector3(0, 0.5, 0), "8affc0", 0.8, 5.0, 0.0]}
+const LAMP := {"make/lamp": [Vector3(0, 2.55, 0.42), "ffb45a", 1.5, 8.5, 0.15], "fae/lamp": [Vector3(0, 2.4, 0), "ffc860", 1.6, 9.0, 0.0], "make/lamp_hand": [Vector3(0, -0.28, 0), "ffb45a", 1.4, 8.0, 0.2], "hall/lamp_ice": [Vector3(0, 2.3, 0), "8fd0ff", 2.0, 9.0, 0.0], "hall/brazier": [Vector3(0, 1.35, 0), "ff9a48", 2.4, 11.0, 0.35], "hall/lamp_sun": [Vector3(0, 2.4, 0), "ffdf90", 2.2, 10.0, 0.0], "deep/shroom": [Vector3(0, 0.5, 0), "8affc0", 0.8, 5.0, 0.0], "still/lamp": [Vector3(0, 3.0, 0.55), "b8d4f0", 1.5, 9.0, 0.0], "still/jetty_end": [Vector3(0, 3.2, -3.2), "c4daf4", 2.2, 11.0, 0.0], "still/house": [Vector3(0, 2.2, 3.0), "ffd8a0", 1.3, 7.0, 0.1], "still/ferry": [Vector3(0, 2.2, 5.6), "ffc890", 1.4, 8.0, 0.1], "wait/lamp": [Vector3(0, 2.6, 0), "9cd4ff", 2.0, 10.0, 0.0], "wait/bridge_statue": [Vector3(0, 3.6, 0.8), "9cd4ff", 1.8, 9.0, 0.0], "wait/gatehouse": [Vector3(5.6, 5.0, 3.4), "ffb870", 2.4, 11.0, 0.15], "wait/pavilion": [Vector3(0, 3.0, 0), "9cd4ff", 1.8, 10.0, 0.0]}
 var clock := 0
 func say(t: String, p: float) -> void:
 	if OS.has_environment("TIMES"): print("  %5d ms  %s" % [Time.get_ticks_msec() - clock, said])
@@ -110,7 +110,10 @@ func at(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
 
 func normal(x: float, z: float) -> Vector3: return Vector3(h(x - 0.7, z) - h(x + 0.7, z), 1.4, h(x, z - 0.7) - h(x, z + 0.7)).normalized()
 
-func cover_at(x: float, z: float) -> Color: return Color(0, 0, 0, 0) if cover == null else cover.get_pixel(clampi(int(x + size * 0.5), 0, cover.get_width() - 1), clampi(int(z + size * 0.5), 0, cover.get_height() - 1))
+## Red: 0..1 trodden path, 1..2 laid stone; green litter, blue rock, alpha wet.
+func cover_at(x: float, z: float) -> Color:
+	if cover == null: return Color(0, 0, 0, 0)
+	var c := cover.get_pixel(clampi(int(x + size * 0.5), 0, cover.get_width() - 1), clampi(int(z + size * 0.5), 0, cover.get_height() - 1)); c.r *= 2.0; return c
 
 func mark(m: String) -> Transform3D:
 	var d: Dictionary = data.marks.get(m, {}); if not d.has("x"): return Transform3D(Basis(), at(0, 0))
@@ -131,9 +134,6 @@ func _feed(m: ShaderMaterial) -> void:
 
 func _terrain() -> void:
 	var g: String = data.get("ground", id); var L: Dictionary = LOOK.get(g, LOOK.amberwold); ground = ShaderMaterial.new(); ground.shader = Mats.shader("terrain"); _feed(ground); ground.set_shader_parameter("col_set", load("res://assets/textures/ground/%s_col.jpg" % g)); ground.set_shader_parameter("nrm_set", load("res://assets/textures/ground/%s_nrm.jpg" % g)); ground.set_shader_parameter("tone_a", Color(L.tone[0])); ground.set_shader_parameter("tone_b", Color(L.tone[1])); ground.set_shader_parameter("tone_amt", L.amt)
-	var pv := []; for p in data.get("paved", []): pv.append(Vector4(p[0], p[1], p[2], 1))
-	while pv.size() < 8: pv.append(Vector4(0, 0, 0, 0))
-	ground.set_shader_parameter("pave_at", pv)
 	if data.has("glow"): ground.set_shader_parameter("glow_col", Color(data.glow))
 	var T := 64.0; var k := int(size / T)
 	for lv in 4:
@@ -158,6 +158,7 @@ func _water() -> void:
 	for w in data.water:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var m := ShaderMaterial.new(); m.shader = Mats.shader("water"); m.set_shader_parameter("flow", w.get("flow", 1.0))
 		for k in data.get("waterlook", {}): var v = data.waterlook[k]; m.set_shader_parameter(k, Color(v) if v is String else v)
+		if w.kind == "ice": m.set_shader_parameter("ice", 1.0)
 		if w.kind == "ribbon":
 			var P: Array = w.pts; var L := 0.0; var W: float = w.w * 0.5
 			for i in P.size():
@@ -170,6 +171,20 @@ func _water() -> void:
 			for j in G: for i in G: var o := j * (G + 1) + i; for t in [o, o + 1, o + G + 1, o + 1, o + G + 2, o + G + 1]: st.add_index(t)
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "Water"; add_child(mi)
 
+	if data.get("sea") != null: _sea(float(data.sea))
+
+## An open sea: a fine sheet over the region and a coarse apron out to the horizon.
+func _sea(y: float) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var m := ShaderMaterial.new(); m.shader = Mats.shader("water"); m.set_shader_parameter("flow", 0.0); m.set_shader_parameter("swell", 0.30)
+	for k in data.get("waterlook", {}): var v = data.waterlook[k]; m.set_shader_parameter(k, Color(v) if v is String else v)
+	var R: float = data.size * 0.5 + 60.0; var cs := PackedFloat32Array([-2600.0, -1400.0, -700.0]); var n := int(R / 4.0); for i in n * 2 + 1: cs.append((i - n) * 4.0)
+	for e in [700.0, 1400.0, 2600.0]: cs.append(e)
+	var g := cs.size()
+	for j in g: for i in g: st.set_uv(Vector2(i, j)); st.set_color(Color(0, 0, 0)); st.set_normal(Vector3.UP); st.add_vertex(Vector3(cs[i], y, cs[j]))
+	for j in g - 1: for i in g - 1:
+		var o := j * g + i; for t in [o, o + 1, o + g, o + 1, o + g + 1, o + g]: st.add_index(t)
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "WaterSea"; add_child(mi)
+
 ## Height of the water surface at a point, or -INF on dry land.
 func water_at(x: float, z: float) -> float:
 	if H.is_empty() and not data.has("water"): return -INF
@@ -178,12 +193,12 @@ func water_at(x: float, z: float) -> float:
 	for w in data.water:
 		if w.kind == "ribbon":
 			for i in range(0, w.pts.size(), 2): var p: Array = w.pts[i]; if absf(p[0] - x) < w.w and absf(p[1] - z) < w.w and Vector2(p[0] - x, p[1] - z).length() < w.w * 0.75 and y < p[2]: best = maxf(best, p[2])
-		elif w.kind != "lava" and Vector2(w.x - x, w.z - z).length() < w.r and y < w.level: best = maxf(best, w.level)
+		elif w.kind != "lava" and w.kind != "ice" and Vector2(w.x - x, w.z - z).length() < w.r and y < w.level: best = maxf(best, w.level)
 	return best
 
 # ------------------------------------------------------------------ plants and scattered pieces
 func _plants() -> void:
-	var L: Dictionary = LOOK.get(data.get("ground", id), LOOK.amberwold); _ramp("Leaves_TwistedTree", L.ramp); _ramp("Leaves_NormalTree", L.ramp2); Kit.mat("Rocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); Kit.mat("PathRocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25))
+	var L: Dictionary = LOOK.get(data.get("ground", id), LOOK.amberwold); _ramp("Leaves_TwistedTree", L.ramp); _ramp("Leaves_NormalTree", L.ramp2); _ramp("Leaves", L.get("leaf", ["db5c1a", "eda82e", "9e2b14"])); _ramp("Flowers", L.get("petal", ["ffffff", "ffffff", "ffffff"])); Kit.mat("Flowers").set_shader_parameter("own_colour", 0.12 if L.has("petal") else 1.0); Kit.mat("Rocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); Kit.mat("PathRocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25))
 	if data.has("pine"): _ramp("Leaves_Pine", data.pine)
 	else: _ramp("Leaves_Pine", ["5f6a2a", "4a5c2c", "7a6a26"])
 	var fb := raw("fields.bin"); var cnt := 0

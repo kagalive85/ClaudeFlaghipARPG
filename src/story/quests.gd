@@ -68,8 +68,9 @@ func _next_main() -> String:
 	return ""
 
 func _reward(id: String) -> void:
-	var u: String = {"warm_bread": "wedding_band", "duel_at_dawn": "", "letter_eventually": "love_letter", "choir_under_ice": "", "gardeners_apology": "", "unanswered": "", "tea_at_battle": "teatime", "man_who_sells_shade": ""}.get(id, ""); if u != "" and Items.UNIQUE.has(u): G.main.give(u)
-	elif id in ["duel_at_dawn", "unanswered", "man_who_sells_shade", "choir_under_ice"]: G.main.give_item(Items.roll(G.s.lvl + 1, {rarity = "rare"}))
+	var u: String = {"warm_bread": "wedding_band", "letter_eventually": "love_letter", "choir_under_ice": "choir_bell", "gardeners_apology": "apology", "tea_at_battle": "teatime", "man_who_sells_shade": "shade", "something_finished": "unfinished", "nine_forever": "nine", "unpaid_toll": "undertow", "moth": "moth_dust", "first_grave": "first_nail"}.get(id, "")
+	if u != "" and Items.UNIQUE.has(u): G.main.give(u)
+	elif id in ["unanswered", "kept_ground"]: G.main.give_item(Items.roll(G.s.lvl + 1, {rarity = "rare"}))
 
 ## The current objective: [text, world position or null, region]
 func goal(id: String) -> Array:
@@ -478,11 +479,14 @@ func settle_sanct(t: Thing, k: String) -> void:
 
 func fire_ready() -> bool: return G.flag("wren_with") and G.s.fires.size() < 4 and G.hours() > G.s.fires.size() and G.q("first_funeral") >= 9
 func fireside() -> void:
-	var n: int = G.s.fires.size() + 1; await G.dir.play("fire%d" % n); G.s.fires.append("fire%d" % n); G.main.rest("way_ashgrove"); G.toast("Wren sits a little closer", "good"); if G.wren: G.wren.refresh() if G.wren.has_method("refresh") else null
+	var n: int = G.s.fires.size() + 1; await G.dir.play("fire%d" % n); G.s.fires.append("fire%d" % n)
+	if n == 4: G.main.give("elspeth")
+	G.main.rest("way_ashgrove"); G.toast("Wren sits a little closer", "good"); if G.wren: G.wren.refresh() if G.wren.has_method("refresh") else null
 
 func whisper(id: String) -> void:
 	var k := id.trim_prefix("whisper_"); var node := "whisper.%s%s" % [WHISPER.get(k.left(1), "hart"), k.substr(1)]; G.dir.bark(node); Skills.gain(Skills.xp_for(G.s.lvl) * 0.06); G.s.seen["node:" + node] = 1; var set_ = G.s.stones.filter(func(x): return String(x).begins_with("whisper_" + k.left(1))).size(); G.toast("Whisperstone %d of 5" % set_, "secret")
 	if set_ == 5: Snd.ui("secret"); G.s.points += 1; G.toast("A whole story told. +1 ability point", "good")
+	if G.s.stones.size() >= 25 and not G.done("all_stones"): G.mark("all_stones"); G.main.give("candle")
 
 func read(id: String, kind: String) -> void:
 	if kind == "lucan_letter": var n := int(id.right(1)); G.dir.bark("lucan.letter%d" % n); G.toast("Lucan's letter %d of 6" % n, "secret"); Skills.gain(40.0 * n); if n == 6 or G.s.letters.size() >= 6: G.main.give("lucans_oath")

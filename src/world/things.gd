@@ -55,7 +55,7 @@ func _build() -> void:
 		"shrine": model = add("play/shrine"); solid("play/shrine"); reach = 3.4; spot = Vector3(0, 0.6, 0); if used: _light_shrine()
 		"gate": model = add("play/gate"); solid("play/gate"); reach = 4.5; spot = Vector3(0, 1.0, 1.0); _veil(Color({"waiting": "8fc4ff", "overbloom": "b8f070", "glassnoon": "ffe08a"}.get(it.get("to", ""), "ffd8a0")))
 		"door": model = add(it.get("model", "play/door")); solid(it.get("model", "play/door")); reach = 3.2; spot = Vector3(0, 1.0, 0.5)
-		"stand": model = add("play/stand"); solid("play/stand"); reach = 2.4; var w := Arms.model(it.w); if w: add_child(w); w.position = Vector3(0, 1.05, 0); w.rotation_degrees = Vector3(0, 0, 0); parts_.w = w; _orb(Vector3(0, 1.4, 0), Color("ffe0a8"), 0.5)
+		"stand": model = add("play/stand"); solid("play/stand"); reach = 2.4; var w := Arms.model(it.w); if w: add_child(w); var tip: bool = it.fam in ["sword", "great"]; w.position = Vector3(0, 1.28 if tip else 1.0, 0.05); w.rotation_degrees = Vector3(180, 0, 0) if tip else Vector3(-8, 0, 18 if it.fam == "sickle" else 0); parts_.w = w; _orb(Vector3(0, 1.4, 0), Color("ffe0a8"), 0.5)
 		"heartbloom": model = add("play/heartbloom"); solid("play/heartbloom"); reach = 4.6; spot = Vector3(0, 1.5, 0); if used: _wither()
 		"npc": _npc()
 		"lucan_letter": model = add("play/letter"); if model == null: model = add("props/Scroll_1"); reach = 2.2; _orb(Vector3(0, 0.5, 0), Color("ffd8a0"), 0.35)

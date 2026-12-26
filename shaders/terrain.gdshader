@@ -3,7 +3,7 @@ render_mode cull_back, world_vertex_coords;
 #include "res://shaders/inc/paint.gdshaderinc"
 // Ground: shared grid patches lifted by the height map, five painted layers blended by height, cliffs projected from the side.
 uniform sampler2D height_map : filter_linear, repeat_disable;
-uniform sampler2D cover_map : filter_linear, repeat_disable;   // r path, g litter, b rock, a wet
+uniform sampler2D cover_map : filter_linear, repeat_disable;   // r path up to one half, paving above; g litter, b rock, a wet
 uniform sampler2D growth_map : filter_linear, repeat_disable;  // r grass, g tone, b tone2, a occlusion
 uniform sampler2DArray col_set : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray nrm_set : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -11,8 +11,6 @@ uniform float region = 1024.0;
 uniform float lo = 0.0;
 uniform float span = 100.0;
 uniform float tile = 0.22;
-uniform float pave = 0.0;      // use the paving layer inside this radius
-uniform vec4 pave_at[8];
 uniform vec3 tone_a : source_color = vec3(0.62, 0.50, 0.22);
 uniform vec3 tone_b : source_color = vec3(0.44, 0.44, 0.18);
 uniform float tone_amt = 0.35;
@@ -35,13 +33,13 @@ void sample_flat(float l, vec2 uv, vec2 gx, vec2 gy, float d, out vec3 c, out ve
 }
 
 void fragment() {
-	vec4 cv = texture(cover_map, guv), gr = texture(growth_map, guv); float dist = length(CAMERA_POSITION_WORLD - wpos); vec2 uv = wpos.xz * tile; float e = 1.0 / (region + 1.0); vec3 px = dFdx(wpos) * tile, py = dFdy(wpos) * tile;
+	vec4 cv = texture(cover_map, guv); float pv = smoothstep(0.02, 0.98, clamp(cv.r * 2.0 - 1.0, 0.0, 1.0)); cv.r = min(cv.r * 2.0, 1.0); vec4 gr = texture(growth_map, guv); float dist = length(CAMERA_POSITION_WORLD - wpos); vec2 uv = wpos.xz * tile; float e = 1.0 / (region + 1.0); vec3 px = dFdx(wpos) * tile, py = dFdy(wpos) * tile;
 	vec3 wn = normalize(vec3(h_at(guv - vec2(e, 0)) - h_at(guv + vec2(e, 0)), 2.0, h_at(guv - vec2(0, e)) - h_at(guv + vec2(0, e))));
-	float fuzz = texture(paint_noise, wpos.xz * 0.05).r - 0.5; float slope = 1.0 - wn.y; float pv = 0.0; for (int i = 0; i < 8; i++) { if (pave_at[i].w > 0.5) pv = max(pv, 1.0 - smoothstep(pave_at[i].z - 3.0, pave_at[i].z + 2.0, distance(wpos.xz, pave_at[i].xy) + fuzz * 5.0)); }
-	float wl = cv.g + fuzz * 0.35, wp = max(cv.r, pv) + fuzz * 0.18, wr = max(cv.b, smoothstep(0.24, 0.46, slope + fuzz * 0.16));
+	float fuzz = texture(paint_noise, wpos.xz * 0.05).r - 0.5; float slope = 1.0 - wn.y;
+	float wl = cv.g + fuzz * 0.35, wp = cv.r + fuzz * 0.18, wr = max(cv.b, smoothstep(0.24, 0.46, slope + fuzz * 0.16));
 	vec4 w = vec4(1.0, smoothstep(0.15, 0.85, wl) * 1.7, smoothstep(0.2, 0.7, wp) * 3.0, smoothstep(0.1, 0.75, wr) * 5.0); w.x *= 1.0 - smoothstep(0.55, 1.0, cv.r);
 	// Only touch the materials that are really here.
-	vec3 c0 = vec3(0.0), n0 = vec3(0.5), c1 = c0, n1 = n0, c2 = c0, n2 = n0, c3 = c0, n3 = n0; float pl = pv > 0.5 ? 4.0 : path_layer, ps = pl > 3.5 ? 1.35 : 1.0; float top = max(max(w.x, w.y), max(w.z, w.w)); vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
+	vec3 c0 = vec3(0.0), n0 = vec3(0.5), c1 = c0, n1 = n0, c2 = c0, n2 = n0, c3 = c0, n3 = n0; float pl = pv + fuzz * 0.5 > 0.5 ? 4.0 : path_layer, ps = pl > 3.5 ? 1.35 : 1.0; float top = max(max(w.x, w.y), max(w.z, w.w)); vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
 	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); } else w.x = 0.0;
 	if (w.y > top * 0.12) sample_flat(1.0, uv * 1.1, px.xz * 1.1, py.xz * 1.1, dist, c1, n1); else w.y = 0.0;
 	if (w.z > top * 0.12) sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); else w.z = 0.0;
@@ -52,7 +50,7 @@ void fragment() {
 	c = stroke(c, wpos.xz * 0.035, 0.22) * mix(0.80, 1.12, gr.a); float ao = mix(0.45, 1.0, clamp(n.b * 1.5 + 0.15, 0.0, 1.0));
 	// Water's edge, rain, snow
 	float wet = clamp(cv.a * 0.85 + season.y * 0.5, 0.0, 1.0); c *= mix(1.0, 0.52, wet); r = mix(r, 0.28, wet * smoothstep(0.75, 0.2, n.b));
-	float sn = season.x * smoothstep(0.60, 0.80, wn.y + fuzz * 0.2) * (1.0 - cv.a * 0.7); sn = smoothstep(0.35, 0.65, sn * 1.25 - n.b * 0.25 - max(cv.r, pv) * 0.32 + fuzz * 0.3); c = mix(c, snow_col, sn); r = mix(r, 0.62, sn);
+	float sn = season.x * smoothstep(0.60, 0.80, wn.y + fuzz * 0.2) * (1.0 - cv.a * 0.7); sn = smoothstep(0.35, 0.65, sn * 1.25 - n.b * 0.25 - cv.r * 0.32 + fuzz * 0.3); c = mix(c, snow_col, sn); r = mix(r, 0.62, sn);
 	vec2 t = (n.rg * 2.0 - 1.0) * mix(1.0, 0.35, sn) * mix(1.0, 0.45, clamp(dist / 120.0, 0.0, 1.0)); vec3 nn = nz(wn + vec3(t.x, 0.0, -t.y) * (1.0 - bw.x * 0.6) + vec3(0.0, t.y * (bw.x + bw.z) * 0.6, 0.0));
 	NORMAL = nz((VIEW_MATRIX * vec4(nn, 0.0)).xyz); ALBEDO = c; ROUGHNESS = r; SPECULAR = 0.3 + wet * 0.3; AO = ao * mix(0.65, 1.0, gr.a); AO_LIGHT_AFFECT = 0.25; EMISSION = glow_col * smoothstep(0.72, 1.0, n1.b) * w.y;
 }

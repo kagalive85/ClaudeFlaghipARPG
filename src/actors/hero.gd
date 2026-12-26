@@ -261,8 +261,10 @@ func _ground_fx(dt: float) -> void:
 func surface() -> String:
 	if G.region == null or not G.region is Region: return "stone"
 	if water > global_position.y - 0.05: return "water"
-	var c := G.region.cover_at(global_position.x, global_position.z); if c.r > 0.5: return "stone"
-	return {"waiting": "snow", "glassnoon": "sand", "stillwater": "sand"}.get(G.region.data.get("ground", ""), "grass" if c.r < 0.2 else "dirt")
+	var g := G.region as Region; if g.data.has("indoor"): return "dirt" if g.id in ["hollow_oak", "cradle"] else "stone"
+	if global_position.y > g.h(global_position.x, global_position.z) + 0.35: return "wood" if g.id == "stillwater" else "stone"
+	var c := g.cover_at(global_position.x, global_position.z); if c.r > 1.4: return "stone"
+	return {"waiting": "snow", "glassnoon": "sand", "stillwater": "sand"}.get(g.data.get("ground", ""), "grass" if c.r < 0.35 else "dirt")
 
 # ------------------------------------------------------------------ jumping and falling
 func jump(v := 8.3) -> void:

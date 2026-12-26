@@ -12,9 +12,16 @@ uniform float clear = 0.45;
 uniform float flow = 1.0;
 uniform float ice = 0.0;
 uniform float chop = 1.0;
+uniform float swell = 0.0;      // height of the long waves of an open sea, metres
 varying vec3 wpos;
 
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (swell > 0.0) {
+		vec2 p = wpos.xz; float t = TIME; vec2 k1 = vec2(0.11, 0.17), k2 = vec2(-0.21, 0.13), k3 = vec2(0.31, 0.37); vec3 ph = vec3(dot(p, k1) + t * 0.8, dot(p, k2) + t * 1.1, dot(p, k3) + t * 1.6); float a = swell * (1.0 - smoothstep(180.0, 300.0, length(p)));
+		VERTEX.y += a * (sin(ph.x) * 0.5 + sin(ph.y) * 0.3 + sin(ph.z) * 0.2); vec2 g = k1 * cos(ph.x) * 0.5 + k2 * cos(ph.y) * 0.3 + k3 * cos(ph.z) * 0.2; NORMAL = normalize(vec3(-g.x * a, 1.0, -g.y * a)); wpos.y = VERTEX.y;
+	}
+}
 
 void fragment() {
 	float t = TIME; vec2 a, b; if (COLOR.r > 0.5) { a = vec2(UV.x * 3.0, UV.y * 0.16 - t * 0.20 * flow); b = vec2(UV.x * 5.0 + 0.3, UV.y * 0.31 - t * 0.33 * flow); } else { a = wpos.xz * 0.07 + vec2(t * 0.010, t * 0.007); b = wpos.xz * 0.16 - vec2(t * 0.013, -t * 0.009); }

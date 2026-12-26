@@ -22,7 +22,7 @@ func _ready() -> void:
 			var q := a[i + 1].split(","); var b: Body = Body.create("hollis"); add_child(b); b.global_position = r.at(float(q[0]), float(q[1])); b.rotation_degrees.y = float(q[2]); at.follow = b; for w in ["chest", "legs", "feet", "hands", "head"]: b.wear(w, "gravedigger")
 			b.play(q[3], {"blend": 0.001, "hold": true, "from": float(q[4])}); i += 2; continue
 		if a[i] == "--settle": settle = int(a[i + 1]); i += 2; continue
-		var s := a[i].split("|"); var p := s[1].split(","); cam.position = r.at(float(p[0]), float(p[2])) + Vector3(0, float(p[1]), 0); cam.rotation_degrees = Vector3(float(s[3]), float(s[2]), 0); cam.fov = float(s[4]) if s.size() > 4 else 55.0; if s.size() > 5 and s[5] != "": at.mood(s[5])
+		var s := a[i].split("|"); var p := s[1].split(","); cam.position = Vector3(float(p[0]), float(p[1].substr(1)), float(p[2])) if p[1].begins_with("=") else r.at(float(p[0]), float(p[2])) + Vector3(0, float(p[1]), 0); cam.rotation_degrees = Vector3(float(s[3]), float(s[2]), 0); cam.fov = float(s[4]) if s.size() > 4 else 55.0; if s.size() > 5 and s[5] != "": at.mood(s[5])
 		RenderingServer.render_loop_enabled = true; var t1 := Time.get_ticks_msec()
 		for f in settle: var t2 := Time.get_ticks_msec(); await RenderingServer.frame_post_draw; print("  frame ", Time.get_ticks_msec() - t2)
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(s[0]); print(s[0], " ", (Time.get_ticks_msec() - t1) / settle, " ms/frame  prims ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); i += 1

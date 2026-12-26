@@ -29,7 +29,7 @@ vec4 hash4(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 
 
 void vertex() {
 	vec2 g = vec2(mod(float(INSTANCE_ID), count), floor(float(INSTANCE_ID) / count)) - count * 0.5; vec2 id = floor(MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz / cell) + g; vec4 r = hash4(id); vec2 p = (id + r.xy) * cell; vec2 uv = (p + region * 0.5 + 0.5) / (region + 1.0);
-	vec4 gr = textureLod(growth_map, uv, 0.0), cv = textureLod(cover_map, uv, 0.0); float d = distance(p, MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz); float grow = mix(gr.r, cv.g * (1.0 - cv.r), litter_like); float patchy = textureLod(paint_noise, p * 0.021, 0.0).r;
+	vec4 gr = textureLod(growth_map, uv, 0.0), cv = textureLod(cover_map, uv, 0.0); cv.r = min(cv.r * 2.0, 1.0); float d = distance(p, MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz); float grow = mix(gr.r, cv.g * (1.0 - cv.r), litter_like); float patchy = textureLod(paint_noise, p * 0.021, 0.0).r;
 	float k = smoothstep(need, need + 0.3, grow * (0.55 + 0.75 * patchy) + (r.z - 0.5) * 0.25) * (1.0 - smoothstep(reach * 0.72, reach, d + (r.w - 0.5) * reach * 0.2)) * smoothstep(inner * 0.86, inner * 1.0 + 0.001, d + (r.w - 0.5) * inner * 0.12 + 0.002); if (r.w > rare || max(abs(p.x), abs(p.y)) > region * 0.5 - 2.0) k = 0.0;
 	k *= 1.0 - season.x * 0.45; float s = k * (0.65 + 0.8 * r.z) * (0.8 + 0.5 * patchy); float a = r.x * 6.2831; vec3 v = VERTEX; v.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v.xz; float up = COLOR.a > 0.0 ? UV.y : 0.0; up_v = clamp(v.y, 0.0, 1.0); v *= vec3(s * 0.9 + 0.1 * k, s, s * 0.9 + 0.1 * k) * tall * 1.6;
 	// Wind rolls through in fronts; footsteps press the blades aside.

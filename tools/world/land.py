@@ -79,17 +79,27 @@ class Land:
         """Cuts a channel that always runs downhill and lays a water ribbon in it."""
         d, I, L = s.dist(pts); h = np.array([s.at(*p) for p in L]); h = np.minimum.accumulate(nd.gaussian_filter1d(h, 5, mode="nearest")) - drop; w = width * 0.5 * (1 + 0.25 * s.noise(30, 2, 88)); bed = h[I] - depth * (1 - smooth(0, 1, d / np.maximum(w, 0.1))) * 1.0; m = 1 - smooth(w, w + bank, d); tgt = np.where(d < w, bed, h[I] + (d - w) * 0.22); s.H = np.where(m > 0, np.minimum(s.H, s.H * (1 - m) + tgt * m), s.H); s.wet = np.maximum(s.wet, 1 - smooth(w, w + 4, d)); s.grass *= smooth(w - 0.5, w + 1.2, d); s.rock = np.maximum(s.rock, (1 - smooth(w * 0.6, w + 1.5, d)) * 0.7); s.keep = np.maximum(s.keep, m); s.water.append(dict(kind="ribbon", pts=np.c_[L, h].round(2).tolist(), w=width + 3.0, flow=flow, name=name)); return L, h
 
-    def lake(s, x, z, r, level=None, depth=5, bank=14, shape=None, kind="water"):
-        th = np.arctan2(s.Z - z, s.X - x); rr = r * (1 + 0.16 * np.sin(th * 2 + 1) + 0.09 * np.sin(th * 3 + 2.4) + 0.05 * np.sin(th * 5)); d = np.hypot(s.X - x, s.Z - z) - rr; level = s.at(x, z) - 0.5 if level is None else level; bed = level - depth * smooth(0, r * 0.7, -d) - 0.25; m = 1 - smooth(0, bank, d); shore = level + 0.35 + np.maximum(d, 0) * 0.08; s.H = np.where(d < 0, np.minimum(bed, s.H), s.H * (1 - m) + np.maximum(np.minimum(s.H, shore), level + 0.2) * m); s.wet = np.maximum(s.wet, 1 - smooth(0, 5, d)); s.grass *= smooth(-0.5, 2, d); s.water.append(dict(kind=kind, x=x, z=z, r=float(r * 1.35), level=round(float(level), 2))); s.keep = np.maximum(s.keep, (d < 4) * 1.0); return level
+    def chasm(s, pts, width, depth, wall=5.0, jag=5.0, floor=None):
+        """A sheer-sided gorge. Whoever falls in is the game's problem, not the landscape's."""
+        d, I, L = s.dist(pts); w = width * 0.5 + s.noise(34, 4, 91) * jag; t = smooth(w - wall, w, d); b = (s.H - depth if floor is None else np.full_like(s.H, floor)) + s.noise(22, 4, 92) * 2.5; s.H = s.H * t + np.minimum(b, s.H) * (1 - t); m = 1 - smooth(w - 1, w + 3, d); s.rock = np.maximum(s.rock, m); s.grass *= 1 - m; s.keep = np.maximum(s.keep, m); return d, L
+
+    def lake(s, x, z, r, level=None, depth=5, bank=14, shape=None, kind="water", skin=0.25):
+        th = np.arctan2(s.Z - z, s.X - x); rr = r * (1 + 0.16 * np.sin(th * 2 + 1) + 0.09 * np.sin(th * 3 + 2.4) + 0.05 * np.sin(th * 5)); d = np.hypot(s.X - x, s.Z - z) - rr; level = s.at(x, z) - 0.5 if level is None else level; bed = level - depth * smooth(0, r * 0.7, -d) - skin; m = 1 - smooth(0, bank, d); shore = level + 0.35 + np.maximum(d, 0) * 0.08; s.H = np.where(d < 0, np.minimum(bed, s.H), s.H * (1 - m) + np.maximum(np.minimum(s.H, shore), level + 0.2) * m); s.wet = np.maximum(s.wet, 1 - smooth(0, 5, d)); s.grass *= smooth(-0.5, 2, d); s.water.append(dict(kind=kind, x=x, z=z, r=float(r * 1.35), level=round(float(level), 2))); s.keep = np.maximum(s.keep, (d < 4) * 1.0); return level
 
     def rim(s, inner, width, height, jag=0.35, seed=60):
         """Mountains round the edge so the world never shows its border."""
         d = np.maximum(np.abs(s.X), np.abs(s.Z)) * 0.55 + np.hypot(s.X, s.Z) * 0.45; k = smooth(inner, inner + width, d + s.noise(120, 3, seed) * 40); s.H += k * height * (1 + jag * s.noise(90, 5, seed + 1, ridged=True)); return k
 
     # ---- placing things
-    def put(s, model, x, z, yaw=0.0, scale=1.0, dy=0.0, block=0.0, **kw): s.items.append(dict(k=model, x=round(float(x), 2), z=round(float(z), 2), r=round(float(yaw), 1), s=round(float(scale), 3), y=round(float(dy), 2), **kw)); s.taken.append((x, z, block)) if block else None; return s.items[-1]
+    def put(s, mdl, x, z, yaw=0.0, scale=1.0, dy=0.0, block=0.0, **kw): s.items.append(dict(k=mdl, x=round(float(x), 2), z=round(float(z), 2), r=round(float(yaw), 1), s=round(float(scale), 3), y=round(float(dy), 2), **kw)); s.taken.append((x, z, block)) if block else None; return s.items[-1]
+
+    def over(s, mdl, x, z, Y, yaw=0.0, scale=1.0, block=0.0, **kw):
+        """Like put, but at a height above the sea rather than above the ground: decks, boats, bridges."""
+        it = s.put(mdl, x, z, yaw, scale, 0.0, block, **kw); it["_Y"] = float(Y); return it
 
     def mark(s, name, x, z, yaw=0.0, dy=0.0, **kw): s.marks[name] = dict(x=round(float(x), 2), z=round(float(z), 2), yaw=round(float(yaw), 1), dy=dy, **kw)
+
+    def mark_at(s, name, x, z, Y, yaw=0.0, **kw): s.mark(name, x, z, yaw, **kw); s.marks[name]["_Y"] = float(Y)
 
     def clear(s, x, z, r): s.taken.append((x, z, r)); s.grass *= 1 - s.blob(x, z, r * 0.8, r * 0.35)
 
@@ -107,8 +117,12 @@ class Land:
 
     # ---- output
     def save(s, meta=None, palette=None):
+        for q in [*s.items, *[m for m in s.marks.values() if isinstance(m, dict)]]:
+            if "_Y" in q: q["y" if "k" in q else "dy"] = round(q.pop("_Y") - s.at(q["x"], q["z"]), 3)
         d = os.path.join(ROOT, "assets/world", s.name); os.makedirs(d, exist_ok=True); lo, hi = float(s.H.min()), float(s.H.max()); q = ((s.H - lo) / (hi - lo) * 65535).round().astype("<u2"); open(f"{d}/height.bin", "wb").write(zlib.compress(q.tobytes(), 9)); sl = s.slope(); rock = np.clip(np.maximum(s.rock, smooth(0.70, 1.25, sl + s.noise(9, 2, 301) * 0.12)), 0, 1)
-        cov = np.stack([s.path, s.litter, rock, s.wet], -1); Image.fromarray((np.clip(cov, 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/cover.dat", "PNG"); g = np.clip(s.grass * (1 - smooth(0.55, 0.95, sl)) * (1 - rock) * (1 - s.path), 0, 1); tn = s.noise(46, 4, 310) * 0.5 + 0.5; t2 = s.noise(17, 3, 311) * 0.5 + 0.5; ao = np.clip(0.5 + (nd.gaussian_filter(s.H, 1) - nd.gaussian_filter(s.H, 14)) * 0.10, 0, 1); Image.fromarray((np.clip(np.stack([g, tn, t2, ao], -1), 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/growth.dat", "PNG")
+        pv = np.clip(getattr(s, "zonepave", 0) * np.ones_like(s.path), 0, 1)
+        for x, z, r in (meta or {}).pop("paved", []): pv = np.maximum(pv, 1 - smooth(r - 2.5, r + 1.5, np.hypot(s.X - x, s.Z - z) + s.noise(14, 3, 320) * 1.6))
+        s.path = np.maximum(s.path, smooth(0.05, 0.5, pv)); cov = np.stack([s.path * 0.5 + pv * 0.5, s.litter, rock, s.wet], -1);   # red: up to one half a trodden path, above it paving Image.fromarray((np.clip(cov, 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/cover.dat", "PNG"); g = np.clip(s.grass * (1 - smooth(0.55, 0.95, sl)) * (1 - rock) * (1 - s.path), 0, 1); tn = s.noise(46, 4, 310) * 0.5 + 0.5; t2 = s.noise(17, 3, 311) * 0.5 + 0.5; ao = np.clip(0.5 + (nd.gaussian_filter(s.H, 1) - nd.gaussian_filter(s.H, 14)) * 0.10, 0, 1); Image.fromarray((np.clip(np.stack([g, tn, t2, ao], -1), 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/growth.dat", "PNG")
         fl = {k: np.vstack(v) for k, v in (s.fields or {}).items()}; blob = b""; head = {}
         for k, a in fl.items(): head[k] = [len(blob) // 4, len(a)]; blob += a.astype("<f4").tobytes()
         open(f"{d}/fields.bin", "wb").write(zlib.compress(blob, 9)); import bake; recs, rawlen = bake.write(s.houses, f"{d}/houses.bin"); json.dump(dict(house_raw=rawlen, name=s.name, size=s.size, lo=round(lo, 3), hi=round(hi, 3), sea=s.sea, fields=head, items=s.items, houses=recs, marks=s.marks, water=s.water, zones=s.zones, paths=s.paths, **(meta or {})), open(f"{d}/region.json", "w"), separators=(",", ":")); s.paint_map(f"{d}/map.jpg", palette or {}, sl, rock); print(s.name, f"height {lo:.0f}..{hi:.0f}", {k: len(v) for k, v in fl.items()}, len(s.items), "items", len(s.marks), "marks"); return s

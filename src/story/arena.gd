@@ -60,7 +60,7 @@ func _process(_dt: float) -> void:
 	busy = true; pot_ += int((18.0 + 9.0 * wave) * (1.0 + 0.1 * G.s.lvl) * float(on.get("pay", 1.0))); Snd.ui("cleared"); if G.main.boss_foe: G.main.boss_over()
 	G.s.arena.best = maxi(int(G.s.arena.get("best", 0)), wave); G.dir.bark("toll.wave", 20.0); G.hero.heal(G.hero.max_hp * 0.15)
 	if wave % 5 == 0: Drop.item(home, Items.roll(G.s.lvl + 1, {rarity = "storied" if wave % 15 == 0 else "rare", luck = wave * 0.1})); Drop.gem(home, Items.gem_drop(G.s.lvl + 4))
-	if wave == 15: G.toast("Fifteen bells. The whole toll.", "good"); if not G.done("toll_prize"): G.mark("toll_prize"); G.main.give("nine")
+	if wave == 15: G.toast("Fifteen bells. The whole toll.", "good"); if not G.done("toll_prize"): G.mark("toll_prize"); G.main.give("ferrymans_due")
 	_next()
 
 func _next() -> void:
