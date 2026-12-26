@@ -54,6 +54,79 @@ Many clips were re-timed or combined, and the creatures, the scythe work and the
 
 All music is by **[Scott Buckley](https://www.scottbuckley.com.au)**, released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The tracks were only re-encoded and set to one loudness.
 
+- "A Dragon’s Lullaby (2023 Remaster)" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Amberlight" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Aurora" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Balefire" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Beyond These Walls" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Castles in the Sky" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Celestial" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Chronicle" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Cicadas" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Confessions" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Crusader" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Decoherence" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Descent" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Desperation" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Echoes Of Home" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Eyes In The Void" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Fate and Fortune" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "First Snow" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Golden Hour" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Goliath" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Hiraeth" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Home Was You" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Homeward" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Hour Of The Witch" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Hunted" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Hymn" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Hymn to the Dawn" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "I Walk With Ghosts" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "In This Moment" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Incantation" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Into The Wilds" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Jade" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Juggernaut" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Last and First Light" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Legionnaire (2022 Remaster)" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Maleficus" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "March of Midnight" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Memories Of Stone" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Midvinter ❄️" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Monomyth – The Encounter" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Monomyth – The Endurance" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Monomyth – The Fury" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Moonlight" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Oblivion Overture" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Passage of Time" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Path Through The Mountains" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Penumbra" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Precipice" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Primal Carnage" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Reawakening" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Ride The Wind" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Sentinel" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Shadows and Dust" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Snowfall" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Soldier of Fortune" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Solstice" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Song Of The Forge" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Soul Searcher" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Tears in Rain" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Terminus" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Black Waltz" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Illusionist" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Legend of Kvothe" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Long Dark" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Long Way Home" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Old Ones" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "The Summoning" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Undertow" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Unraveling" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Uprising" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Victor Lux" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Wildflowers" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
+- "Winter Waltz" by Scott Buckley, released under CC BY 4.0. www.scottbuckley.com.au
 
 ## Sound
 
@@ -62,7 +135,7 @@ All music is by **[Scott Buckley](https://www.scottbuckley.com.au)**, released u
 | Recordings from [FSD50K](https://zenodo.org/record/4060432) (only its CC0 clips are used) | Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra, Music Technology Group, Universitat Pompeu Fabra; clips by the Freesound users below | Collection CC BY 4.0, clips CC0 |
 | FluidR3 GM (instruments behind the small musical signals) | Frank Wen | MIT |
 
-The clips were cut, layered and reshaped for this game. With thanks to the people who recorded them and gave them away: .
+The clips were cut, layered and reshaped for this game. With thanks to the people who recorded them and gave them away: 000600, 13F_Panska_Petruzelova_Anna, 13GPanska_Langerova_Lucie, 14FPanskaSilovsky_Petr, 221Beimesche, 5deMayo, _stubb, ABouch, Adam_N, adeluc4, aerror, ahubbar1, akke_h, alegemaate, aleixcm, Alexbuk, alienistcog, Alvinwhatup2, andrescompovigo, animationIsaac, AnthonyRox, Anthousai, aroth4, artfwo, aust_paul, BalancedEnergy10, batchku, bcginn, bdunis4, benjaminharveydesign, bernd666, Bini_trns, blukotek, BOSS MUSIC, BranRainey, buzbe20, C_Rogers, CaCtUs2003, Caitlin_100, Cambra, CapsLok, carroll27, ChemiCatz, chrillz3r, CkSned, cogitoandcradle, cognito perceptu, colinpoh, connersaw8, conradts, corkscr3w, Cornwallis89, cosmician, crcavol, cylon8472, daboy291, danielsilveira321, Daphne_in_Wonderland, darranambler, david_werecat, davidbain, dcb356, deleted_user_6479820, devilqube, Dinsfire, DJillcom, dland, domrodrig, doorknocker, drewkelly, DSOADigital, Duasun, EagleClaw, ecfike, echobones, editor_adp, edsward, eliasheuninck, emilyws, epsilon24, esperar, esperri, etheron369, ETM654, exterminat, fcsimba, felix.blume, foxen10, FractalStudios, freesoundjon01, FrogPrince79, fryzu82, ftpalad, fumiya112, FunnyMan374, FunWithSound, GentlemanWalrus, gerainsan, gerardcatala, Glitchedtones, gmarchisio, GotSka81, gprosser, Grigore, GrowingUp, gurek, gusgus26, Halgrimm, Hanbaal, harleto, helenacm, helupema, hpnguyen52, hubyduby, huddwink, Hugofski, husky70, iospyrakis, ipears1, islandan, ivolipa, j1987, jaava73, Jace, jamesabels, JamesMontour, jamesrodavidson, jaredpass24, JarredGibb, jawbutch, jcdecha, jemburyturner, jesusXXX, JGrayArt, jhka, jjastr1, jlaclare, JoeyCorlett, JohnBuhr, jonesen, jorgepotter, josephsardin, Julien Matthey, justBrando, JWMalahy, kactus23, Kamyarbb, kaonaya, kbnevel, keweldog, KFerentchak, KieranKeegan, Kingcornz, Kodack, Kukensius, kultkat, Kyodon, LamaMakesMusic, LampEight, Lau7, ldezem, lepolainyann, LloydEvans09, loisgwenllian, lolamadeus, longshot, lucaslara, ludde44, lwdickens, lzmraul, MadamVicious, Mafon2, mamos2, mariiao2, martinimeniscus, Matvej, MegaPenguin13, memuse, michorvath, MickBoere, mickyman5000, miekyj, missozzy, monotraum, Montacue, monte32, morningfrost, Mrguff, MrOmNomNom3, MTJohnson, Mystikuum, NenadSimic, newagesoup, niittymaa, Nomadyag, odilonmarcenaro, OTBTechno, PaulMorek, peridactyloptrix, PhilllChabbb, pikachu09, Podsburgh, polipa, poorenglishjuggler, purplewalrus23, pyer75, qubodup, Raventhornn, Reitanna, ripper351, rodincoil, rogueturtle, romulofs, rpew1, RutgerMuller, ryancacophony, Ryding, safadancer, sagetyrtle, Samulis, sarah_orio, saturdaysoundguy, sbarncar, ScottR, sergeeo, sethlind, severaltimes, Shadowedhunter, shutup_outcast, simcotter, simosco, skxr, Snapper4298, soniktec, SoundCollectah, soundman9826, Soundscape_Leuphana, SoundsForHim, SpankMyFilth, spectral9, SpeedY, SpliceSound, spookymodem, squareal, stair, StarTowerStudio, Starvolt, Stereo Surgeon, stomachache, stondi, stratcat322, superEGsonic, swelltoe77, swiftoid, Swoboman87, syrvive, tcrocker68, tec studios, tedthetrumpet, Terry93D, tgfcoder, thedapperdan, thegoose09, Thejack288, thesecretmachine, TicAshfield, timbreknight, timgormly, tiptoe84, tlcolbe, TOC1, toiletrolltube, Tomoyo Ichijouji, trettfilms, troyschafer, u3190, ubecareful, UlfHubert, UncleSigmund, Under7dude, vancer, Vehicle, vhlam, victoriarey91, waxsocks, Wdfourtee, wilhellboy, willstepp, worthahep88, wubitog, xavimuse, xenognosis, XiiiSamples, xspackets, Yin_Yang_Jake007, Zabuhailo, zaneclampett, zogmachine.
 
 ## Made on one machine with open-weight models
 

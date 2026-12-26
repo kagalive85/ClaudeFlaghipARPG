@@ -53,7 +53,7 @@ func _ready() -> void:
 	var bw := Pen.Swash.new({"left": 1.0, "soft": 0.12}); bl.add_child(bw); Pen.at(bw, 40, 0, 560, 140); bw.modulate.a = 0.72
 	hp = Pen.Bar.new(Color("b8301c"), Color("ff8a5a"), 430, 34); bl.add_child(hp); hp.position = Vector2(112, 40); br = Pen.Bar.new(Color("2f6fa8"), Color("9ad4ff"), 350, 22); bl.add_child(br); br.position = Vector2(118, 76)
 	hp_t = Pen.text("", 17, Color(1, 0.94, 0.86, 0.85), "num", {shade = true}); bl.add_child(hp_t); hp_t.position = Vector2(146, 44)
-	orb = ColorRect.new(); orb.mouse_filter = MOUSE_FILTER_IGNORE; orb_m = Pen.sm("ui_orb"); orb.material = orb_m; bl.add_child(orb); Pen.at(orb, 0, 0, 132, 132); lvl = Pen.text("1", 24, Pen.HI, "num", {mid = true, shade = true}); bl.add_child(lvl); Pen.at(lvl, 41, 100, 50, 30)
+	orb = ColorRect.new(); orb.mouse_filter = MOUSE_FILTER_IGNORE; orb_m = Pen.sm("ui_orb"); orb.material = orb_m; bl.add_child(orb); Pen.at(orb, 0, 0, 132, 132); var md := Medal.new(); bl.add_child(md); Pen.at(md, 46, 100, 40, 40); lvl = Pen.text("1", 22, Pen.HI, "num", {mid = true, shade = true}); bl.add_child(lvl); Pen.at(lvl, 41, 105, 50, 30)
 	buff_box = Pen.hbox(6); bl.add_child(buff_box); buff_box.position = Vector2(136, 2); pts = Pen.text("", 18, Pen.HI, "sc", {shade = true}); bl.add_child(pts); pts.position = Vector2(140, 104)
 	# --- abilities
 	var bc := Control.new(); bc.mouse_filter = MOUSE_FILTER_IGNORE; add_child(bc); Pen.pin(bc, PRESET_CENTER_BOTTOM, -1, -132); bc.name = "BC"
@@ -226,3 +226,10 @@ class Over extends Control:
 	func _stroke(R: Rect2, c: Color) -> void:
 		if R.size.x < 1.0: return
 		var e := minf(R.size.y * 0.7, R.size.x * 0.4); draw_colored_polygon(PackedVector2Array([R.position + Vector2(e, 0), R.position + Vector2(R.size.x, 0), R.position + Vector2(R.size.x - e, R.size.y), R.position + Vector2(0, R.size.y)]), c)
+
+## The little coin under the lantern that carries the level.
+class Medal:
+	extends Control
+	func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size * 0.5; draw_circle(c, 19.0, Color(0.05, 0.03, 0.02, 0.55), true, -1.0, true); draw_circle(c, 17.0, Color(0.13, 0.085, 0.055), true, -1.0, true); draw_arc(c, 17.0, 0.0, TAU, 48, Pen.GOLD, 2.2, true); draw_arc(c, 14.0, 0.0, TAU, 40, Color(Pen.GOLD, 0.35), 1.0, true)

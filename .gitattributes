@@ -15,3 +15,5 @@
 *.exe binary
 *.dll binary
 *.zip binary
+game/files.txt text eol=crlf
+*.dat binary

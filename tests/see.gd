@@ -1,11 +1,12 @@
 extends Node
 ## Photographs the real game: whole scenes beat by beat, or the hero standing somewhere with the interface on.
-## see.tscn -- --test --out DIR/name [--from quest:step,...] [--region id] [--mark m] [--at x,y,z,yaw] [--play node] [--skip n] [--most n] [--title] [--open page] [--secs t] [--keys "0.5 attack1;..."] [--cam yaw,pitch,zoom] [--bare]
+## see.tscn -- --test --out DIR/name [--from quest:step,...] [--region id] [--mark m] [--at x,y,z,yaw] [--play node] [--skip n] [--every n] [--most n] [--title] [--open page] [--secs t] [--keys "0.5 attack1;..."] [--cam yaw,pitch,zoom] [--bare]
 var main: Main
 var A := {}
 var n := 0
 var out := ""
 var seen_ := 0
+var ni := 0
 
 func _ready() -> void:
 	load("res://tests/soft.gd").apply(get_viewport()); RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = true; main = load("res://src/main.tscn").instantiate(); add_child(main); process_mode = Node.PROCESS_MODE_ALWAYS; A = Boot.args; out = A.get("out", "/opt/work/out/see"); G.opt.fps = 0; Engine.max_fps = 0; G.opt.vsync = false
@@ -26,7 +27,7 @@ func _ready() -> void:
 	if A.has("cam"): var c := String(A.cam).split(","); G.cam.yaw = deg_to_rad(float(c[0])); G.cam.pitch = float(c[1]); G.cam.zoom = float(c[2])
 	if A.has("foes"): for f in String(A.foes).split(";"): var q := f.split(","); var h: Hero = G.hero; var p := h.global_position + h.dir() * float(q[2]) + h.dir().cross(Vector3.UP) * float(q[1]); p.y = main.floor_at(p + Vector3(0, 2, 0)) + 0.05; Foe.spawn(q[0], p, G.s.lvl, {awake = true, arena = true, yaw = h.facing + PI, elite = q.size() > 3})
 	if A.has("play"):
-		G.dir.on_beat = beat; for nd in String(A.play).split(","): seen_ = 0; await G.dir.play(nd)
+		G.dir.on_beat = beat; for nd in String(A.play).split(","): seen_ = 0; ni += 1; await G.dir.play(nd)
 		G.dir.on_beat = Callable(); finish(); return
 	if A.has("keys"): _keys(A.keys)
 	if A.has("open"): await frames(20); G.ui.open(A.open, A.get("arg", "")); await frames(40); await shot("page"); finish(); return
@@ -48,9 +49,9 @@ func _key(t: float, e: PackedStringArray) -> void:
 
 func frames(k: int) -> void: for i in k: await get_tree().process_frame
 func beat() -> void:
-	seen_ += 1; if seen_ <= int(A.get("skip", 0)): return
+	seen_ += 1; if seen_ <= int(A.get("skip", 0)) or (seen_ - 1) % maxi(1, int(A.get("every", 1))) != 0: return
 	if n >= int(A.get("most", 99)): G.dir.skip = true; return
-	await shot("%02d" % (seen_)); print("   %s | %s" % [G.dir.node, G.ui.line_text() if G.ui.has_method("line_text") else ""])
+	await shot("%d%02d" % [ni, seen_]); print("   %s | %s" % [G.dir.node, G.ui.line_text() if G.ui.has_method("line_text") else ""])
 
 func shot(name_: String) -> void:
 	n += 1; get_tree().paused = false; var p := main.process_mode; get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true

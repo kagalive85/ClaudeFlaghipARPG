@@ -71,8 +71,8 @@ class Wisp:
 	extends Node3D
 	var bits: Array[GPUParticles3D] = []; var lamp: OmniLight3D; var t := randf() * 9.0; var out := false; var eyes: Array[MeshInstance3D] = []
 	func _ready() -> void:
-		position.y = 0.45; var pale := Color("d8fff0"); var c := Color("58d8c0"); var none := Color(c.r, c.g, c.b, 0.0)
-		bits.append(Fx.parts({n = 8, life = 0.5, size = [0.42, 0.6], tex = "dot", cols = [pale * 1.6, c * 1.3, none], local = true, soft = 0.0}))
+		position.y = 0.45; var pale := Color("a8ffe4"); var c := Color("2cc8a8"); var none := Color(c.r, c.g, c.b, 0.0)
+		bits.append(Fx.parts({n = 8, life = 0.5, size = [0.42, 0.6], tex = "dot", cols = [pale * 1.15, c * 1.2, none], local = true, soft = 0.0}))
 		bits.append(Fx.parts({n = 22, life = 0.75, radius = 0.10, vel = [0.5, 1.1], spread = 16.0, size = [0.22, 0.42], tex = "flame", cols = [Color(c.r, c.g, c.b, 0.9), Color(c.r * 0.6, c.g * 0.7, c.b, 0.5), none], local = true, soft = 0.0}))
 		bits.append(Fx.parts({n = 34, life = 1.5, radius = 0.16, vel = [0.05, 0.4], size = [0.03, 0.08], tex = "dot", turb = 1.2, cols = [pale, c, none]}))
 		bits.append(Fx.parts({n = 14, life = 1.1, radius = 0.08, vel = [0.0, 0.15], size = [0.25, 0.5], tex = "smoke3", cols = [Color(c.r, c.g, c.b, 0.18), Color(0.3, 0.5, 0.9, 0.10), Color(0.2, 0.3, 0.7, 0.0)], soft = 0.0}))

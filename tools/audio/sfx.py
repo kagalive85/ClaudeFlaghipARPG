@@ -35,6 +35,14 @@ def hall(y, secs=2.4, k=0.3, damp=5200):
     y = st(y); a = S.fftconvolve(y[:, 0], ir(secs, damp, seed=3)); b = S.fftconvolve(y[:, 1], ir(secs, damp, seed=4)); n = len(a); o = np.zeros((n, 2), np.float32); o[:len(y)] = y * (1 - k * 0.4); o[:, 0] += a * k * 1.4; o[:, 1] += b * k * 1.4; return o
 def run(ns, gap, v=90, l=1.2, up=0): return [(i * gap, l, n, int(v + up * i)) for i, n in enumerate(ns)]
 def chord(ns, l=2.0, v=80, s=0.0, roll=0.0): return [(s + i * roll, l, n, v) for i, n in enumerate(ns)]
+def heart():
+    """One slow beat of a heart, made from scratch."""
+    return lp(lay((thump(64, 36, 0.20, 0.045), 0), (thump(78, 44, 0.15, 0.035), -5, 0.27), (lp(sweep(0.10, [(0, 90, 0), (0.2, 160, 1), (1, 70, 0)]), 240), -12)), 300)
+def spade(i):
+    """A spade going into earth, and the earth coming off it."""
+    a = speed(event("dig", i, gap=0.2, hold=0.7, clips=1), U(-5, -2)); b = speed(event("feet_dirt", i * 2 + 1, gap=0.16, hold=0.5, clips=6), U(-7, -4)); c = lp(speed(event("metalhit", i, hold=0.25), -5), 2600); n = [(speed(event("feet_dirt", i * 3 + k, gap=0.12, hold=0.12, clips=6), U(0, 5)), -13 - k * 1.5, 0.42 + 0.075 * k + U(0, 0.03)) for k in range(5)]
+    return lay((a, -1), (b, 0, 0.01), (c, -21), (thump(88, 46, 0.16, 0.04), -7, 0.02), *n)
+def leaf(i): return hp(speed(event("page", i, hold=0.55, clips=1), U(-2, 3)), 350)
 def riser(d, a=300, b=4000): return sweep(d, [(0, a, 0.0), (0.85, b, 1.0), (1, b * 1.2, 0.0)])
 
 # ================================================================ blades, blows and armour
@@ -130,7 +138,7 @@ def _(i): return lay((event("leaves", i, hold=0.35), 0), (event("woodcrack", i +
 @snd("pick", 3, -9)
 def _(i): return lay((event("leaves", i, hold=0.4), 0), (speed(event("woodcrack", i, hold=0.14), 4), -8, 0.06), (event("cloth", i, hold=0.25), -8, 0.2))
 @snd("dig", 5, -6)
-def _(i): return lay((speed(event("dig", i, gap=0.25, hold=0.6), -1), 0), (thump(90, 45, 0.15, 0.04), -8), (event("crumble", i, hold=0.35), -12, 0.22))
+def _(i): return spade(i)
 @snd("chest", 2, -6)
 def _(i): return lay((event("latch", i, hold=0.3), -3), (fade(loudest(pick("chest", i), 1.0), 0.02, 0.3), 0, 0.18), (speed(event("woodhit", i, hold=0.3), -5), -5, 1.0))
 @snd("waystone", 2, -7)
@@ -187,7 +195,7 @@ def _(i): return verb(lay((shimmer(["d4", "a4", "d5", "f5", "a5"], 2.0, 0.45, 0.
 @snd("beam", 2, -5)
 def _(i): n = int(1.6 * SR); y = drive(lay((sine(74, 1.6), 0), (sine(147.6, 1.6), -3), (sine(221, 1.6), -6)), 3); y = y[:n] * (1 + 0.5 * np.sin(2 * np.pi * 23 * np.arange(len(y[:n])) / SR)); return fade(lay((y, -3), (sweep(1.6, [(0, 900, 0.2), (0.1, 3000, 1), (0.8, 2400, 0.9), (1, 600, 0)]), 0), (grains(pick("zap", i), 1.6, 26, 0.05), -7)), 0.03, 0.4)
 @snd("burrow", 2, -5)
-def _(i): return lay((loudest(pick("rubble", i), 1.5), 0), (fade(loudest(pick("rumble", i + 1), 1.8), 0.1, 0.8), -1), (speed(loudest(pick("dig", i), 0.8), -6), -3))
+def _(i): return lay((loudest(pick("rubble", i), 1.5), 0), (fade(loudest(pick("rumble", i + 1), 1.8), 0.1, 0.8), -1), (spade(i), -3))
 @snd("blink", 3, -8)
 def _(i): return lay((back(shimmer(["a5", "d6"], 0.35, 0.09)), -5), (sweep(0.4, [(0, 700, 0), (0.6, 3800, 1), (1, 900, 0)]), 0), (thump(160, 60, 0.16, 0.04), -4, 0.22), (hp(whoosh(i, 4, 0.3), 900), -5, 0.18))
 @snd("leafstep", 2, -8)
@@ -213,13 +221,13 @@ def _(i): return fade(lay((loudest(pick("leaves", i), 1.3), 0), (event("crumble"
 @snd("hover", 4, -27)
 def _(i): return hp(speed(event("page", i, hold=0.09, gap=0.1), 3), 700)
 @snd("press", 3, -17)
-def _(i): return lay((speed(event("tap", i, hold=0.1), -2), 0), (event("page", i, hold=0.18), -5))
+def _(i): return lay((speed(event("tap", i, hold=0.1), -2), 0), (leaf(i), -5))
 @snd("open", 2, -12)
-def _(i): return lay((event("page", i, hold=0.5), 0), (speed(event("drum", i, hold=0.6), 0), -9), (event("cloth", i, hold=0.3), -10))
+def _(i): return lay((leaf(i), 0), (speed(event("drum", i, hold=0.6), 0), -9), (event("cloth", i, hold=0.3), -10))
 @snd("close", 2, -12)
-def _(i): return lay((speed(event("bookshut", i, hold=0.4), -1), 0), (event("page", i + 2, hold=0.2), -9))
+def _(i): return lay((speed(event("bookshut", i, hold=0.4), -1), 0), (leaf(i + 2), -9))
 @snd("page", 5, -13)
-def _(i): return event("page", i, hold=0.6, clips=8)
+def _(i): return leaf(i)
 @snd("lock", 2, -14)
 def _(i): return lay((event("latch", i, hold=0.12), 0), (modal(note("a4"), 0.4, half=0.08), -8))
 @snd("deny", 2, -13)
@@ -229,9 +237,9 @@ def _(i): return R["deny"][0](i)
 @snd("ready", 1, -15)
 def _(i): return hall(play([(0, 0.5, "a5", 70), (0.07, 0.9, "d6", 78)], GLOCK), 1.4, 0.25)
 @snd("toast", 1, -15)
-def _(i): return hall(mix((play([(0, 1.0, "a4", 62)], KALIMBA), 0), (event("page", 1, hold=0.3), -12)), 1.4, 0.25)
+def _(i): return hall(mix((play([(0, 1.0, "a4", 62)], KALIMBA), 0), (leaf(1), -12)), 1.4, 0.25)
 @snd("lesson", 1, -12)
-def _(i): return hall(mix((play(run(["d4", "a4", "e5"], 0.12, 66, 1.6), HARP), 0), (event("page", 3, hold=0.5), -8)), 1.8, 0.28)
+def _(i): return hall(mix((play(run(["d4", "a4", "e5"], 0.12, 66, 1.6), HARP), 0), (leaf(3), -8)), 1.8, 0.28)
 @snd("quest_new", 1, -8)
 def _(i): return hall(mix((play(run(["d3", "a3", "d4", "f4", "a4", "d5"], 0.07, 74, 2.4), HARP), 0), (play([(0, 1.4, "d2", 80)], TIMP), -6), (play(chord(["d4", "a4"], 2.2, 50), OOH), -10, 0.2)), 2.4, 0.3)
 @snd("quest_step", 1, -11)
@@ -279,9 +287,9 @@ def _(i): return hall(mix((tuned(event("churchbell", 1, hold=4.0, gap=1.5), "d3"
 @snd("toll_full", 1, -8)
 def _(i): return hall(mix((tuned(event("churchbell", 0, hold=3.5, gap=1.5), "a3"), 0), (thump(90, 40, 0.5, 0.12), -7)), 2.8, 0.32)
 @snd("rite_start", 1, -6)
-def _(i): return hall(mix((tuned(pick("bowl", 0), "d3")[:5 * SR], 0), (speed(event("heartbeat", 0, hold=0.7, gap=0.5), -2), -3), (play(chord(["d3", "a3"], 3.6, 46), CHOIR), -8, 0.3)), 3.4, 0.36)
+def _(i): return hall(mix((tuned(pick("bowl", 0), "d3")[:5 * SR], 0), (speed(heart(), -2), -3), (play(chord(["d3", "a3"], 3.6, 46), CHOIR), -8, 0.3)), 3.4, 0.36)
 @snd("rite_line", 2, -9)
-def _(i): return hall(mix((speed(event("dig", i, gap=0.25, hold=0.6), -2), 0), (play([(0.05, 2.4, ["d4", "f4"][i], 58)], VIBES), -4)), 2.8, 0.34)
+def _(i): return hall(mix((spade(i), 0), (play([(0.05, 2.4, ["d4", "f4"][i], 58)], VIBES), -4)), 2.8, 0.34)
 @snd("rite_done", 1, -5)
 def _(i): return hall(mix((play(chord(["d3", "a3", "d4", "f#4", "a4"], 4.6, 70), CHOIR), 0), (tuned(event("churchbell", 0, hold=5.0, gap=1.5), "d4"), -5), (play(run(["d4", "f#4", "a4", "d5", "f#5"], 0.16, 58, 3.0), HARP), -5, 0.3), (sweep(3.0, [(0, 400, 0), (0.5, 1800, 1), (1, 5000, 0)]), -19)), 4.0, 0.4)
 @snd("boss_card", 1, -3)
@@ -319,9 +327,9 @@ def _(i): return hall(mix((fade(loudest(pick("unsheathe", 0), 1.1), 0.02, 0.2), 
 @snd("sun_ignite", 1, -2)
 def _(i): return hall(mix((loudest(pick("flame", 0), 2.2), 0), (speed(event("boom", 0, hold=2.4, gap=0.6), -3), -1), (play(chord(["d3", "a3", "d4", "a4"], 3.0, 108, 0.08), BRASS), -4), (sweep(2.6, [(0, 400, 0), (0.2, 3000, 1), (1, 6000, 0)]), -9), (play(chord(["d4", "a4", "d5"], 3.0, 84, 0.1), CHOIR), -5)), 3.4, 0.34)
 @snd("spade_down", 1, -5)
-def _(i): return hall(mix((speed(event("dig", 0, gap=0.25, hold=0.7), -3), 0), (speed(event("metalhit", 1, hold=0.4), -3), -9, 0.05), (event("woodhit", 1, hold=0.3), -9, 0.4)), 1.8, 0.2)
+def _(i): return hall(mix((spade(0), 0), (speed(event("metalhit", 1, hold=0.4), -3), -9, 0.05), (event("woodhit", 1, hold=0.3), -9, 0.4)), 1.8, 0.2)
 @snd("shovel_clang", 1, -4)
-def _(i): return hall(mix((speed(event("dig", 1, gap=0.25, hold=0.4), -1), -5), (speed(event("metalhit", 0, hold=1.0), -2), 0, 0.08), (speed(event("stonehit", 0, hold=0.4), -3), -4, 0.08)), 2.0, 0.24)
+def _(i): return hall(mix((spade(1), -5), (speed(event("metalhit", 0, hold=1.0), -2), 0, 0.08), (speed(event("stonehit", 0, hold=0.4), -3), -4, 0.08)), 2.0, 0.24)
 @snd("shears", 1, -5)
 def _(i): return hall(mix((speed(event("scissors", 0, hold=0.5), -3), 0), (speed(event("woodcrack", 1, hold=0.3), -1), -5, 0.18), (fade(tuned(event("metalring", 2, hold=1.4, gap=0.5), "e5"), 0.01, 0.9), -15, 0.1)), 2.0, 0.24)
 @snd("scythe_ring", 1, -3)
@@ -450,7 +458,7 @@ def _(d): return lay((bed("falls", d, 0).mean(1), 0), (lp(bed("falls", d, 1, -5)
 @amb("fountain_loop", -10, 14.0)
 def _(d): return hp(bed("falls", d, 1, 3).mean(1), 250)
 @amb("heart_loop", -8, 8.0)
-def _(d): y = speed(event("heartbeat", 0, hold=0.8, gap=0.5), -2); return lay(*[(y, 0, k * 1.0) for k in range(int(d))], (np.zeros(int(d * SR), np.float32) + 1e-6, -80))[:int(d * SR)]
+def _(d): y = speed(heart(), -2); return lay(*[(y, 0, k * 1.0) for k in range(int(d))], (np.zeros(int(d * SR), np.float32) + 1e-6, -80))[:int(d * SR)]
 
 # ================================================================ writing it all out
 def make(name):
@@ -470,7 +478,9 @@ def main():
     from concurrent.futures import ProcessPoolExecutor
     want = [n for n in R if not sys.argv[1:] or any(n == a or n.startswith(a + "_") or n.startswith(a) and a.endswith("*") is False and n == a for a in sys.argv[1:])]; J = B.HERE + "/../../data/sounds.json"; D = json.load(open(J)) if os.path.exists(J) else {"sfx": {}, "music": {}}; used = json.load(open(B.HERE + "/used.json")) if os.path.exists(B.HERE + "/used.json") else {}
     with ProcessPoolExecutor(int(os.environ.get("CPU", "3"))) as X:
-        for n, e, u in X.map(make, want, chunksize=4): D["sfx"][n] = e; used.update(u)
+        for k, (n, e, u) in enumerate(X.map(make, want, chunksize=4)):
+            D["sfx"][n] = e; used.update(u)
+            if k % 20 == 19: json.dump(D, open(J, "w"), indent=0, separators=(",", ":")); print(k + 1, "/", len(want), n, flush=True)
     import pickle; I = pickle.load(open("/opt/assets/raw/sfx/fsd/index.pkl", "rb")); used = {k: ({"by": I[k]["by"], "title": I[k]["title"]} if k in I else {}) for k in used}
     D["sfx"] = {k: D["sfx"][k] for k in sorted(D["sfx"]) if k in R}; json.dump(D, open(J, "w"), indent=0, separators=(",", ":")); json.dump(dict(sorted(used.items())), open(B.HERE + "/used.json", "w"), indent=0, ensure_ascii=False); print("made", len(want), "names,", sum(len(D["sfx"][n]["f"]) for n in want), "files")
 if __name__ == "__main__": main()

@@ -159,7 +159,10 @@ def finish(y, target=-15.0, i=0.001, o=0.02):
     if y.ndim == 1: y = fade(trim(y, -56, 0.002, 0.02), i, o); y = hp(y, 26)
     y = y * dbl(target - loud(y)); m = np.abs(y).max(); return soft(y * min(1.0, 1.9 / m) if m > 1.9 else y)
 def save(path, y, q=5.0):
-    p = os.path.join(ROOT, path + ".ogg"); os.makedirs(os.path.dirname(p), exist_ok=True); sf.write(p, np.clip(y, -0.99, 0.99), SR, format="OGG", subtype="VORBIS"); return p
+    p = os.path.join(ROOT, path + ".ogg"); os.makedirs(os.path.dirname(p), exist_ok=True); y = np.clip(y, -0.99, 0.99).astype(np.float32)
+    with sf.SoundFile(p, "w", SR, 1 if y.ndim == 1 else y.shape[1], format="OGG", subtype="VORBIS") as f:
+        for k in range(0, len(y), 8192): f.write(y[k:k + 8192])     # libsndfile falls over when given minutes at once
+    return p
 def loopable(y, x=1.5):
     """The end melts into the beginning, so it can go round for ever. Works on stereo too."""
     n = int(x * SR); a = y[:n]; b = y[-n:]; w = np.sqrt(np.linspace(0, 1, n)); w = w[:, None] if y.ndim > 1 else w; o = y[:-n].copy(); o[:n] = a * w + b * w[::-1]; return o
