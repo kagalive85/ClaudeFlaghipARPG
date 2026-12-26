@@ -4,17 +4,17 @@ extends Node3D
 
 const PLACES := {
 	"amberwold": {title = "The Amberwold", sub = "Where it is always about to be evening", mood = "golden", after = "firstsnow", hour = "hern", music = "amberwold", amb = "amb_forest", court = "gilded", base = 1, paint = "gravedigger"},
-	"hollow_oak": {title = "The Hollow Oak", sub = "Under the oldest roots", mood = "indoors", air = "oak", music = "dungeon_oak", amb = "amb_cave", court = "gilded", base = 5, paint = "wheel_of_year", from = "amberwold", back = "oak_gate"},
-	"barrow": {title = "The Quiet Barrow", sub = "Somebody wanted this left alone", mood = "indoors", air = "barrow", music = "dungeon_barrow", amb = "amb_cave", court = "", base = 6, paint = "gravedigger", from = "amberwold", back = "barrow_door"},
+	"hollow_oak": {title = "The Hollow Oak", sub = "Under the oldest roots", mood = "indoors", air = "oak", music = "dungeon_oak", amb = "amb_cave", court = "gilded", base = 5, paint = "the_hollow_oak", from = "amberwold", back = "oak_gate"},
+	"barrow": {title = "The Quiet Barrow", sub = "Somebody wanted this left alone", mood = "indoors", air = "barrow", music = "dungeon_barrow", amb = "amb_cave", court = "", base = 6, paint = "the_barrow", from = "amberwold", back = "barrow_door"},
 	"stillwater": {title = "The Stillwater", sub = "A harbour with nobody to ferry", mood = "grey", after = "dawn", hour = "all", music = "stillwater", amb = "amb_shore", court = "", base = 2, paint = "empty_harbour"},
 	"waiting": {title = "The Waiting", sub = "The hour before a dawn that never comes", mood = "bluehour", after = "dawn", hour = "orrin", music = "waiting", amb = "amb_snow", court = "winter", base = 9, paint = "the_waiting"},
-	"gallery": {title = "The Long Gallery", sub = "All rise", mood = "indoors", air = "icehall", music = "dungeon_ice", amb = "amb_ice", court = "winter", base = 11, paint = "the_waiting", from = "waiting", back = "gallery_door"},
+	"gallery": {title = "The Long Gallery", sub = "All rise", mood = "indoors", air = "icehall", music = "dungeon_ice", amb = "amb_ice", court = "winter", base = 11, paint = "the_gallery", from = "waiting", back = "gallery_door"},
 	"overbloom": {title = "The Overbloom", sub = "Everything grows. Nothing ends", mood = "greenrain", after = "clearspring", hour = "maelis", music = "overbloom", amb = "amb_jungle", court = "bloom", base = 9, paint = "the_overbloom"},
-	"cradle": {title = "The Cradle", sub = "Where May was meant to be brief", mood = "indoors", air = "cradle", music = "dungeon_bloom", amb = "amb_cave", court = "bloom", base = 11, paint = "the_overbloom", from = "overbloom", back = "cradle_door"},
+	"cradle": {title = "The Cradle", sub = "Where May was meant to be brief", mood = "indoors", air = "cradle", music = "dungeon_bloom", amb = "amb_cave", court = "bloom", base = 11, paint = "the_cradle", from = "overbloom", back = "cradle_door"},
 	"glassnoon": {title = "The Glassnoon", sub = "Three hundred years of midday", mood = "noon", after = "sunset", hour = "halcyon", music = "glassnoon", amb = "amb_desert", court = "noon", base = 9, paint = "the_glassnoon"},
-	"mirrors": {title = "The Hall of Mirrors", sub = "The Prince receives at noon", mood = "indoors", air = "mirrors", music = "dungeon_sun", amb = "amb_cave", court = "noon", base = 11, paint = "the_glassnoon", from = "glassnoon", back = "mirror_door"},
+	"mirrors": {title = "The Hall of Mirrors", sub = "The Prince receives at noon", mood = "indoors", air = "mirrors", music = "dungeon_sun", amb = "amb_cave", court = "noon", base = 11, paint = "the_mirrors", from = "glassnoon", back = "mirror_door"},
 	"evergold": {title = "The Evergold", sub = "One perfect afternoon, kept", mood = "afternoon", after = "clearspring", hour = "end", music = "evergold", amb = "amb_palace", court = "gilded", base = 20, paint = "the_evergold"},
-	"throne": {title = "The Autumn Throne", sub = "", mood = "indoors", air = "throne", music = "evergold", amb = "amb_palace", court = "gilded", base = 24, paint = "queen_and_foundling", from = "evergold", back = "throne_door"}}
+	"throne": {title = "The Autumn Throne", sub = "", mood = "indoors", air = "throne", music = "evergold", amb = "amb_palace", court = "gilded", base = 24, paint = "the_throne", from = "evergold", back = "throne_door"}}
 
 var stage: Node3D
 var quests: Quests
