@@ -44,6 +44,9 @@ var champions := 0
 var hint_t := 0.0
 var lamp_t := 0.0
 
+const STEP_XP := 0.06   # what a step of the main tale teaches, in shares of a level
+const DONE_XP := 0.35   # and a whole chapter
+
 func _ready() -> void: G.bus.quest.connect(_advanced); G.bus.lesson.connect(_lesson)
 
 func seen(n: String) -> bool: return G.s.seen.has("node:" + n)
@@ -53,6 +56,7 @@ func near(m: String, r: float) -> bool: return G.region.data.marks.has(m) and G.
 func _advanced(id: String) -> void:
 	var b: Dictionary = BOOK.get(id, {}); if b.is_empty(): return
 	var n := G.q(id); var big: bool = b.get("main", false)
+	if big: Skills.gain(Skills.xp_for(maxi(int(G.s.lvl), G.main.due(int(Main.PLACES[G.s.region].base)) + 1)) * (DONE_XP if n >= last(id) else STEP_XP))
 	if n >= last(id):
 		Snd.ui("quest_done"); G.ui.banner(b.name, "It is done" if big else "Finished")
 		if not big: Skills.gain(Skills.xp_for(G.s.lvl) * 0.28); G.main.give_pennies(60 + 14 * int(G.s.lvl)); _reward(id)
@@ -224,7 +228,7 @@ func _boss_room(id: String, mark: String, intro: String, ready_: bool) -> void:
 	var fr = G.main.stage_mark(mark); boss(id, fr.origin, fr.basis.get_euler().y)
 
 func boss(id: String, p: Vector3, yaw: float, o := {}) -> Foe:
-	p.y = G.main.floor_at(p + Vector3(0, 2, 0)); var lv: int = o.get("lv", G.main.level_for(int(Main.PLACES[G.s.region].base) + 1)); var f := Foe.spawn(id, p + Vector3(0, 0.05, 0), lv, {arena = true, yaw = yaw, awake = true, hidden = false}.merged(o, true)); f.set_meta("boss_room", 1); G.main.boss_start(f); lesson("boss"); f.on_dead = func(_h = {}): _boss_down(f)
+	p.y = G.main.floor_at(p + Vector3(0, 2, 0)); var lv: int = o.get("lv", maxi(G.main.level_for(int(Main.PLACES[G.s.region].base) + 1), int(G.s.lvl) - 1)); var f := Foe.spawn(id, p + Vector3(0, 0.05, 0), lv, {arena = true, yaw = yaw, awake = true, hidden = false}.merged(o, true)); f.set_meta("boss_room", 1); G.main.boss_start(f); lesson("boss"); f.on_dead = func(_h = {}): _boss_down(f)
 	return f
 
 func _boss_down(f: Foe) -> void:

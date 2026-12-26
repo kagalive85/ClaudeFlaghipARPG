@@ -229,9 +229,12 @@ func bring_wren() -> void:
 	if not with_wren(): var w := Wren.new(); stage.add_child(w); w.build(); G.wren = w; var h: Hero = G.hero; var p := h.global_position - h.dir() * 1.4 + h.dir().cross(Vector3.UP) * 1.2; w.global_position = Vector3(p.x, floor_at(p + Vector3(0, 1.5, 0)) + 0.05, p.z); w.facing = h.facing; w.reset_physics_interpolation()
 
 # ------------------------------------------------------------------ foes
-func level_for(base: int) -> int:
+## The level the tale expects here: the three Hours can be walked in any order, and grow with every one that has ended.
+func due(base: int) -> int:
 	var P: Dictionary = PLACES[G.s.region]; var l := base; if G.s.region in ["waiting", "overbloom", "glassnoon", "gallery", "cradle", "mirrors"]: l = base + 4 * maxi(0, G.hours() - 1 - (1 if P.get("hour", "") in G.s.hours else 0))
 	return l + (28 if G.s.ng > 0 else 0)
+## The level a foe gets. Never more than `over` above the hero, so nobody has to stop the tale to grow; tools/balance/levels.py tells how it works out.
+func level_for(base: int, over := 2) -> int: return mini(due(base), int(G.s.lvl) + over)
 
 func _load_zones() -> void:
 	zones.clear(); for z in G.region.data.get("zones", []): zones.append({d = z, foes = [], on = false, done = G.done("zone_" + z.id), t = 0.0})
@@ -250,7 +253,7 @@ func _zones() -> void:
 func open_zone(z: Dictionary, o := {}) -> Array:
 	z.on = true; var r := RandomNumberGenerator.new(); r.seed = hash(z.d.id); var i := 0; var L: Array = z.d.foes; var yaw0 := r.randf() * TAU
 	for k in L:
-		var a := yaw0 + i * TAU / L.size() + r.randf_range(-0.3, 0.3); var rad: float = z.d.r * (0.25 + 0.45 * r.randf()); var x: float = z.d.x + sin(a) * rad; var y: float = z.d.z + cos(a) * rad; var g := floor_at(Vector3(x, G.region.h(x, y) + 1.6 if G.region.H.size() else z.d.get("y", 0.0) + 1.6, y)); var el: bool = i == 0 and z.d.get("tier", "") in ["great", "elite"] or (L.size() >= 4 and r.randf() < 0.08 and lvl_ok()); var f := Foe.spawn(k, Vector3(x, g + 0.05, y), level_for(int(z.d.lv)), {zone = z.d.id, elite = el, yaw = a + PI}.merged(_army(z.d, i), true).merged(o, true)); z.foes.append(f); i += 1
+		var a := yaw0 + i * TAU / L.size() + r.randf_range(-0.3, 0.3); var rad: float = z.d.r * (0.25 + 0.45 * r.randf()); var x: float = z.d.x + sin(a) * rad; var y: float = z.d.z + cos(a) * rad; var g := floor_at(Vector3(x, G.region.h(x, y) + 1.6 if G.region.H.size() else z.d.get("y", 0.0) + 1.6, y)); var el: bool = i == 0 and z.d.get("tier", "") in ["great", "elite"] or (L.size() >= 4 and r.randf() < 0.08 and lvl_ok()); var f := Foe.spawn(k, Vector3(x, g + 0.05, y), level_for(int(z.d.lv), 4 if z.d.get("tier", "") in ["elite", "boss"] else 2), {zone = z.d.id, elite = el, yaw = a + PI}.merged(_army(z.d, i), true).merged(o, true)); z.foes.append(f); i += 1
 		if f.boss: f.on_dead = func(_h = {}): quests._boss_down(f)
 	return z.foes
 ## On a battlefield every second soldier belongs to the other side, in the other side's colours.

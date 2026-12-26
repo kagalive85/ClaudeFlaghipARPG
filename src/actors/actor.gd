@@ -89,6 +89,7 @@ func tick_status(dt: float) -> void:
 	for k in immune.keys(): immune[k] -= dt; if immune[k] <= 0.0: immune.erase(k)
 	if mark_t > 0.0: mark_t -= dt
 	for k in status.keys():
+		if not status.has(k): continue      # a boss that changes has just shaken everything off
 		var s: Dictionary = status[k]; s.t -= dt; s.tick += dt
 		if k in ["burn", "rot", "bleed"] and s.tick >= 0.5:
 			s.tick -= 0.5; var d: float = s.pow * 0.5 * (s.n if k == "bleed" else 1); suffer(d, k, s.get("src"))

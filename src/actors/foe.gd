@@ -38,6 +38,9 @@ var last_pos := Vector3.ZERO
 var flying := 0.0
 var float_h := 0.0
 var voice_t := 0.0
+var nerve := 0.0         # blows taken in a row
+var steel := 0.0         # seconds in which they do not make him flinch
+var calm := 9.0          # seconds since the last blow
 var baffle := 0.0
 var on_dead: Callable
 var hold_ai := false
@@ -100,7 +103,7 @@ func _build(o: Dictionary) -> void:
 	var D := def; boss = D.get("boss", false); team = o.get("team", D.get("team", 1)); title = o.get("title", D.name); var sz: float = 1.12 if elite else 1.0; big = D.get("big", false) or boss; setup(D.get("radius", 0.4) * sz, D.get("tall", 1.8) * sz, 4, 1 | 2 | 4); collision_mask = 1 | 2; parts = D.get("parts", []); var bo := {family = D.get("family", "human"), motion = D.get("motion", 1.0)}; if D.has("gait"): bo.gait = D.gait
 	if o.has("dye"): bo.dye = Looks.of(o.dye, D.model)
 	war = o.get("war", false); body = figure(D, bo); body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(body); body.scale = Vector3.ONE * sz; body.fx.plant = body.family == "human" and not D.has("float") and tall < 3.0; float_h = D.get("float", 0.0)
-	var d: Dictionary = G.diff(); var ngp: float = 1.0 + 0.6 * G.s.ng; max_hp = 42.0 * D.get("hp", 1.0) * Items.power(lvl) * (1.0 + 0.025 * lvl) * d.hp * (2.2 if elite else 1.0) * ngp; hp = max_hp; max_poise = D.get("poise", 30.0) * (1.6 if elite else 1.0); poise = max_poise; dmg = 9.0 * D.get("dmg", 1.0) * dmg_at(lvl) * (1.25 if elite else 1.0) * (1.0 + 0.35 * G.s.ng); walk_v = D.get("walk", 1.5); run_v = D.get("run", 4.8); keep = D.get("keep", 1.9); see = D.get("see", 15.0); stagger_len = D.get("reel", 2.6 if not boss else 5.0); leash = 1e9 if boss or o.get("arena", false) else 48.0
+	var d: Dictionary = G.diff(); var ngp: float = 1.0 + 0.6 * G.s.ng; max_hp = 42.0 * D.get("hp", 1.0) * Items.power(lvl) * (1.0 + 0.025 * lvl) * d.hp * (2.8 if elite else 1.0) * ngp; hp = max_hp; max_poise = D.get("poise", 30.0) * (1.6 if elite else 1.0) * (2.6 if boss else 1.0); poise = max_poise; dmg = 9.0 * D.get("dmg", 1.0) * dmg_at(lvl) * (1.25 if elite else 1.0) * (1.0 + 0.35 * G.s.ng); walk_v = D.get("walk", 1.5); run_v = D.get("run", 4.8); keep = D.get("keep", 1.9); see = D.get("see", 15.0); stagger_len = D.get("reel", 2.6 if not boss else 5.0); leash = 1e9 if boss or o.get("arena", false) else 48.0
 	for s in ["r", "l"]: if D.has(s): var w := Arms.model(D[s]); if w: body.hold_in(s, w); body.hand(s, "grip"); vis[s] = w; if not String(D[s]).begins_with("bow") and not String(D[s]).begins_with("shield"): var T: Array = D.get("tip", [0.25, 1.05]); var h: Array = Arms.HUE[Arms.court(D[s])]; var t := Vfx.Trail.new(Color(h[1]), Color(h[0]), w, T[0], T[1]); add_child(t); trails.append(t)
 	if elite: body.fx_set("rimglow", Color(D.get("elite_col", "ffb040")) * Color(1, 1, 1, 0.9)); title = o.get("title", Bestiary.elite_name(D.name))
 	if D.has("glow"): body.fx_set("rimglow", Color(D.glow))
@@ -143,7 +146,7 @@ func _physics_process(dt0: float) -> void:
 	var dt := dt0 * Actor.rate; var sl := slowed(); body.speed_mul = Actor.rate * (sl if st != "stagger" else 1.0); st_t += dt; if dead: _dead(dt); return
 	tick_status(dt); if dead: return
 	for k in cds.keys(): cds[k] -= dt; if cds[k] <= 0.0: cds.erase(k)
-	baffle = maxf(0.0, baffle - dt); if st != "stagger" and not enraged: poise = minf(max_poise, poise + dt * max_poise * 0.07)
+	baffle = maxf(0.0, baffle - dt); nerve = maxf(0.0, nerve - dt * 0.45); steel = maxf(0.0, steel - dt); calm += dt; if st != "stagger" and not enraged and (not boss or calm > 4.0): poise = minf(max_poise, poise + dt * max_poise * 0.07)
 	if has("frozen"): move(Vector3.ZERO, dt); return
 	if has("held") and st in ["fight", "chase"]: move(Vector3.ZERO, dt); body.move_blend(Vector2.ZERO); return
 	if hold_ai: _plain(dt); return
@@ -155,7 +158,7 @@ func _physics_process(dt0: float) -> void:
 		"air": _airborne(dt)
 		"down": move(Vector3.ZERO, dt); if st_t > mv.get("len", 0.9): _get_up()
 		"rise": move(Vector3.ZERO, dt); if st_t > mv.get("len", 0.7): _back()
-		"stagger": move(Vector3.ZERO, dt); if st_t > stagger_len: poise = max_poise; _back()
+		"stagger": move(Vector3.ZERO, dt); if st_t > stagger_len: max_poise *= 1.15 if boss else 1.0; poise = max_poise; _back()
 		"busy": _plain(dt); if st_t > mv.get("len", 1.0): _back()
 		"return": _return(dt)
 		"hidden": _lurk(dt)
@@ -331,16 +334,23 @@ func take(h: Dictionary) -> void:
 	Vfx.impact(h.at, away.normalized() if away.length() > 0.1 else Vector3.UP, el, h.get("heavy", false), h.get("crit", false), def.get("blood", "leaf")); Vfx.blink(body, Color(1.0, 0.62, 0.34), 0.45 if not h.get("crit", false) else 0.9, 0.11); Snd.at("hit_" + def.get("flesh", "body"), h.at, -3.0 if h.get("heavy", false) else -7.0, 0.1); if h.get("crit", false): Snd.at("crit", h.at, -5.0, 0.05)
 	if hp <= 0.0: die(h); return
 	if boss: _phase()
+	calm = 0.0
 	poise -= h.get("poise", 0.0) * (0.0 if st == "stagger" else 1.0); body.fx.hit(hit_dir, 0.55 if big else 1.0)
 	if poise <= 0.0 and st != "stagger" and st != "air": _break(); return
 	var L: float = h.get("launch", 0.0); if L != 0.0 and not big and not def.get("root", false) and not has("frozen"): _launch(L, away); if kind_id == "huskling" and G.main is Main: G.main.quests._wren_says("wren.launch", 0.10, 240.0)
 	if L != 0.0 and not big and not def.get("root", false) and not has("frozen"): return
 	if st == "air": velocity.y = maxf(velocity.y, 1.4); return
 	push = away * (0.25 if big else 0.9); if def.get("root", false) or boss: push = Vector3.ZERO
-	if big or (st == "atk" and mv.t > mv.hs * 0.55 and h.poise < 24.0) or elite and h.poise < 20.0:
+	if not big and st != "atk" and st != "stagger" and not has("frozen"): nerve += 1.0; if nerve >= grit(): _steel()
+	if big or steel > 0.0 and h.poise < 40.0 or (st == "atk" and mv.t > mv.hs * 0.55 and h.poise < 24.0) or elite and h.poise < 20.0:
 		if randf() < 0.3: say("hurt", -8.0)
 	elif st != "stagger" and not has("frozen"): go("hurt"); mv = {len = 0.34 if h.poise < 24.0 else 0.6}; for q in trails: q.on = false
 	if st == "hurt" and st_t == 0.0: body.play(("hit_front" if h.poise < 24.0 else "hit_heavy") if body.family == "human" else "flinch", {blend = 0.05}); if randf() < 0.5: say("hurt", -7.0)
+
+## Trained soldiers take only so many blows in a row before they set their teeth and answer. A launch or a heavy blow still gets through.
+func grit() -> float: return {"scrap": 99.0, "common": 4.0, "good": 3.0, "great": 3.0}.get(def.get("tier", "common"), 4.0) + {"storybook": 2.0, "harrowed": -1.0, "unburied": -1.0}.get(G.s.diff, 0.0)
+func _steel() -> void:
+	nerve = 0.0; steel = 1.3; baffle = 0.0; rest_t = 0.0; Vfx.blink(body, Color("ffd9a0"), 1.0, 0.28); if st == "hurt": _back()
 
 func _break() -> void:
 	poise = 0.0; go("stagger"); flying = 0.0; for q in trails: q.on = false

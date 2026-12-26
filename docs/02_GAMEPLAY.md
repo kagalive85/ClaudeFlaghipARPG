@@ -60,6 +60,20 @@ Everything is rebindable. Prompts switch automatically with the last device used
 
 Level cap 30, or 50 in New Game Plus. Each level: three ability points. Every second level: one trade point.
 
+**How fast a hero grows.** `tools/balance/levels.py` counts every encounter, chest, stone, rite and errand in the finished world. Somebody who only follows the tale meets the Queen at about level 18, a curious player at 23, somebody who leaves no stone unturned at 29. Steps of the main tale teach by the level the place expects, so those who are behind catch up. A foe is never more than two levels above the hero (four for optional great foes; the three endgame foes keep their full strength).
+
+**How long fights last.** `tests/duel.gd` lets a test player of ordinary skill (it dodges 55% of what is coming) fight anything at any level. It never rests between blows, so a person takes about half as long again.
+
+| | Test player | Blows taken |
+|---|---|---|
+| Three or four ordinary foes | 8 to 16 s | 3 to 8 |
+| Ogres, trolls, giants | 8 to 12 s | 1 to 5 |
+| Lords of an Hour | 45 to 65 s | 1 to 2 lives, 0 to 3 draughts |
+| The Queen | 55 to 80 s | 1 to 3 lives |
+| Endgame foes | 60 to 85 s | 2 to 4 lives |
+
+The six weapon families lie within a quarter of each other. Great foes lose their balance only every twenty seconds or so of steady blows, and each time it takes more. Trained soldiers take three or four blows in a row before they set their teeth and answer; a launch or a heavy blow still gets through.
+
 ### Three paths, freely mixed
 
 | Might | Finesse | Sorcery |
