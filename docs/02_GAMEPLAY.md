@@ -135,6 +135,8 @@ Your family's burial ground, ruined in the prologue. Eight restorations, each ne
 
 **The graveyard fills up.** Each Last Rite adds a headstone with the epitaph you chose, and that choice is a small permanent boon.
 
+**His own stone fills up too.** Hollis cut the first three lines of his gravestone himself. Thirty-nine more are waiting to be earned, in a hand nobody has ever seen at work: for the kings he let go, the times he died and got up again, the hens he frightened. It is the game's list of deeds, and the credits end by reading it out.
+
 ## Things to find and fight
 
 **Foes**
