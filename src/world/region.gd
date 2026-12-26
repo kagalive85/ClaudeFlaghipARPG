@@ -1,0 +1,235 @@
+class_name Region
+extends Node3D
+## Builds an outdoor region from its data folder: ground, water, plants, houses, props and collision.
+
+signal built
+var data := {}
+var id := ""
+var n := 1025
+var size := 1024.0
+var lo := 0.0
+var hi := 1.0
+var H := PackedFloat32Array()
+var cover: Image
+var ground: ShaderMaterial
+var grass: Array[ShaderMaterial] = []
+var things := {}          # id -> node, for interactive items
+var said := ""
+var part := 0.0
+var step_ms := 12.0
+var last := 0
+var tex := {}
+var cells := {}
+var wind_t := 0.0
+
+const LOOK := {
+	"amberwold": {ramp = ["c4501a", "e0982e", "8f2a14"], ramp2 = ["d8a234", "c96f22", "a3b03a"], bush = ["b8662a", "8f8a34", "a33a1c"], tone = ["b08a36", "86803a"], grass = ["3a3012", "c9a040", "8f9238", "cf6a2a"], amt = 0.30, rock = "a89a90"},
+	"waiting": {ramp = ["7d8f9c", "9fb4c2", "5f7284"], ramp2 = ["8fa3ae", "6f8794", "a9bcc8"], bush = ["6d7f86", "8b9da6", "566a72"], tone = ["9aa6ac", "7f8c8a"], grass = ["3a4646", "a9b8b4", "8fa09a", "c3cfcf"], amt = 0.25, rock = "8f9cab"},
+	"overbloom": {ramp = ["d8638f", "e79ab4", "7fae3f"], ramp2 = ["8dc24a", "e58fb0", "5f9e3a"], bush = ["5f9e3a", "c94f86", "84b83f"], tone = ["6f9a34", "4f8438"], grass = ["16280c", "7fb83a", "4f9a3a", "c85a92"], amt = 0.40, rock = "8a8f80"},
+	"glassnoon": {ramp = ["b8a24a", "d8bf62", "8f8a3a"], ramp2 = ["a8a04a", "cdb55a", "7f8438"], bush = ["b09a48", "8a8a3c", "cbb060"], tone = ["d8b06a", "c8924a"], grass = ["5a4420", "e0c070", "c9a24e", "e8d49a"], amt = 0.30, rock = "c99a6a"},
+	"stillwater": {ramp = ["5f6468", "777d80", "4a4f55"], ramp2 = ["6b7074", "565c60", "7f8588"], bush = ["585e60", "6f7577", "474c50"], tone = ["6a6e70", "585c60"], grass = ["26282a", "8a8e8e", "6f7475", "9a9e9e"], amt = 0.5, rock = "6a6c74"},
+	"evergold": {ramp = ["f2b63c", "ffd873", "e08a24"], ramp2 = ["ffcf5a", "eaa030", "ffe39a"], bush = ["e8b040", "c98a2a", "ffd66a"], tone = ["d8a83e", "b98a34"], grass = ["5a3f10", "f0c452", "d8a83a", "ffe08a"], amt = 0.45, rock = "c9b48a"}}
+
+var clock := 0
+func say(t: String, p: float) -> void:
+	if OS.has_environment("TIMES"): print("  %5d ms  %s" % [Time.get_ticks_msec() - clock, said])
+	said = t; part = p; clock = Time.get_ticks_msec()
+
+func breathe() -> void:
+	if Time.get_ticks_msec() - last > step_ms: await get_tree().process_frame; last = Time.get_ticks_msec()
+
+func raw(f: String) -> PackedByteArray: return FileAccess.get_file_as_bytes("res://assets/world/%s/%s" % [id, f])
+
+func build(which: String) -> void:
+	id = which; name = "Region"; last = Time.get_ticks_msec(); say("Reading the lie of the land", 0.0); data = JSON.parse_string(raw("region.json").get_string_from_utf8()); size = data.size; n = int(size) + 1; lo = data.lo; hi = data.hi
+	var hb := raw("height.bin").decompress(n * n * 2, FileAccess.COMPRESSION_DEFLATE); H.resize(n * n); var F := PackedFloat32Array(); F.resize(n * n)
+	for i in n * n: var v := hb.decode_u16(i * 2) / 65535.0; F[i] = v; H[i] = lo + v * (hi - lo)
+	tex.height = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, F.to_byte_array())); cover = Image.new(); cover.load_png_from_buffer(raw("cover.dat")); tex.cover = ImageTexture.create_from_image(cover); var gi := Image.new(); gi.load_png_from_buffer(raw("growth.dat")); tex.growth = ImageTexture.create_from_image(gi)
+	await breathe(); _terrain(); await breathe(); say("Letting the water in", 0.15); _water(); await breathe(); say("Planting the woods", 0.2); await _plants(); say("Raising roofs", 0.5); await _houses(); say("Setting things in their places", 0.75); await _items(); say("", 1.0); built.emit()
+
+func h(x: float, z: float) -> float:
+	var a := clampf(x + size * 0.5, 0.0, size - 0.001); var b := clampf(z + size * 0.5, 0.0, size - 0.001); var i := int(a); var k := int(b); var u := a - i; var v := b - k; var o := k * n + i; return lerpf(lerpf(H[o], H[o + 1], u), lerpf(H[o + n], H[o + n + 1], u), v)
+
+func at(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
+
+func normal(x: float, z: float) -> Vector3: return Vector3(h(x - 0.7, z) - h(x + 0.7, z), 1.4, h(x, z - 0.7) - h(x, z + 0.7)).normalized()
+
+func cover_at(x: float, z: float) -> Color: return cover.get_pixel(clampi(int(x + size * 0.5), 0, cover.get_width() - 1), clampi(int(z + size * 0.5), 0, cover.get_height() - 1))
+
+func mark(m: String) -> Transform3D:
+	var d: Dictionary = data.marks.get(m, {}); if not d.has("x"): return Transform3D(Basis(), at(0, 0))
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(d.yaw)), at(d.x, d.z) + Vector3(0, d.get("dy", 0.0), 0))
+
+# ------------------------------------------------------------------ ground
+static var patches := {}
+static func patch(q: int, span: float) -> ArrayMesh:
+	var key := Vector2(q, span); if patches.has(key): return patches[key]
+	var V := PackedVector3Array(); var C := PackedColorArray(); var I := PackedInt32Array(); var m := q + 3
+	for j in m: for i in m: var x := clampi(i - 1, 0, q); var z := clampi(j - 1, 0, q); var sk := i == 0 or j == 0 or i == m - 1 or j == m - 1; V.append(Vector3(x * span / q, 0, z * span / q)); C.append(Color(1.0 if sk else 0.0, 0, 0))
+	for j in m - 1: for i in m - 1: var a := j * m + i; I.append_array([a, a + 1, a + m, a + 1, a + m + 1, a + m])
+	var N := PackedVector3Array(); N.resize(V.size()); N.fill(Vector3.UP); var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_INDEX] = I; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); patches[key] = me; return me
+
+func _feed(m: ShaderMaterial) -> void:
+	for k in ["height", "cover", "growth"]: m.set_shader_parameter(k + "_map", tex[k])
+	m.set_shader_parameter("region", size); m.set_shader_parameter("lo", lo); m.set_shader_parameter("span", hi - lo)
+
+func _terrain() -> void:
+	var g: String = data.get("ground", id); var L: Dictionary = LOOK.get(g, LOOK.amberwold); ground = ShaderMaterial.new(); ground.shader = Mats.shader("terrain"); _feed(ground); ground.set_shader_parameter("col_set", load("res://assets/textures/ground/%s_col.jpg" % g)); ground.set_shader_parameter("nrm_set", load("res://assets/textures/ground/%s_nrm.jpg" % g)); ground.set_shader_parameter("tone_a", Color(L.tone[0])); ground.set_shader_parameter("tone_b", Color(L.tone[1])); ground.set_shader_parameter("tone_amt", L.amt)
+	var pv := []; for p in data.get("paved", []): pv.append(Vector4(p[0], p[1], p[2], 1))
+	while pv.size() < 8: pv.append(Vector4(0, 0, 0, 0))
+	ground.set_shader_parameter("pave_at", pv)
+	if data.has("glow"): ground.set_shader_parameter("glow_col", Color(data.glow))
+	var T := 64.0; var k := int(size / T)
+	for lv in 4:
+		var me := patch([64, 32, 16, 8][lv], T); var near: float = [0.0, 100.0, 230.0, 460.0][lv]; var far: float = [100.0, 230.0, 460.0, 0.0][lv]
+		for j in k: for i in k:
+			var x := i * T - size * 0.5; var z := j * T - size * 0.5; var a := 1e9; var b := -1e9
+			for q in 5: for r in 5: var y := h(x + q * 16, z + r * 16); a = minf(a, y); b = maxf(b, y)
+			var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = ground; mi.position = Vector3(x, 0, z); mi.custom_aabb = AABB(Vector3(0, a - 8, 0), Vector3(T, b - a + 14, T)); mi.visibility_range_begin = near; mi.visibility_range_end = far; mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if lv == 1 else GeometryInstance3D.GI_MODE_DISABLED; add_child(mi)
+	var sh := HeightMapShape3D.new(); sh.map_width = n; sh.map_depth = n; sh.map_data = H; var b := StaticBody3D.new(); b.name = "Ground"; b.collision_layer = 1 | 64; b.collision_mask = 0; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs); add_child(b)
+	# grass: near tufts, far clumps, litter scraps, flowers
+	var c: Array = L.grass; var kinds: Array = data.get("sward", [["blade", 0.36, 200, 34.0, 0.0, 0.50, 0.22, 0.0, 1.0], ["clump", 0.95, 210, 96.0, 32.0, 0.62, 0.30, 0.0, 1.0], ["leaf", 0.55, 110, 30.0, 0.0, 0.16, 0.30, 1.0, 0.55], ["flower", 1.35, 80, 52.0, 0.0, 0.62, 0.55, 0.0, 0.20]])
+	for q in kinds:
+		var m := ShaderMaterial.new(); m.shader = Mats.shader("grass"); _feed(m); var i := 0
+		for p in ["cell", "count", "reach", "inner", "tall", "need", "litter_like", "rare"]: m.set_shader_parameter(p, float(q[i + 1])); i += 1
+		m.set_shader_parameter("root", Color(c[0])); m.set_shader_parameter("tip_a", Color(c[1])); m.set_shader_parameter("tip_b", Color(c[2])); m.set_shader_parameter("tip_c", Color(c[3])); m.set_shader_parameter("seed", grass.size() * 3.7)
+		if q[0] == "leaf": m.set_shader_parameter("root", Color(L.ramp[2])); m.set_shader_parameter("tip_a", Color(L.ramp[0])); m.set_shader_parameter("tip_b", Color(L.ramp[1])); m.set_shader_parameter("tip_c", Color(L.ramp[2]))
+		if q[0] == "flower": var f: Array = data.get("flower", ["f2d8a0", "d86a3a", "b04a6a"]); m.set_shader_parameter("tip_a", Color(f[0])); m.set_shader_parameter("tip_b", Color(f[1])); m.set_shader_parameter("tip_c", Color(f[2]))
+		grass.append(m); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Sward.mesh(q[0]); mm.instance_count = int(q[2]) * int(q[2]); mm.custom_aabb = AABB(Vector3(-600, -300, -600), Vector3(1200, 900, 1200)); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "Sward_" + q[0]; add_child(mi)
+
+# ------------------------------------------------------------------ water
+func _water() -> void:
+	for w in data.water:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var m := ShaderMaterial.new(); m.shader = Mats.shader("water"); m.set_shader_parameter("flow", w.get("flow", 1.0))
+		for k in data.get("waterlook", {}): var v = data.waterlook[k]; m.set_shader_parameter(k, Color(v) if v is String else v)
+		if w.kind == "ribbon":
+			var P: Array = w.pts; var L := 0.0; var W: float = w.w * 0.5
+			for i in P.size():
+				var a := Vector2(P[maxi(i - 1, 0)][0], P[maxi(i - 1, 0)][1]); var b := Vector2(P[mini(i + 1, P.size() - 1)][0], P[mini(i + 1, P.size() - 1)][1]); var d := (b - a).normalized(); var s := Vector2(-d.y, d.x); var c := Vector2(P[i][0], P[i][1]); if i > 0: L += c.distance_to(Vector2(P[i - 1][0], P[i - 1][1]))
+				for q in 5: var u := q / 4.0; var e := c + s * (u * 2.0 - 1.0) * W; st.set_uv(Vector2(u, L)); st.set_color(Color(1, 0, 0)); st.set_normal(Vector3.UP); st.add_vertex(Vector3(e.x, P[i][2], e.y))
+				if i > 0: for q in 4: var o := i * 5 + q; for t in [o, o + 1, o - 5, o + 1, o - 4, o - 5]: st.add_index(t)
+		else:
+			var R: float = w.r; var G := 24
+			for j in G + 1: for i in G + 1: st.set_uv(Vector2(i, j)); st.set_color(Color(0, 0, 0)); st.set_normal(Vector3.UP); st.add_vertex(Vector3(w.x + (i * 2.0 / G - 1.0) * R, w.level, w.z + (j * 2.0 / G - 1.0) * R))
+			for j in G: for i in G: var o := j * (G + 1) + i; for t in [o, o + 1, o + G + 1, o + 1, o + G + 2, o + G + 1]: st.add_index(t)
+		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "Water"; add_child(mi)
+
+## Height of the water surface at a point, or -INF on dry land.
+func water_at(x: float, z: float) -> float:
+	var y := h(x, z); var best := -INF
+	if data.get("sea") != null and y < data.sea: best = data.sea
+	for w in data.water:
+		if w.kind == "ribbon":
+			for i in range(0, w.pts.size(), 2): var p: Array = w.pts[i]; if absf(p[0] - x) < w.w and absf(p[1] - z) < w.w and Vector2(p[0] - x, p[1] - z).length() < w.w * 0.75 and y < p[2]: best = maxf(best, p[2])
+		elif w.kind != "lava" and Vector2(w.x - x, w.z - z).length() < w.r and y < w.level: best = maxf(best, w.level)
+	return best
+
+# ------------------------------------------------------------------ plants and scattered pieces
+func _plants() -> void:
+	var L: Dictionary = LOOK.get(data.get("ground", id), LOOK.amberwold); _ramp("Leaves_TwistedTree", L.ramp); _ramp("Leaves_NormalTree", L.ramp2); Kit.mat("Rocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); Kit.mat("PathRocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25))
+	if data.has("pine"): _ramp("Leaves_Pine", data.pine)
+	else: _ramp("Leaves_Pine", ["5f6a2a", "4a5c2c", "7a6a26"])
+	var fb := raw("fields.bin"); var cnt := 0
+	for k in data.fields: cnt += int(data.fields[k][1]) * 6
+	if cnt > 0:
+		var F := fb.decompress(cnt * 4, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
+		for k in data.fields:
+			var o := int(data.fields[k][0]); for i in int(data.fields[k][1]): _plant(k, F[o + i * 6], F[o + i * 6 + 1], F[o + i * 6 + 2], F[o + i * 6 + 3], F[o + i * 6 + 4], F[o + i * 6 + 5])
+			await breathe()
+	for it in data.items: if String(it.k).begins_with("nature/"): _plant(it.k, it.x, it.z, it.r, it.s, it.get("tint", 0.5), it.get("y", 0.0))
+	await _flush()
+
+func _ramp(m: String, r: Array) -> void: var s: ShaderMaterial = Kit.mat(m); for i in 3: s.set_shader_parameter(["ramp_a", "ramp_b", "ramp_c"][i], Color(r[i]))
+
+const CELL := 64.0
+func _plant(k: String, x: float, z: float, yaw: float, s: float, tint: float, sink: float) -> void:
+	var c := Vector2i(floori(x / CELL), floori(z / CELL)); var key := [k, c]; if not cells.has(key): cells[key] = []
+	var b := Basis(Vector3.UP, deg_to_rad(yaw)); if k.contains("Rock_"): var nn := normal(x, z); b = Basis(Quaternion(Vector3.UP, Vector3.UP.lerp(nn, 0.7).normalized())) * b
+	cells[key].append([Transform3D(b.scaled(Vector3(s, s, s)), at(x, z) + Vector3(0, sink * s, 0)), tint])
+
+func _flush() -> void:
+	var bodies := {}
+	for key in cells:
+		var k: String = key[0]; var A: Array = cells[key]; var tree := k.contains("Tree") or k.contains("Pine"); var rock := k.contains("Rock_"); var mul := 1.0 if tree else 0.62 if rock else 0.42; var cut := 0.0 if tree else 0.30 if rock else 0.12
+		var bb := AABB(A[0][0].origin, Vector3.ZERO); for a in A: bb = bb.expand(a[0].origin)
+		bb = bb.grow(14.0 if tree else 4.0); if tree: bb.size.y += 26.0
+		var rad := bb.size.length() * 0.5
+		for l in 3:
+			var me := Kit.lod(k, l); if me == null: continue
+			var lim := [50.0, 126.0, 1e9]; if cut > 0.0 and l == 2 and cut * 1000.0 < 112.0 * mul: continue
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = me; mm.instance_count = A.size()
+			for i in A.size(): mm.set_instance_transform(i, A[i][0]); mm.set_instance_custom_data(i, Color(A[i][1], l / 3.0, mul, cut))
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = bb; mi.visibility_range_begin = maxf(0.0, ([0.0, 42.0, 112.0][l] * mul) - rad); mi.visibility_range_end = 0.0 if l == 2 and cut == 0.0 else (minf(lim[l] * mul, cut * 1000.0 if cut > 0.0 else 1e9) + rad); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			if l == 2 or (not tree and not rock and l > 0): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+		var sh := Kit.shape(k)
+		if sh.size(): for a in A: _block(key[1], sh, a[0], k, bodies)
+		await breathe()
+	cells.clear()
+
+func _block(c: Vector2i, sh: Array, xf: Transform3D, k: String, bodies: Dictionary) -> void:
+	if not bodies.has(c): var b := StaticBody3D.new(); b.collision_layer = 1 | 64; b.collision_mask = 0; b.name = "Solid_%d_%d" % [c.x, c.y]; add_child(b); bodies[c] = b
+	var s := xf.basis.get_scale().x; var r := Transform3D(xf.basis.orthonormalized(), xf.origin)
+	for q in sh:
+		var shp: Shape3D = q.shape
+		if absf(s - 1.0) > 0.02: shp = _scaled(shp, s, k)
+		var cs := CollisionShape3D.new(); cs.shape = shp; cs.transform = r * Transform3D(q.xf.basis, q.xf.origin * s); bodies[c].add_child(cs)
+
+var sc_cache := {}
+func grown(P: PackedVector3Array, k: float) -> PackedVector3Array:
+	for i in P.size(): P[i] *= k
+	return P
+
+func _scaled(s: Shape3D, k: float, _n: String) -> Shape3D:
+	k = snappedf(k, 0.1); var key := [s, k]; if sc_cache.has(key): return sc_cache[key]
+	var r: Shape3D
+	if s is CylinderShape3D: r = CylinderShape3D.new(); r.radius = s.radius * k; r.height = s.height * k
+	elif s is BoxShape3D: r = BoxShape3D.new(); r.size = s.size * k
+	elif s is ConvexPolygonShape3D: r = ConvexPolygonShape3D.new(); r.points = grown(s.points, k)
+	else: r = ConcavePolygonShape3D.new(); r.set_faces(grown(s.get_faces(), k))
+	sc_cache[key] = r; return r
+
+# ------------------------------------------------------------------ houses
+func _houses() -> void:
+	if data.houses.is_empty(): return
+	var B := raw("houses.bin").decompress(int(data.house_raw), FileAccess.COMPRESSION_DEFLATE); var boxes := {}
+	for hs in data.houses:
+		var root := Node3D.new(); root.name = hs.get("name", "house"); root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(hs.r)), at(hs.x, hs.z)); var body := StaticBody3D.new(); body.collision_layer = 1 | 64; body.collision_mask = 0; var am := ArrayMesh.new()
+		for m in hs.m:
+			var v := int(m[1]); var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = B.slice(int(m[3]), int(m[3]) + v * 12).to_vector3_array(); A[Mesh.ARRAY_NORMAL] = B.slice(int(m[4]), int(m[4]) + v * 12).to_vector3_array(); A[Mesh.ARRAY_TEX_UV] = B.slice(int(m[5]), int(m[5]) + v * 8).to_vector2_array(); var c8 := B.slice(int(m[6]), int(m[6]) + v * 4); var C := PackedColorArray(); C.resize(v)
+			for i in v: C[i] = Color8(c8[i * 4], c8[i * 4 + 1], c8[i * 4 + 2], c8[i * 4 + 3])
+			A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_INDEX] = B.slice(int(m[7]), int(m[7]) + int(m[2]) * 4).to_int32_array(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); am.surface_set_material(am.get_surface_count() - 1, Kit.mat(m[0]))
+		for q in hs.c:
+			var cs := CollisionShape3D.new()
+			if q[0] is String:
+				var w: float = q[4] * 0.5; var t: float = q[5]; var l: float = q[6] * 0.5; var y: float = q[8]; var c := ConvexPolygonShape3D.new(); c.points = PackedVector3Array([Vector3(-w, y + 0.3, -l), Vector3(w, y + 0.3, -l), Vector3(-w, y + 0.3, l), Vector3(w, y + 0.3, l), Vector3(0, y + t, -l), Vector3(0, y + t, l)]); cs.shape = c; cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(q[7])), Vector3(q[1], q[2], q[3]))
+			else:
+				var e := Vector3(q[3], q[4], q[5]); if not boxes.has(e): var b := BoxShape3D.new(); b.size = e; boxes[e] = b
+				cs.shape = boxes[e]; cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(q[6])), Vector3(q[0], q[1], q[2]))
+			body.add_child(cs)
+		var mi := MeshInstance3D.new(); mi.mesh = am; mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC; root.add_child(mi); root.add_child(body); add_child(root); things[root.name] = root; await breathe()
+
+# ------------------------------------------------------------------ props and interactive things
+func _items() -> void:
+	var batch := {}; var bodies := {}
+	for it in data.items:
+		var k: String = it.k; if k.begins_with("nature/"): continue
+		var y: float = h(it.x, it.z) + it.get("y", 0.0); var s: float = it.s; var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(it.r)).scaled(Vector3(s, s, s)), Vector3(it.x, y, it.z))
+		if it.has("id") or it.has("g") or k.begins_with("play/") or k.begins_with("sanct/") or k.begins_with("great/"): _thing(it, xf); await breathe(); continue
+		if not Kit.has(k): continue
+		var c := Vector2i(floori(it.x / 96.0), floori(it.z / 96.0)); var key := [k, c]; if not batch.has(key): batch[key] = []
+		if k.contains("fence") or k.contains("Fence") or k.contains("drywall"): var f := Basis(Vector3.UP, deg_to_rad(it.r)); var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); xf.basis = f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0))
+		batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); await breathe()
+	for key in batch:
+		var far := clampf(Kit.bounds(key[0]).size.length() * 55.0, 60.0, 420.0)
+		for p in Kit.parts(key[0]):
+			if p.lod: continue
+			var A: Array = batch[key]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = p.mesh; mm.instance_count = A.size(); for i in A.size(): mm.set_instance_transform(i, A[i] * p.xf)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.visibility_range_end = far + 70.0; mi.name = String(key[0]).get_file(); add_child(mi)
+
+func _thing(it: Dictionary, xf: Transform3D) -> void:
+	var t: Node3D = null
+	if ResourceLoader.exists("res://src/world/things.gd"): t = load("res://src/world/things.gd").make(it, self)
+	elif Kit.has(it.k): t = Kit.spawn(it.k)
+	if t == null: return
+	t.transform = xf; add_child(t); if it.has("id"): things[it.id] = t

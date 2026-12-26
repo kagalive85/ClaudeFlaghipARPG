@@ -9,6 +9,7 @@ var bodies := []
 func v3(s: String) -> Vector3: var a := s.split(","); return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 func _ready() -> void:
+	load("res://tests/soft.gd").apply(get_viewport())
 	var a := OS.get_cmdline_user_args(); var i := 0; out = a[0]; i = 1
 	while i < a.size():
 		if a[i].begins_with("--"): opt[a[i].substr(2)] = a[i + 1]; i += 2

@@ -2,16 +2,26 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
+uid="uid://b2hinjvbjvx7m"
+path.bptc="res://.godot/imported/glassnoon_nrm.jpg-641c5f512455a6d60b75e8c6b0371dc7.bptc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://assets/textures/ground/glassnoon_nrm.jpg"
+dest_files=["res://.godot/imported/glassnoon_nrm.jpg-641c5f512455a6d60b75e8c6b0371dc7.bptc.ctexarray"]
 
 [params]
 
 compress/mode=2
 compress/high_quality=true
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/channel_pack=0
 mipmaps/generate=true

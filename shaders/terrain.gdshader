@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, world_vertex_coords;
 #include "res://shaders/inc/paint.gdshaderinc"
 // Ground: shared grid patches lifted by the height map, five painted layers blended by height, cliffs projected from the side.
 uniform sampler2D height_map : filter_linear, repeat_disable;
@@ -25,28 +25,29 @@ varying vec2 guv;
 float h_at(vec2 uv) { return texture(height_map, uv).r * span + lo; }
 
 void vertex() {
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; guv = (w.xz + region * 0.5 + 0.5) / (region + 1.0); w.y = h_at(guv) - COLOR.r * 6.0; VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; wpos = w;
+	vec3 w = VERTEX; guv = (w.xz + region * 0.5 + 0.5) / (region + 1.0); w.y = h_at(guv) - COLOR.r * 6.0; VERTEX = w; wpos = w;
 	float e = 1.0 / (region + 1.0); vec3 n = normalize(vec3(h_at(guv - vec2(e, 0)) - h_at(guv + vec2(e, 0)), 2.0, h_at(guv - vec2(0, e)) - h_at(guv + vec2(0, e)))); NORMAL = n;
 }
 
-void sample_flat(float l, vec2 uv, float d, out vec3 c, out vec3 n) {
+void sample_flat(float l, vec2 uv, vec2 gx, vec2 gy, float d, out vec3 c, out vec3 n) {
 	// Two scales break the tiling.
-	vec3 a = texture(col_set, vec3(uv, l)).rgb, b = texture(col_set, vec3(uv.yx * 0.23 + 0.37, l)).rgb; float k = clamp(d / 70.0, 0.18, 0.72); c = mix(a, b, k); n = texture(nrm_set, vec3(uv, l)).rgb; n.b = mix(n.b, lum(b), k * 0.5);
+	float k = clamp(d / 70.0, 0.18, 0.72); vec3 b = textureGrad(col_set, vec3(uv.yx * 0.23 + 0.37, l), gx.yx * 0.23, gy.yx * 0.23).rgb; c = mix(textureGrad(col_set, vec3(uv, l), gx, gy).rgb, b, k); n = textureGrad(nrm_set, vec3(uv, l), gx, gy).rgb; n.b = mix(n.b, lum(b), k * 0.5);
 }
 
 void fragment() {
-	vec4 cv = texture(cover_map, guv), gr = texture(growth_map, guv); float dist = length(CAMERA_POSITION_WORLD - wpos); vec2 uv = wpos.xz * tile; float e = 1.0 / (region + 1.0);
+	vec4 cv = texture(cover_map, guv), gr = texture(growth_map, guv); float dist = length(CAMERA_POSITION_WORLD - wpos); vec2 uv = wpos.xz * tile; float e = 1.0 / (region + 1.0); vec3 px = dFdx(wpos) * tile, py = dFdy(wpos) * tile;
 	vec3 wn = normalize(vec3(h_at(guv - vec2(e, 0)) - h_at(guv + vec2(e, 0)), 2.0, h_at(guv - vec2(0, e)) - h_at(guv + vec2(0, e))));
-	float fuzz = texture(paint_noise, wpos.xz * 0.05).r - 0.5; float slope = 1.0 - wn.y;
-	vec3 c0, n0, c1, n1, c2, n2, c3, n3; sample_flat(0.0, uv, dist, c0, n0); sample_flat(1.0, uv * 1.1, dist, c1, n1);
-	float pv = 0.0; for (int i = 0; i < 8; i++) { if (pave_at[i].w > 0.5) pv = max(pv, 1.0 - smoothstep(pave_at[i].z - 3.0, pave_at[i].z + 2.0, distance(wpos.xz, pave_at[i].xy) + fuzz * 5.0)); }
-	float pl = pv > 0.5 ? 4.0 : path_layer; sample_flat(pl, uv * (pl > 3.5 ? 1.35 : 1.0), dist, c2, n2);
-	vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z; vec2 ux = wpos.zy * tile * 0.45, uz = wpos.xy * tile * 0.45, uy = uv * 0.45;
-	c3 = texture(col_set, vec3(ux, 3.0)).rgb * bw.x + texture(col_set, vec3(uz, 3.0)).rgb * bw.z + texture(col_set, vec3(uy, 3.0)).rgb * bw.y; vec3 nx = texture(nrm_set, vec3(ux, 3.0)).rgb, nz = texture(nrm_set, vec3(uz, 3.0)).rgb, ny = texture(nrm_set, vec3(uy, 3.0)).rgb; n3 = nx * bw.x + nz * bw.z + ny * bw.y;
-	c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); c3 *= 0.82 + 0.36 * texture(paint_noise, vec2(wpos.y * 0.045, wpos.x * 0.006 + wpos.z * 0.006)).r;
-	// Height blend: the taller surface wins where two meet.
+	float fuzz = texture(paint_noise, wpos.xz * 0.05).r - 0.5; float slope = 1.0 - wn.y; float pv = 0.0; for (int i = 0; i < 8; i++) { if (pave_at[i].w > 0.5) pv = max(pv, 1.0 - smoothstep(pave_at[i].z - 3.0, pave_at[i].z + 2.0, distance(wpos.xz, pave_at[i].xy) + fuzz * 5.0)); }
 	float wl = cv.g + fuzz * 0.35, wp = max(cv.r, pv) + fuzz * 0.18, wr = max(cv.b, smoothstep(0.24, 0.46, slope + fuzz * 0.16));
-	vec4 w = vec4(1.0, smoothstep(0.15, 0.85, wl) * 1.7, smoothstep(0.2, 0.7, wp) * 3.0, smoothstep(0.1, 0.75, wr) * 5.0); w.x *= 1.0 - smoothstep(0.55, 1.0, cv.r); w *= vec4(0.35 + n0.b, 0.35 + n1.b, 0.35 + n2.b, 0.35 + n3.b); float m = max(max(w.x, w.y), max(w.z, w.w)) * 0.62; w = max(w - m, 0.0); w /= w.x + w.y + w.z + w.w;
+	vec4 w = vec4(1.0, smoothstep(0.15, 0.85, wl) * 1.7, smoothstep(0.2, 0.7, wp) * 3.0, smoothstep(0.1, 0.75, wr) * 5.0); w.x *= 1.0 - smoothstep(0.55, 1.0, cv.r);
+	// Only touch the materials that are really here.
+	vec3 c0 = vec3(0.0), n0 = vec3(0.5), c1 = c0, n1 = n0, c2 = c0, n2 = n0, c3 = c0, n3 = n0; float pl = pv > 0.5 ? 4.0 : path_layer, ps = pl > 3.5 ? 1.35 : 1.0; float top = max(max(w.x, w.y), max(w.z, w.w)); vec3 bw = pow(abs(wn), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
+	if (w.x > top * 0.12) { sample_flat(0.0, uv, px.xz, py.xz, dist, c0, n0); c0 = mix(c0, mix(tone_a, tone_b, gr.g) * (0.5 + lum(c0) * 1.35), tone_amt * (0.7 + 0.6 * gr.b)); } else w.x = 0.0;
+	if (w.y > top * 0.12) sample_flat(1.0, uv * 1.1, px.xz * 1.1, py.xz * 1.1, dist, c1, n1); else w.y = 0.0;
+	if (w.z > top * 0.12) sample_flat(pl, uv * ps, px.xz * ps, py.xz * ps, dist, c2, n2); else w.z = 0.0;
+	if (w.w > top * 0.12) { vec3 q = wpos * tile * 0.45, qx = px * 0.45, qy = py * 0.45; n3 = vec3(0.0); if (bw.x > 0.02) { c3 += textureGrad(col_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; n3 += textureGrad(nrm_set, vec3(q.zy, 3.0), qx.zy, qy.zy).rgb * bw.x; } if (bw.z > 0.02) { c3 += textureGrad(col_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; n3 += textureGrad(nrm_set, vec3(q.xy, 3.0), qx.xy, qy.xy).rgb * bw.z; } if (bw.y > 0.02) { c3 += textureGrad(col_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; n3 += textureGrad(nrm_set, vec3(q.xz, 3.0), qx.xz, qy.xz).rgb * bw.y; } float fk = smoothstep(25.0, 130.0, dist); vec4 big = texture(paint_noise, vec2((wpos.x + wpos.z) * 0.0045, wpos.y * 0.013)), str = texture(paint_noise, vec2((wpos.x - wpos.z) * 0.0016, wpos.y * 0.034)); vec3 far_c = mix(vec3(lum(c3)), c3, 0.7) * 0.0 + textureLod(col_set, vec3(uv * 0.01, 3.0), 6.0).rgb; c3 = mix(c3, far_c * (0.55 + 0.9 * (big.r * 0.55 + str.g * 0.45)), fk * 0.85); n3.rg = mix(n3.rg, vec2(0.5), fk * 0.6); c3 *= 0.80 + 0.40 * str.r; } else w.w = 0.0;
+	// Height blend: the taller surface wins where two meet.
+	w *= vec4(0.35 + n0.b, 0.35 + n1.b, 0.35 + n2.b, 0.35 + n3.b); float m = max(max(w.x, w.y), max(w.z, w.w)) * 0.62; w = max(w - m, 0.0); w /= w.x + w.y + w.z + w.w;
 	vec3 c = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w; vec3 n = n0 * w.x + n1 * w.y + n2 * w.z + n3 * w.w; float r = mix(0.95, 0.78, w.w) - n.b * 0.10;
 	c = stroke(c, wpos.xz * 0.035, 0.22) * mix(0.80, 1.12, gr.a); float ao = mix(0.45, 1.0, clamp(n.b * 1.5 + 0.15, 0.0, 1.0));
 	// Water's edge, rain, snow
