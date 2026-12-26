@@ -204,8 +204,8 @@ func _go() -> void: G.ui.open("map", func(region: String, id: String):
 	G.ui.close(); Snd.ui("waystone_go"); if region == G.s.region: _hop(id)
 	else: G.main.travel(region, id))
 static func _hop(id: String) -> void:
-	var m: Main = G.main; G.busy += 1; await G.ui.black(1.0, 0.5); m.put_hero(m.stage_mark(id)); m.rest(id); if m.with_wren(): G.wren.global_position = G.hero.global_position + G.hero.dir() * -1.4; G.wren.reset_physics_interpolation()
-	await m.get_tree().create_timer(0.5).timeout; G.busy -= 1; await G.ui.black(0.0, 0.7)
+	var m: Main = G.main; G.hold("hop"); await G.ui.black(1.0, 0.5); m.put_hero(m.stage_mark(id)); m.rest(id); if m.with_wren(): G.wren.global_position = G.hero.global_position + G.hero.dir() * -1.4; G.wren.reset_physics_interpolation()
+	await m.get_tree().create_timer(0.5).timeout; G.let_go("hop"); await G.ui.black(0.0, 0.7)
 func _practise() -> void:
 	for c in get_children(): c.queue_free()
 	what = "practise"; foot = null; head("Trades", "One point at a time, like anything worth doing"); var g := box(260, 200, 1400, 780); var v := Pen.vbox(8); g.add_child(v); Pen.full(v)

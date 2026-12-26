@@ -49,7 +49,7 @@ func play(n: String, with: Actor = null) -> void:
 	if not Tale.has(n): push_warning("no story node " + n); return
 	if Tale.kind(n) == "bark": bark(n); return
 	while on: await get_tree().process_frame
-	on = true; skip = false; hurry = false; talk_to = with; G.busy += 1; node = n; kind = Tale.kind(n); beat = 0; if G.ui: G.ui.scene_on(kind)
+	on = true; skip = false; hurry = false; talk_to = with; G.hold("scene"); node = n; kind = Tale.kind(n); beat = 0; if G.ui: G.ui.scene_on(kind)
 	Keys.clear(); if G.hero and G.hero.is_inside_tree(): G.hero.lock = null
 	if kind == "talk": _open_talk()
 	elif kind == "scene":
@@ -60,7 +60,7 @@ func play(n: String, with: Actor = null) -> void:
 		if kind == "paint" and was != "paint" and G.ui: G.ui.black(0.0, 1.6 * pace())      # a painting is never shown in the dark
 		was = kind; n = await _run(n)
 	if G.hero and is_instance_valid(G.hero): G.hero.stand_easy(false)
-	await _close(); on = false; G.busy -= 1; if G.ui: G.ui.scene_off()
+	await _close(); on = false; G.let_go("scene"); if G.ui: G.ui.scene_off()
 	Keys.clear(); over.emit(node)
 
 func _run(n: String) -> String:
@@ -154,8 +154,8 @@ func _find(who: String) -> Actor:
 	match who:
 		"hollis": return G.hero
 		"wren": return G.wren
-	for n in Npc.list: if n.who == who: return n
-	for f in Foe.list: if f.kind_id == who and not f.dead: return f
+	for n in Npc.list: if n.who == who and not n.is_queued_for_deletion(): return n
+	for f in Foe.list: if f.kind_id == who and not f.dead and not f.is_queued_for_deletion(): return f
 	if talk_to and is_instance_valid(talk_to) and kind == "talk" and who != "hollis" and who != "wren": return talk_to
 	return null
 
@@ -261,13 +261,18 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 
 func _pt(f: Array, i: int) -> Vector3: var p := frame * Vector3(f[i], 0, f[i + 2]); p.y = frame.origin.y + f[i + 1]; return p
 
+## People on the move, and where they will stop: a picture of them is taken there.
+var going := {}
+func _where(a: Actor) -> Vector3: return going[a].origin if going.has(a) else a.global_position
+
 func _walk(w: Actor, to: Vector3, yaw: float, run: bool) -> void:
+	if not skip: going[w] = Transform3D(Basis(Vector3.UP, yaw), to)
 	w.body.stop(0.2); var v := 4.6 if run else 1.35; var p0 := w.global_position; var d := to - p0; d.y = 0.0; var T := maxf(d.length() / v, 0.05); if skip: w.global_position = to; w.facing = yaw; return
 	var t := 0.0; var dir := Actor.yaw_of(d)
 	while t < T and is_instance_valid(w) and on and not skip:
-		await get_tree().process_frame; if not is_instance_valid(w): return
+		await get_tree().process_frame; if not is_instance_valid(w): going.clear(); return
 		var dt := get_process_delta_time(); t += dt; var u := clampf(t / T, 0.0, 1.0); var p := p0.lerp(to, u); p.y = G.main.floor_at(p + Vector3(0, 1.2, 0)); w.global_position = p; w.facing = lerp_angle(w.facing, dir if u < 0.92 else yaw, 1.0 - exp(-dt * 9.0)); w.body.move_blend(Vector2(0, v * smoothstep(0.0, 0.25, minf(t, T - t))))
-	if is_instance_valid(w): w.body.move_blend(Vector2.ZERO); w.global_position = to; if skip: w.facing = yaw
+	going.erase(w); if is_instance_valid(w): w.body.move_blend(Vector2.ZERO); w.global_position = to; if skip: w.facing = yaw
 	var k := 0.0; while k < 0.5 and is_instance_valid(w) and on and not skip:
 		await get_tree().process_frame; k += get_process_delta_time(); if is_instance_valid(w): w.facing = lerp_angle(w.facing, yaw, 0.15)
 
@@ -310,30 +315,30 @@ func _fx(n: String, p: Vector3) -> void:
 
 # ------------------------------------------------------------------ the camera
 func _head(who: String) -> Vector3:
-	var a := _find(who); if a == null: return frame.origin + Vector3(0, 1.5, 0)
-	return a.head() - Vector3(0, 0.10, 0)
+	var a := _find(who); return _head_of(a) if a else frame.origin + Vector3(0, 1.5, 0)
 
 func _shot(k: String, a: PackedStringArray) -> void:
 	var w := _bring(a[0]) if a.size() else null; if w == null: return
-	var h := _head(a[0]); var tall: float = w.tall; var big := clampf(tall / 1.8, 0.85, 2.4); var f := w.dir(); var mate := _facing(a[0]); if a.size() > 1 and not a[1].is_valid_float(): mate = _bring(a[1])
-	var to := (mate.global_position - w.global_position) if mate and mate != w else f; to.y = 0.0; to = to.normalized() if to.length() > 0.1 else f; if f.dot(to) > 0.0: f = (f + to * 0.6).normalized()
+	var h := _head(a[0]); var org := _where(w); var tall: float = w.tall; var big := clampf(tall / 1.8, 0.85, 2.4); var f: Vector3 = going[w].basis.z if going.has(w) else w.dir(); var mate := _facing(a[0]); if a.size() > 1 and not a[1].is_valid_float(): mate = _bring(a[1])
+	var to := (_where(mate) - org) if mate and mate != w else f; to.y = 0.0; to = to.normalized() if to.length() > 0.1 else f; if f.dot(to) > 0.0: f = (f + to * 0.6).normalized()
 	var side := 1.0 if hash(a[0]) % 2 else -1.0; if mate: var ax := frame.basis.x; side = 1.0 if ax.dot(f.cross(Vector3.UP)) > 0.0 else -1.0
-	var r := f.cross(Vector3.UP) * side; var s := {t = 0.0, len = 9.0, f0 = 30.0, f1 = 30.0}; var lie := h.y - w.global_position.y < 0.7 * big
+	var lie: bool = w.body.cur == "lie" or h.y - org.y < 0.7 * big; if w.body.cur == "lie" and w.body.bones.has("head"): var z: Vector3 = (w.body.skel.global_basis * w.body.skel.get_bone_global_pose(w.body.bones.head).basis).z; z.y = 0.0; if z.length() > 0.2: f = z.normalized()
+	var r := f.cross(Vector3.UP) * side; var s := {t = 0.0, len = 9.0, f0 = 30.0, f1 = 30.0}
 	match k:
 		"close": s.p0 = h + (f * 1.45 + r * 0.62) * big + Vector3(0, 0.03, 0); s.p1 = s.p0 - f * 0.10 * big; s.l0 = h + r * 0.10 * big; s.l1 = s.l0; s.f0 = 29.0; s.f1 = 28.0
 		"push": s.p0 = h + (f * 2.5 + r * 0.8) * big + Vector3(0, 0.05, 0); s.p1 = h + (f * 1.15 + r * 0.38) * big; s.l0 = h - Vector3(0, 0.06, 0); s.l1 = h; s.f0 = 33.0; s.f1 = 28.0; s.len = 7.0
-		"low": s.p0 = w.global_position + (f * 2.9 + r * 1.0) * big + Vector3(0, 0.45, 0); s.p1 = s.p0 - f * 0.3; s.l0 = h - Vector3(0, 0.25 * big, 0); s.l1 = h - Vector3(0, 0.18 * big, 0); s.f0 = 38.0; s.f1 = 36.0
-		"wide": var d := float(a[1]) if a.size() > 1 and a[1].is_valid_float() else 5.0; d *= sqrt(big); s.p0 = w.global_position + (f * 0.82 + r * 0.62).normalized() * d + Vector3(0, 1.75 * sqrt(big), 0); s.p1 = s.p0 + r * -0.6 + f * -0.3; s.l0 = w.global_position + Vector3(0, tall * 0.55, 0); s.l1 = s.l0; s.f0 = 42.0; s.f1 = 40.0
+		"low": s.p0 = org + (f * 2.9 + r * 1.0) * big + Vector3(0, 0.45, 0); s.p1 = s.p0 - f * 0.3; s.l0 = h - Vector3(0, 0.25 * big, 0); s.l1 = h - Vector3(0, 0.18 * big, 0); s.f0 = 38.0; s.f1 = 36.0
+		"wide": var d := float(a[1]) if a.size() > 1 and a[1].is_valid_float() else 5.0; d *= sqrt(big); s.p0 = org + (f * 0.82 + r * 0.62).normalized() * d + Vector3(0, 1.75 * sqrt(big), 0); s.p1 = s.p0 + r * -0.6 + f * -0.3; s.l0 = org + Vector3(0, tall * 0.55, 0); s.l1 = s.l0; s.f0 = 42.0; s.f1 = 40.0
 		"two":
-			var b := mate if mate else w; var mid := (h + _head_of(b)) * 0.5; var gap := maxf(w.dist(b), 0.8); var n := to.cross(Vector3.UP); if n.dot(frame.basis.z) < 0.0 and absf(n.dot(frame.basis.z)) > 0.2: n = -n
+			var b := mate if mate else w; var mid := (h + _head_of(b)) * 0.5; var gap := maxf(org.distance_to(_where(b)), 0.8); var n := to.cross(Vector3.UP); if n.dot(frame.basis.z) < 0.0 and absf(n.dot(frame.basis.z)) > 0.2: n = -n
 			var d := clampf(gap * 1.15 + 1.6, 2.6, 7.5); s.p0 = mid + n * d + to * 0.5 + Vector3(0, 0.05, 0); s.p1 = s.p0 - n * 0.35; s.l0 = mid - Vector3(0, 0.12, 0); s.l1 = s.l0; s.f0 = 36.0; s.f1 = 35.0
 		"over":
 			var b := mate if mate else w; var hb := _head_of(b); var d := hb - h; d.y = 0; d = d.normalized(); var q := d.cross(Vector3.UP) * side; s.p0 = h - d * 0.95 * big + q * 0.46 * big + Vector3(0, 0.12, 0); s.p1 = s.p0 + d * 0.06; s.l0 = hb - q * 0.05; s.l1 = s.l0; s.f0 = 34.0; s.f1 = 33.0
-	if lie and k in ["close", "push"]: s.p0.y = maxf(s.p0.y, h.y + 0.55); s.p1.y = maxf(s.p1.y, h.y + 0.45)
+	if lie and k in ["close", "push"]: s.p0 = h + f * (1.15 if k == "close" else 1.9) + r * 0.22 + Vector3(0, 0.42 if k == "close" else 0.75, 0); s.p1 = h + f * 1.02 + r * 0.18 + Vector3(0, 0.36, 0); s.l0 = h; s.l1 = h
 	s.dof = k in ["close", "push", "over"]; for q in ["p0", "p1"]: s[q] = _clear(s.l0, s[q])
 	shot = s
 
-func _head_of(a: Actor) -> Vector3: return a.head() - Vector3(0, 0.10, 0)
+func _head_of(a: Actor) -> Vector3: return a.head() + _where(a) - a.global_position - Vector3(0, 0.10, 0)
 
 ## Keep the lens out of walls and the ground.
 func _clear(from: Vector3, p: Vector3) -> Vector3:

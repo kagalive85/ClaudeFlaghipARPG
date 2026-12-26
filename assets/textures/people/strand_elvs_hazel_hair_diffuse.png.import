@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vanqikgi4bsl"
-path.s3tc="res://.godot/imported/strand_long2_alpha7.png-5b4abac6fb194bbed8c49397f91cd197.s3tc.ctex"
+uid="uid://jx1liq2vl44m"
+path.s3tc="res://.godot/imported/strand_elvs_hazel_hair_diffuse.png-4aa93a5ece3ea206b4dd2448476f4467.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/people/strand_long2_alpha7.png"
-dest_files=["res://.godot/imported/strand_long2_alpha7.png-5b4abac6fb194bbed8c49397f91cd197.s3tc.ctex"]
+source_file="res://assets/textures/people/strand_elvs_hazel_hair_diffuse.png"
+dest_files=["res://.godot/imported/strand_elvs_hazel_hair_diffuse.png-4aa93a5ece3ea206b4dd2448476f4467.s3tc.ctex"]
 
 [params]
 

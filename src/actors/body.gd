@@ -52,7 +52,8 @@ var mouth_to := {}
 var blink_t := 2.0
 var mood := {}
 var base_clip := "idle"
-var size := 1.0             # leg length against the hero's, so borrowed clips keep their feet on the ground
+const HIPS := 1.033         # how high the hero carries his hips; the clips were cut for him
+var size := 1.0             # leg length against the hero's, so borrowed clips keep everybody's feet on the ground
 
 static func boot() -> void:
 	if tables.size(): return
@@ -85,9 +86,11 @@ static func create(model: String, opts := {}) -> Body:
 
 func _build(path: String, opts: Dictionary) -> void:
 	dye = opts.get("dye", {}); var s: Node = load(path).instantiate(); skel = s.find_child("Skeleton3D", true, false); if skel == null: skel = _find_skel(s)
-	var holder := skel.get_parent(); skel.owner = null; holder.remove_child(skel); add_child(skel); skel.name = "Skeleton3D"; skel.motion_scale = size; s.queue_free()
+	var holder := skel.get_parent(); skel.owner = null; holder.remove_child(skel); add_child(skel); skel.name = "Skeleton3D"; s.queue_free()
 	for c in skel.get_children(): if c is MeshInstance3D: _adopt(c)
 	for i in skel.get_bone_count(): bones[skel.get_bone_name(i)] = i
+	if family == "human" and bones.has("pelvis"): size = skel.get_bone_global_rest(bones.pelvis).origin.y / HIPS
+	skel.motion_scale = size
 	player = AnimationPlayer.new(); player.name = "Player"; add_child(player); player.root_node = NodePath(".."); player.add_animation_library("", library(family, opts.get("clips", []))); player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; player.deterministic = false
 	if family != "human" and not opts.has("gait"):
 		opts.gait = {Vector2.ZERO: "idle"}
@@ -208,6 +211,8 @@ func tick(dt: float) -> void:
 	if graph.has_node("air"): air_w = move_toward(air_w, air_to, dt * 7.0); tree.set("parameters/air_mix/blend_amount", smoothstep(0.0, 1.0, air_w))
 	for k in 2: tree.set("parameters/s%d/scale" % k, cur_speed if k == slot else 0.6)
 	mix = move_toward(mix, float(slot), dt * mix_rate); tree.set("parameters/ab/blend_amount", smoothstep(0.0, 1.0, mix)); act_w = move_toward(act_w, act_to, dt * act_rate); tree.set("parameters/act/blend_amount", smoothstep(0.0, 1.0, act_w))
+	# A chair or a bed is as high as it is, whoever uses it.
+	var seated := cur in ["sit_chair", "sit_talk", "sit_down", "lie"]; if seated or skel.motion_scale != size: skel.motion_scale = move_toward(skel.motion_scale, 1.0 if seated else size, dt * 2.4)
 	if graph.has_node("up"): up_w = move_toward(up_w, up_to, dt * 6.0); tree.set("parameters/up/blend_amount", smoothstep(0.0, 1.0, up_w)); up_t += d; if up_cur != "" and up_t > up_len - 0.15: stop_upper()
 	tree.advance(d)
 	if cur != "":

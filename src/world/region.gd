@@ -198,7 +198,7 @@ func water_at(x: float, z: float) -> float:
 
 # ------------------------------------------------------------------ plants and scattered pieces
 func _plants() -> void:
-	var L: Dictionary = LOOK.get(data.get("ground", id), LOOK.amberwold); _ramp("Leaves_TwistedTree", L.ramp); _ramp("Leaves_NormalTree", L.ramp2); _ramp("LeavesHedge", L.get("hedge", ["4a7026", "6f8a30", "a39a3a"])); _ramp("HedgeWall", L.get("hedge", ["4a7026", "6f8a30", "a39a3a"])); _ramp("Leaves", L.get("leaf", ["db5c1a", "eda82e", "9e2b14"])); _ramp("Flowers", L.get("petal", ["ffffff", "ffffff", "ffffff"])); Kit.mat("Flowers").set_shader_parameter("own_colour", 0.12 if L.has("petal") else 1.0); Kit.mat("Rocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); Kit.mat("PathRocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); for rk in ["Rocks", "PathRocks"]: Kit.mat(rk).set_shader_parameter("own", L.get("own", 0.35)); Kit.mat(rk).set_shader_parameter("moss", L.get("moss", 0.75))
+	var L: Dictionary = LOOK.get(data.get("ground", id), LOOK.amberwold); _ramp("Leaves_TwistedTree", L.ramp); _ramp("Leaves_NormalTree", L.ramp2); _ramp("LeavesHedge", L.get("hedge", ["4a7026", "6f8a30", "a39a3a"]), 2.1); _ramp("HedgeWall", L.get("hedge", ["4a7026", "6f8a30", "a39a3a"]), 0.85); _ramp("Leaves", L.get("leaf", ["db5c1a", "eda82e", "9e2b14"])); _ramp("Flowers", L.get("petal", ["ffffff", "ffffff", "ffffff"])); Kit.mat("Flowers").set_shader_parameter("own_colour", 0.12 if L.has("petal") else 1.0); Kit.mat("Rocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); Kit.mat("PathRocks").set_shader_parameter("tint", Color(L.rock).lightened(0.25)); for rk in ["Rocks", "PathRocks"]: Kit.mat(rk).set_shader_parameter("own", L.get("own", 0.35)); Kit.mat(rk).set_shader_parameter("moss", L.get("moss", 0.75))
 	if data.has("pine"): _ramp("Leaves_Pine", data.pine)
 	else: _ramp("Leaves_Pine", ["5f6a2a", "4a5c2c", "7a6a26"])
 	var fb := raw("fields.bin"); var cnt := 0
@@ -211,7 +211,9 @@ func _plants() -> void:
 	for it in data.items: if String(it.k).begins_with("nature/"): _plant(it.k, it.x, it.z, it.r, it.s, it.get("tint", 0.5), it.get("y", 0.0))
 	await _flush()
 
-func _ramp(m: String, r: Array) -> void: var s: ShaderMaterial = Kit.mat(m); for i in 3: s.set_shader_parameter(["ramp_a", "ramp_b", "ramp_c"][i], Color(r[i]))
+func _ramp(m: String, r: Array, gain := 1.0) -> void:
+	var s: ShaderMaterial = Kit.mat(m)
+	for i in 3: var c := Color(r[i]).srgb_to_linear() * gain; s.set_shader_parameter(["ramp_a", "ramp_b", "ramp_c"][i], Color(minf(c.r, 0.9), minf(c.g, 0.9), minf(c.b, 0.9)).linear_to_srgb())
 
 const CELL := 64.0
 func _plant(k: String, x: float, z: float, yaw: float, s: float, tint: float, sink: float) -> void:

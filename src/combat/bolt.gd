@@ -90,6 +90,7 @@ func _wall(r: Dictionary) -> void:
 
 func pop() -> void:
 	if gone: return
+	if not is_instance_valid(src): src = null      # whoever threw it may be gone by now
 	gone = true; var k := kind(); if o.get("blast", 0.0) > 0.0: if team == 0: Hazards.burst(global_position, o.blast, o.get("mul", 1.0) * 0.6, k, src, {path = o.get("path", "")})
 	else: Hazards.foe_burst(global_position, o.blast, o.get("dmg", 8.0), k, src, o)
 	elif o.get("look", "orb") == "orb": Vfx.puff("burst", global_position, k, {k = 0.7}); Vfx.light(global_position, Vfx.hue(k), 3.0, 4.0, 0.2)

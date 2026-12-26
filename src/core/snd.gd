@@ -134,6 +134,9 @@ static func hush(k: float) -> void: quiet_to = k       # scenes lower the music 
 
 static func tick(dt: float) -> void:
 	if host == null: return
+	# Wait for the mixer to finish its step, once a frame. The engine frees a sound's old routing two frames after replacing it, without asking whether
+	# the mixing thread is still reading it; after this line it cannot be.
+	AudioServer.lock(); AudioServer.unlock()
 	var pool: String = tunes.get(tune, {}).get("fight", ""); var want := 1.0 if pool != "" and G.hero and is_instance_valid(G.hero) and Foe.attackers_near() else 0.0; hot = move_toward(hot, want, dt * (1.1 if want > 0.0 else 0.22)); if want > 0.0: cool = 0.0
 	duck = move_toward(duck, 1.0 if mouth.playing else 0.0, dt * 3.0); quiet = move_toward(quiet, quiet_to, dt * 0.8); var k0 := (1.0 - 0.45 * duck) * quiet; _war(pool, dt, k0)
 	for d in decks:

@@ -253,8 +253,8 @@ def skirt(pc, b, mat, z0, z1, prefix, count, segs, root="pelvis", gap=0.16, vent
     return H
 
 
-def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip=0.0, flare=0.02, folds_n=11, fold_amp=0.006, lining=None, seed=3, arm=0.55, z_top=None, ragged=0.0, thick=0.005):
-    """Shoulder cape. Rides the torso with a share of upper-arm motion, so lifting an arm lifts the cloth."""
+def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip=0.0, flare=0.02, folds_n=11, fold_amp=0.006, lining=None, seed=3, arm=0.92, z_top=None, ragged=0.0, thick=0.005):
+    """Shoulder cape. Follows the upper arms almost fully, so that no sleeve comes through it when an arm is raised."""
     L = L or shoulder_loft(b, z0=z0 - 0.02); t0 = L.t_at_z(z0); t1 = L.t_at_z(z_top or b.head("neck_01")[2] - 0.012)
 
     def lo(s):

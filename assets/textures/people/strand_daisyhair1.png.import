@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmri7cf3f63j4"
-path.s3tc="res://.godot/imported/strand_long_alpha7.png-530ab782a058ca8882bf492a35c9f266.s3tc.ctex"
+uid="uid://buoj1pavsbkns"
+path.s3tc="res://.godot/imported/strand_daisyhair1.png-2541224e3c859a90fe9b471f29054e0f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/people/strand_long_alpha7.png"
-dest_files=["res://.godot/imported/strand_long_alpha7.png-530ab782a058ca8882bf492a35c9f266.s3tc.ctex"]
+source_file="res://assets/textures/people/strand_daisyhair1.png"
+dest_files=["res://.godot/imported/strand_daisyhair1.png-2541224e3c859a90fe9b471f29054e0f.s3tc.ctex"]
 
 [params]
 

@@ -25,9 +25,8 @@ Landmarks, dungeons, creatures, clothes, weapons, relics and buildings were mode
 | Ground photographs, repainted: Forest Ground 04, Lichen Rock, Rock Face 03 | Rico Cilliers, [Poly Haven](https://polyhaven.com) | CC0 |
 | Ground photographs, repainted: Aerial Grass Rock, Burned Ground 01, Coast Sand 01, Coast Sand 03, Cobblestone Floor 04, Dry Ground 01, Forest Ground 04, Forest Leaves 02, Forest Leaves 04, Marble 01, Mossy Rock, Snow 02, Snow Field Aerial | Rob Tuytel, [Poly Haven](https://polyhaven.com) | CC0 |
 | Ground photographs, repainted: Mud Forest, Snow Floor | eye-candy.xyz, [Poly Haven](https://polyhaven.com) | CC0 |
-| Braid Bun, Braided Rows, 50s Updo, Lady Hippy Hair, Scruffy Beard | Elvaerwyn, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC BY 4.0 |
-| Alpha7 Long, Alpha7 Long 2 | punkduck, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC BY 4.0 |
-| Curly 01 | o4saken, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC BY 4.0 |
+| Braid Bun, Braided Rows, 50s Updo, Hazel Hair, Daisy Hair, Lady Hippy Hair, Scruffy Beard; two French Braids (CC0) | Elvaerwyn, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC BY 4.0 |
+| Curly 01, adapted by punkduck | o4saken, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC BY 4.0 |
 | Full Beard; Beard Sigmund (CC0) | grinsegold, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC BY 4.0 |
 | Hair 01, 02 and 05 | culturalibre, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC0 |
 | Viking Beard, Bun | Rehman Polanski, [MakeHuman community](https://static.makehumancommunity.org/assets/assetpacks.html) | CC0 |

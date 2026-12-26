@@ -31,8 +31,8 @@ static func start(at: int) -> void:
 static func has(k: String, def_ = null): return now.on.get(k, def_) if now and is_instance_valid(now) else def_
 
 func _ready() -> void:
-	var m := G.region.mark("toll_ring"); home = m.origin; G.busy += 1; await G.ui.black(1.0, 0.5); G.main.put_hero(m); if G.main.with_wren(): G.wren.global_position = home + m.basis.z * -3.0; G.wren.reset_physics_interpolation()
-	G.main.war = true; G.busy -= 1; await G.ui.black(0.0, 0.6); G.dir.bark("toll.start"); await get_tree().create_timer(2.0, false).timeout; _wave()
+	var m := G.region.mark("toll_ring"); home = m.origin; G.hold("toll"); await G.ui.black(1.0, 0.5); G.main.put_hero(m); if G.main.with_wren(): G.wren.global_position = home + m.basis.z * -3.0; G.wren.reset_physics_interpolation()
+	G.main.war = true; G.let_go("toll"); await G.ui.black(0.0, 0.6); G.dir.bark("toll.start"); await get_tree().create_timer(2.0, false).timeout; _wave()
 
 func _wave() -> void:
 	busy = true; Snd.ui("bell_wrong" if wave % 5 else "toll_full"); G.ui.banner("Bell %d" % wave, "of fifteen" if wave <= 15 else "and on"); Snd.music("boss_beast" if wave % 5 == 0 else "arena", 1.0); await get_tree().create_timer(1.6, false).timeout
@@ -66,9 +66,9 @@ func _process(_dt: float) -> void:
 func _next() -> void:
 	await get_tree().create_timer(2.2, false).timeout; if not is_inside_tree(): return
 	if wave % 3 == 0:
-		var K := OMEN.keys(); K.shuffle(); K = K.slice(0, 3); G.busy += 1; Engine.time_scale = 1.0; var pick := [-1]; G.ui.painting(""); G.ui.banner("Choose an omen", "it stays until the end"); G.ui.choices(K.map(func(k): return "%s. %s" % [OMEN[k][0], OMEN[k][1]]) + ["Enough. Take the winnings and go."], func(i): pick[0] = i); if G.bot: pick[0] = 0
+		var K := OMEN.keys(); K.shuffle(); K = K.slice(0, 3); G.hold("omen"); Engine.time_scale = 1.0; var pick := [-1]; G.ui.painting(""); G.ui.banner("Choose an omen", "it stays until the end"); G.ui.choices(K.map(func(k): return "%s. %s" % [OMEN[k][0], OMEN[k][1]]) + ["Enough. Take the winnings and go."], func(i): pick[0] = i); if G.bot: pick[0] = 0
 		while pick[0] < 0: await get_tree().process_frame
-		G.ui.choices([], Callable()); G.busy -= 1; Keys.clear(); if pick[0] >= 3: _end(true); return
+		G.ui.choices([], Callable()); G.let_go("omen"); Keys.clear(); if pick[0] >= 3: _end(true); return
 		for k in OMEN[K[pick[0]]][2]: on[k] = float(on.get(k, 1.0)) * OMEN[K[pick[0]]][2][k] if k in ["dmg", "take", "rate", "ab", "toll", "pay", "breath"] else OMEN[K[pick[0]]][2][k]
 		Actor.rate = float(on.get("rate", 1.0))
 	wave += 1; _wave()

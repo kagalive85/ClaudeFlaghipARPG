@@ -286,6 +286,7 @@ func _atk(dt: float) -> void:
 	if mv.k == "hit" and before and tgt: var g = dist(tgt) - tgt.radius - mv.get("reach", def.get("reach", 2.0)) * 0.7; if g > 0.0 and t > mv.hs * 0.45: v += dir() * minf(g / 0.22, mv.get("step", 9.0))
 	if mv.has("run"): Moves.run(self, mv, dt)
 	else: glide(v * minf(1.0, slowed() + 0.4), dt)
+	if not mv.has("hs"): return            # ran into something, or was thrown off: this attack is over
 	if t >= mv.hs and not mv.did: mv.did = true; Snd.at("swing_" + ("great" if big or mv.get("po", 20) > 35 else "light"), chest(), -6.0, 0.12); Moves.strike(self, mv)
 	if mv.k == "hit":
 		var on_: bool = t > mv.hs - 0.08 and t < mv.he + 0.05; for q in trails: q.on = on_
@@ -293,6 +294,7 @@ func _atk(dt: float) -> void:
 			var n: int = mv.get("n", 1); var p := clampi(int((t - mv.hs) / maxf((mv.he - mv.hs) / n, 0.01)), 0, n - 1); if p != mv.pass_: mv.pass_ = p; mv.struck.clear()
 			for a in Actor.in_cone(self, mv.get("reach", def.get("reach", 2.0)) + radius, mv.get("arc", 1.0), 2.2 + tall * 0.3):
 				if not mv.struck.has(a): mv.struck[a] = 1; Hits.foe_hit(self, a, {dmg = dmg * mv.get("d", 1.0), kind = mv.get("el", "phys"), poise = mv.get("po", 18.0), push = dir() * mv.get("shove", 4.0), launch = mv.get("launch", 0.0), heavy = mv.get("po", 18.0) >= 34.0, red = mv.get("red", false), status = _stat(mv), at = a.chest().lerp(chest(), 0.3)})
+	if not mv.has("cancel"): return        # parried
 	if mv.has("until"):
 		if mv.t > mv.until: _done()
 	elif t >= mv.cancel: _done()

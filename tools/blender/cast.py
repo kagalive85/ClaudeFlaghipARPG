@@ -36,6 +36,7 @@ class Ctx:
 
 def make(name):
     t0 = time.time(); sp = CAST[name]; clear_scene()
+    if os.environ.get("TRY_HAIR"): sp["hair"] = os.environ["TRY_HAIR"]  # for trying a style on before writing it down
     h = make_body(dict(sp["macro"]), sp.get("face")); parts = {}
     A.TargetService.bake_targets(h)
 

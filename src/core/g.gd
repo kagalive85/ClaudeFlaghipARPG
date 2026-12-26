@@ -26,6 +26,10 @@ static var dir = null         # Director
 static var s := {}            # everything that is saved
 static var opt := {}          # settings
 static var busy := 0          # above zero while a scene or menu holds the world
+static var holds := {}        # who is holding it
+static func hold(k: String) -> void: busy += 1; holds[k] = int(holds.get(k, 0)) + 1
+static func let_go(k: String) -> void:
+	busy = maxi(0, busy - 1); holds[k] = int(holds.get(k, 0)) - 1; if holds[k] <= 0: holds.erase(k)
 static var bot := false       # automatic playthrough
 static var bot_pick := Callable()
 

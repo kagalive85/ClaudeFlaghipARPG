@@ -379,7 +379,7 @@ func npc(w: String) -> Dictionary:
 	match w:
 		"pell": return {model = "pell", title = "Pell", node = "x"} if (pr >= 2 and pr < 4) or fd >= 9 else {}
 		"pell_square": return {model = "pell", title = "Pell", node = "x", who = "pell"} if fd in [1, 2, 3, 5, 6] else {}
-		"tansy": return {model = "tansy", title = "Mother Tansy", node = "x", pose = "lie", still = true} if fd < 7 else {}
+		"tansy": return {model = "tansy", title = "Mother Tansy", node = "x", pose = "lie", still = true, at = Vector3(0.30, 0.13, -0.62), cover = "make/quilt_over"} if fd < 7 else {}
 		"baker": return {model = "folk_f1", title = "Marga", node = "x", pose = "idle"}
 		"tobin": return {model = "folk_m1", title = "Tobin", node = "x", pose = "sit_ground"} if G.q("warm_bread") == 1 else {}
 		"duellist_a": return {model = "duellist", title = "Cass", node = "x"} if fd >= 1 and int(G.flag("duel_end")) != 3 else {}

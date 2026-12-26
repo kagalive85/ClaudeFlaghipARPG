@@ -42,7 +42,7 @@ static func end(n: Node, t: float) -> void: if n.is_inside_tree(): n.get_tree().
 static func leaves(at: Vector3, kind := "leaf", n := 14, dir := Vector3.UP, power := 1.0) -> void:
 	if root == null: return
 	var B: Array = BLOOD.get(kind, BLOOD.leaf); var key := "leaves|%s|%d" % [kind, n]
-	if not made.has(key): made[key] = Fx.parts({n = n, life = 1.7, vel = [1.6, 6.5], spread = 55.0, grav = Vector3(0, -4.0, 0), size = [0.07, 0.18] if B[0] != "dot" else [0.03, 0.08], tex = B[0], mode = "lit" if kind in ["leaf", "petal", "moss", "gold"] else "add" if kind == "sand" else "mix", vary = B[1], cols = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)], once = true, explode = 0.97, spin = 420.0, drag = 3.2, turb = 2.0, radius = 0.15, soft = 0.0, reach = 8.0})
+	if not made.has(key): made[key] = Fx.parts({n = n, life = 1.7, vel = [1.6, 6.5], spread = 55.0, grav = Vector3(0, -4.0, 0), size = [0.07, 0.18] if B[0] != "dot" else [0.03, 0.08], tex = B[0], mode = "lit" if kind in ["leaf", "petal", "moss"] else "add" if kind == "sand" else "mix", vary = B[1], cols = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)], once = true, explode = 0.97, spin = 420.0, drag = 3.2, turb = 2.0, radius = 0.15, soft = 0.0, reach = 8.0})
 	var p: GPUParticles3D = made[key].duplicate(0); root.add_child(p); p.global_position = at; p.global_basis = Basis(Quaternion(Vector3.UP, (dir + Vector3(0, 0.35, 0)).normalized())); p.scale = Vector3.ONE * power; p.emitting = true; end(p, 2.8)
 
 static func light(at: Vector3, c: Color, e := 4.0, r := 6.0, t := 0.25) -> void:

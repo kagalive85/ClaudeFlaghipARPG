@@ -213,7 +213,7 @@ func _npc() -> void:
 	var q: Dictionary = {model = it.model, title = "", pose = it.get("pose", "idle"), still = true, freeze = it.get("freeze", 0.0)} if it.has("model") else G.main.quests.npc(w) if G.main else {}; reach = 0.0; if q.is_empty(): return
 	parts_.coming = 1; q.salt = hash(Vector2i(int(global_position.x), int(global_position.z))); if it.has("dye"): q.dye = it.dye
 	var n := Npc.make(w, q.model, q); n.set_meta("thing", self); if q.has("verb"): n.set_meta("verb", q.verb)
-	(G.main.stage if G.main else get_parent()).add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_position + Vector3(0, 0.05, 0), global_basis.get_euler().y); n.shown = shown; n.visible = shown; parts_.npc = n; parts_.erase("coming")
+	(G.main.stage if G.main else get_parent()).add_child.call_deferred(n); await n.ready; if is_instance_valid(self) and is_inside_tree(): n.place(global_transform * (q.get("at", Vector3(0, 0.05, 0)) as Vector3), global_basis.get_euler().y); n.shown = shown; n.visible = shown; parts_.npc = n; parts_.erase("coming"); if q.has("cover") and Kit.has(q.cover): var c := Kit.spawn(q.cover); n.add_child(c); c.transform = Transform3D(global_basis, global_position - n.global_position)
 
 ## Sanctuary buildings: a ruin until they are rebuilt.
 func _sanct() -> void:

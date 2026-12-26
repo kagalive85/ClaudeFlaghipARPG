@@ -29,6 +29,7 @@ static func pmat(k: String, mode := "mix", bill := true, soft := 0.4) -> Standar
 	var key := [k, mode, bill]; if mat_cache.has(key): return mat_cache[key]
 	var m := StandardMaterial3D.new(); m.albedo_texture = sprite(k); m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if mode != "lit" else BaseMaterial3D.SHADING_MODE_PER_PIXEL; m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if mode == "add": m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.disable_fog = true
+	if mode == "lit" and k in ["leaf", "petal", "maple"]: m.backlight_enabled = true; m.backlight = Color(0.7, 0.7, 0.7)   # leaves let the light through
 	if bill: m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.billboard_keep_scale = true
 	if soft > 0.0: m.proximity_fade_enabled = true; m.proximity_fade_distance = soft
 	mat_cache[key] = m; return m

@@ -86,6 +86,7 @@ func _process(dt0: float) -> void:
 		if slow_t <= 0.0: Engine.time_scale = 1.0
 	elif Engine.time_scale < 1.0 and not get_tree().paused: Engine.time_scale = minf(1.0, Engine.time_scale + dt * 5.0)
 	if not playing or loading or G.hero == null: return
+	_watch(dt)
 	if Keys.tap("pause", 0.2) and not G.dir.on and G.busy == 0: G.ui.open("pause"); return
 	for k in {"bag": "bag", "skills": "skills", "journal": "journal", "map": "map", "codex": "codex", "photo": "photo"}: if Keys.tap(k, 0.2) and G.busy == 0 and not G.dir.on: G.ui.open(k); return
 	if sight_t > 0.0: sight_t -= dt; if sight_t <= 0.0: _sight(false)
@@ -93,6 +94,13 @@ func _process(dt0: float) -> void:
 	zone_t -= dt; if zone_t <= 0.0: zone_t = 0.3; _zones(); quests.tick()
 	save_t += dt; if save_t > 150.0 and calm(): save_t = 0.0; G.save()
 	_mood_music(); _govern(dt)
+
+## If something still holds the player's hands although nothing is going on, let go: better a small jump than a locked game.
+var held_t := 0.0
+func _watch(dt: float) -> void:
+	var u: Ui = G.ui; if G.busy == 0 or G.dir.on or u.page or u.choosing or u.asking or u.dying or u.title_on or G.holds.has("credits") or G.holds.has("bench"): held_t = 0.0; return
+	held_t += dt; if held_t < 12.0: return
+	held_t = 0.0; push_warning("hands freed, they were held by %s" % str(G.holds)); G.busy = 0; G.holds.clear(); u.black(0.0, 0.5)
 
 func calm() -> bool: return playing and not loading and not G.dir.on and G.busy == 0 and G.hero and not G.hero.dead and G.hero.fight_t > 12.0 and G.hero.is_on_floor() and not PLACES.get(G.s.region, {}).has("from")
 
@@ -126,7 +134,8 @@ func clear_stage() -> void:
 
 var slice_ms := 28.0           # how long the world may be built in one go before a frame is drawn
 func travel(region: String, mark := "", o := {}) -> void:
-	loading = true; playing = false; var P: Dictionary = PLACES[region]; G.busy += 1; Snd.hush_voice()
+	if loading: push_warning("already on the way, not going to %s as well" % region); return
+	loading = true; playing = false; var P: Dictionary = PLACES[region]; G.hold("travel"); Snd.hush_voice()
 	if G.hero and is_instance_valid(G.hero): G.s.hp = G.hero.hp; G.s.breath = G.hero.breath; G.s.toll = G.hero.toll
 	if o.get("dark", false): G.ui.fade.color.a = 1.0
 	else: await G.ui.loading(true, P)
@@ -144,7 +153,7 @@ func travel(region: String, mark := "", o := {}) -> void:
 	if not o.get("quiet", false): G.save()
 	# Hands off until the picture is there: otherwise a last press of the key walks straight back through the gate.
 	if not o.get("dark", false): await G.ui.loading(false, P)
-	G.busy -= 1; Keys.clear()
+	G.let_go("travel"); Keys.clear()
 	if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, P.sub)
 
 func put_hero(xf: Transform3D) -> void:
@@ -154,11 +163,11 @@ func put_hero(xf: Transform3D) -> void:
 var falling := false
 func fell_off() -> void:
 	if falling: return
-	falling = true; G.busy += 1; var h: Hero = G.hero; Snd.at("hero_hurt", h.head()); await G.ui.black(1.0, 0.35)
+	falling = true; G.hold("fall"); var h: Hero = G.hero; Snd.at("hero_hurt", h.head()); await G.ui.black(1.0, 0.35)
 	if is_instance_valid(h) and h == G.hero and h.is_inside_tree():
 		h.global_position = h.safe_at + Vector3(0, 0.1, 0); h.velocity = Vector3.ZERO; h.fall_from = h.global_position.y; h.hp = maxf(1.0, h.hp - h.max_hp * 0.15); h.body.stop(0.0); h.body.air_to = 0.0; h.go("move"); h.reset_physics_interpolation(); if G.cam: G.cam.snap()
 		if with_wren(): G.wren.global_position = h.global_position + Vector3(1.2, 0.1, 0)
-	G.busy -= 1; falling = false; G.ui.black(0.0, 0.7)
+	G.let_go("fall"); falling = false; G.ui.black(0.0, 0.7)
 
 ## Close the book. The save is written first; if the graphics driver then refuses to let go, a small thread makes sure the window does not hang about.
 func leave() -> void:

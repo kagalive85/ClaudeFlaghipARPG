@@ -181,17 +181,17 @@ func death() -> void:
 const RITE := ["Here is the earth that fed you.", "Here is the hand that knew you.", "Nothing is owed. Nothing is left undone.", "Go on ahead. I'll keep the lantern lit."]
 const WRONG := [["Here is the hat that fitted you.", "Here is the bill for the coffin."], ["Here is the hand that hit you.", "Here is the road you came by.", "Here is a list of your faults."], ["Nothing is owed, except the ferryman.", "Everything is forgiven, more or less.", "Something is owed. We'll send it on."], ["Mind the step. It's dark.", "Go on ahead. I'll catch you up.", "Go on. Before the kettle boils."]]
 func rite_words() -> int:
-	asking = true; G.busy += 1; var good := 0; var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; cards.add_child(c); Pen.full(c); var sw = Pen.Swash.new({"soft": 0.0}); c.add_child(sw); Pen.at(sw, cards.size.x * 0.5 - 760, cards.size.y - 560, 1520, 480); var v = Pen.vbox(6); c.add_child(v); v.custom_minimum_size.x = 1100; v.position = Vector2(cards.size.x * 0.5 - 550, cards.size.y - 520); v.add_child(Pen.text("Say the words", 26, Pen.GOLD, "sc", {mid = true, shade = true})); var said = Pen.vbox(2); v.add_child(said); var opts = Pen.vbox(4); v.add_child(opts); Pen.enter(v)
+	asking = true; G.hold("rite"); var good := 0; var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; cards.add_child(c); Pen.full(c); var sw = Pen.Swash.new({"soft": 0.0}); c.add_child(sw); Pen.at(sw, cards.size.x * 0.5 - 820, cards.size.y - 720, 1640, 640); var v = Pen.vbox(6); c.add_child(v); v.custom_minimum_size.x = 1100; v.position = Vector2(cards.size.x * 0.5 - 550, cards.size.y - 520); v.add_child(Pen.text("Say the words", 26, Pen.GOLD, "sc", {mid = true, shade = true})); var said = Pen.vbox(2); v.add_child(said); var opts = Pen.vbox(4); v.add_child(opts); Pen.enter(v)
 	for i in 4:
 		if i > 0 or G.s.rites.size() > 0:
 			Pen.clear(opts); var W: Array = WRONG[i].duplicate(); W.shuffle(); var L := [RITE[i]] + W.slice(0, 1 if G.s.rites.size() < 2 else 2); L.shuffle(); var pick := [""]
-			for t in L: var b = Pen.Btn.new(t, func(): pick[0] = t, {size = 27, mid = 1}); opts.add_child(b); Pen.enter(b)
+			for t in L: var b = Pen.Btn.new(t, func(): pick[0] = t, {size = 29, mid = 1}); opts.add_child(b); Pen.enter(b)
 			opts.get_child(0).grab_focus.call_deferred(); while pick[0] == "": await get_tree().process_frame
 			if pick[0] == RITE[i]: good += 1
 			else: Snd.ui("deny"); G.toast("Not quite. Dad's hand on your shoulder: \"%s\"" % RITE[i], "info")
 		Pen.clear(opts); var l = Pen.text(RITE[i], 30, Pen.PAPER, "fell_it", {mid = true, shade = true}); said.add_child(l); Pen.enter(l, 0.0, Vector2.ZERO, 0.6); G.dir.bark_q.clear(); var t := 0.0; for q in Tale.nodes.get("rite.%d" % (i + 1), {}).get("lines", []): t = Snd.say(q.who, q.id)
 		Snd.ui("rite_line", -6.0); await get_tree().create_timer(maxf(t, 1.5) + 0.2).timeout
-	var w := c.create_tween(); w.tween_property(c, "modulate:a", 0.0, 0.8); w.tween_callback(c.queue_free); asking = false; G.busy -= 1; Keys.clear(); return mini(good, 3)
+	var w := c.create_tween(); w.tween_property(c, "modulate:a", 0.0, 0.8); w.tween_callback(c.queue_free); asking = false; G.let_go("rite"); Keys.clear(); return mini(good, 3)
 
 ## The finishing ring: press as it closes on the mark.
 func timing(secs: float) -> bool: return await ring.run(secs)
@@ -215,7 +215,7 @@ class Timing extends Control:
 func open(n: String, arg = null) -> void:
 	if G.bot and n != "title": return
 	if page: page.queue_free(); page = null
-	else: G.busy += 1; Snd.ui("open")
+	else: G.hold("page"); Snd.ui("open")
 	var P: Page
 	match n:
 		"bag", "skills", "journal", "map", "codex": P = Book.new()
@@ -231,7 +231,7 @@ func _veil(on: bool, t: float) -> void:
 
 func close() -> void:
 	if page == null: return
-	var p = page; page = null; Snd.ui("close"); p.closed(); p.queue_free(); G.busy = maxi(0, G.busy - 1); get_tree().paused = false; _veil(false, 0.2); Snd.muffle(0.0); Keys.clear(); if G.hero and is_instance_valid(G.hero): G.hero.refresh()
+	var p = page; page = null; Snd.ui("close"); p.closed(); p.queue_free(); G.let_go("page"); get_tree().paused = false; _veil(false, 0.2); Snd.muffle(0.0); Keys.clear(); if G.hero and is_instance_valid(G.hero): G.hero.refresh()
 	hud.refresh(); hud.track(); if title_on: show_title()
 
 func _input(e: InputEvent) -> void:
@@ -248,4 +248,4 @@ func show_title() -> void:
 	title_on = true; if title_c: title_c.queue_free()
 	title_c = Title.new(); add_child(title_c); move_child(title_c, veil.get_index()); Pen.full(title_c); black(0.0, 1.2); hud.modulate.a = 0.0; Snd.music("title", 2.0); Snd.muffle(0.0)
 func hide_title() -> void: title_on = false; if title_c: title_c.queue_free(); title_c = null
-func credits(e := 0) -> void: var c := Credits.new(); c.ending = e; add_child(c); move_child(c, fade.get_index()); Pen.full(c); G.busy += 1; black(0.0, 2.0); await c.done; G.busy = maxi(0, G.busy - 1); c.queue_free(); Keys.clear()
+func credits(e := 0) -> void: var c := Credits.new(); c.ending = e; add_child(c); move_child(c, fade.get_index()); Pen.full(c); G.hold("credits"); black(0.0, 2.0); await c.done; G.let_go("credits"); c.queue_free(); Keys.clear()
