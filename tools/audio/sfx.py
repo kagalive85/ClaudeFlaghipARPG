@@ -467,6 +467,29 @@ def _(d): return hp(bed("falls", d, 1, 3).mean(1), 250)
 @amb("heart_loop", -8, 8.0)
 def _(d): y = speed(heart(), -2); return lay(*[(y, 0, k * 1.0) for k in range(int(d))], (np.zeros(int(d * SR), np.float32) + 1e-6, -80))[:int(d * SR)]
 
+# ================================================================ the small life of a place
+def cry(ids, i, hold=1.0, gap=0.35, low=250): E = [e for c in ids for e in sorted(events(clip(c), gap, -20, hold, least=0.05), key=lambda x: -np.abs(x).max())[:4]]; y = E[i % len(E)]; return hp(y / (np.abs(y).max() + 1e-6) * 0.7, low)
+WING = [(330963, 0.66, 0.95), (330967, 0.33, 0.85), (330965, 0.28, 0.80), (153277, 0.18, 0.85), (330964, 0.56, 0.85)]
+def beats(i, semis): c, a, d = WING[i % len(WING)]; y = part(clip(c), a, d); return hp(fade(speed(y / (np.abs(y).max() + 1e-6) * 0.7, semis), 0.006, 0.12), 140)
+@snd("hen", 7, -20)
+def _(i): return verb(trim(clip([233093, 233097, 233092, 233095][i])) if i < 4 else fade(hp(part(clip(200330), [2.0, 6.3, 10.0][i - 4], 1.3), 250), 0.03, 0.25), 0.5, 0.10)
+@snd("hen_fuss", 4, -13)
+def _(i): y = fade(hp([part(clip(316920), 0.0, 1.15), part(clip(155145), 4.35, 1.1), part(clip(155145), 11.05, 1.2), speed(part(clip(316920), 0.0, 1.15), 1.5)][i], 250), 0.004, 0.2); return verb(lay((y, 0), (beats(i, 2), -5, 0.05)), 0.6, 0.10)
+@snd("cock", 2, -12)
+def _(i): return verb(fade(hp(trim(clip([233160, 233161][i])), 220), 0.004, 0.2), 1.8, 0.22)
+@snd("crow", 5, -12)
+def _(i): return verb(fade(cry([389609, 54973], i, 0.9, 0.22, 320), 0.004, 0.08), 1.9, 0.24)
+@snd("flutter", 5, -14)
+def _(i): return verb(beats(i, -1.5), 0.6, 0.08)
+@snd("wren_song", 3, -16)
+def _(i): c, a, d, k = [(351649, 1.25, 3.9, 1), (164483, 2.12, 1.9, 4), (434024, 5.32, 1.6, 3)][i]; return verb(fade(hp(speed(part(clip(c), a, d), k), 1300), 0.01, 0.2), 1.2, 0.18)
+@amb("geese_loop", -10, 24.0)
+def _(d):
+    def far(c, k): y = hp(clip(c), 350); n = int(d * SR); y = np.concatenate([fade(y, 0.6, 0.6)] * (n // len(y) + 2)); y = np.roll(y, k)[:n]; return y / (level(y, 0.4).mean() + 1e-6) * 0.1
+    y = lay((far(425488, 0), 0), (far(201726, 5 * SR), -5), (far(425488, 11 * SR), -9)); return lp(verb(y, 2.6, 0.35)[:int(d * SR)], 4200)
+@amb("bees_loop", -20, 9.0)
+def _(d): y = clip(345793); n = int(d * SR); y = np.concatenate([y[:-int(0.6 * SR)], fade(y, 0.6, 0.6), fade(y, 0.6, 0.6)]); return hp(lay((y[:n], 0), (speed(np.roll(y, n // 3), 3)[:n], -6))[:n], 140)
+
 # ================================================================ writing it all out
 def make(name):
     f, n, v, o = R[name]; F = []; t_ = -14.0 if not o.get("loop") else -20.0

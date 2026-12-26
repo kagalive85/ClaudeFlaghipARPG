@@ -100,7 +100,7 @@ func build(which: String) -> void:
 	var hb := raw("height.bin").decompress(n * n * 2, FileAccess.COMPRESSION_DEFLATE); H.resize(n * n); var F := PackedFloat32Array(); F.resize(n * n)
 	for i in n * n: var v := hb.decode_u16(i * 2) / 65535.0; F[i] = v; H[i] = lo + v * (hi - lo)
 	tex.height = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, F.to_byte_array())); cover = Image.new(); cover.load_png_from_buffer(raw("cover.dat")); tex.cover = ImageTexture.create_from_image(cover); var gi := Image.new(); gi.load_png_from_buffer(raw("growth.dat")); tex.growth = ImageTexture.create_from_image(gi)
-	await breathe(); _terrain(); await breathe(); say("Letting the water in", 0.15); _water(); await breathe(); say("Planting the woods", 0.2); await _plants(); say("Raising roofs", 0.5); await _houses(); say("Setting things in their places", 0.75); await _items(); say("", 1.0); built.emit()
+	await breathe(); _terrain(); await breathe(); say("Letting the water in", 0.15); _water(); await breathe(); say("Planting the woods", 0.2); await _plants(); say("Raising roofs", 0.5); await _houses(); say("Setting things in their places", 0.75); await _items(); Critters.of(self); say("", 1.0); built.emit()
 
 ## Ground height. Indoors there is no height field, only the lowest floor.
 func h(x: float, z: float) -> float:
@@ -285,16 +285,21 @@ func _houses() -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = am; mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC; root.add_child(mi); root.add_child(body); add_child(root); things[root.name] = root; await breathe()
 
 # ------------------------------------------------------------------ props and interactive things
+## Where a thing stands and how. Fences and field walls follow the slope.
+func stand(it: Dictionary, slope := true) -> Transform3D:
+	var k: String = it.k; var s: float = it.s; var f := Basis(Vector3.UP, deg_to_rad(it.r)); var o := Vector3(it.x, h(it.x, it.z) + it.get("y", 0.0), it.z)
+	if not slope or not (k.contains("fence") or k.contains("Fence") or k.contains("drywall")): return Transform3D(f.scaled(Vector3(s, s, s)), o)
+	var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); return Transform3D(f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0)), o)
+
 func _items() -> void:
 	var batch := {}; var bodies := {}
 	for it in data.items:
 		var k: String = it.k; if k.begins_with("nature/"): continue
-		var y: float = h(it.x, it.z) + it.get("y", 0.0); var s: float = it.s; var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(it.r)).scaled(Vector3(s, s, s)), Vector3(it.x, y, it.z))
+		var s: float = it.s; var xf := stand(it, false)
 		if it.has("id") or it.has("g") or k.begins_with("play/") or k.begins_with("sanct/") or k.begins_with("great/"): _thing(it, xf); await breathe(); continue
 		if not Kit.has(k): continue
 		var c := Vector2i(floori(it.x / 96.0), floori(it.z / 96.0)); var key := [k, c]; if not batch.has(key): batch[key] = []
-		if k.contains("fence") or k.contains("Fence") or k.contains("drywall"): var f := Basis(Vector3.UP, deg_to_rad(it.r)); var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); xf.basis = f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0))
-		batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); if LAMP.has(k) and not data.has("indoor"): var q: Array = LAMP[k]; var p: Vector3 = xf * q[0]; _lamps([{x = p.x, y = p.y, z = p.z, c = q[1], e = q[2], r = q[3], f = q[4], sh = 0}])
+		xf = stand(it); batch[key].append(xf); _block(c, Kit.shape(k), xf, k, bodies); if LAMP.has(k) and not data.has("indoor"): var q: Array = LAMP[k]; var p: Vector3 = xf * q[0]; _lamps([{x = p.x, y = p.y, z = p.z, c = q[1], e = q[2], r = q[3], f = q[4], sh = 0}])
 		if FLAME.has(k): var fl := Fx.fire(FLAME[k][1] * s); fl.position = xf * FLAME[k][0]; add_child(fl)
 		await breathe()
 	for key in batch:
