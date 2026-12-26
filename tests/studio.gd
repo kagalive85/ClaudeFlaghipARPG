@@ -9,7 +9,7 @@ var bodies := []
 func v3(s: String) -> Vector3: var a := s.split(","); return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 func _ready() -> void:
-	load("res://tests/soft.gd").apply(get_viewport())
+	if not "--fine" in OS.get_cmdline_user_args(): load("res://tests/soft.gd").apply(get_viewport())   # --fine 1: shadows as on the real machine
 	var a := OS.get_cmdline_user_args(); var i := 0; out = a[0]; i = 1
 	while i < a.size():
 		if a[i].begins_with("--"): opt[a[i].substr(2)] = a[i + 1]; i += 2
@@ -17,6 +17,7 @@ func _ready() -> void:
 	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.20, 0.17, 0.16); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.55, 0.62, 0.80); env.ambient_light_energy = 0.55; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.15; env.ssao_enabled = true; env.ssil_enabled = false; env.glow_enabled = true; env.glow_intensity = 0.5
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-38, 38, 0); sun.light_color = Color(1.0, 0.86, 0.66); sun.light_energy = 2.1; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 20; add_child(sun)
+	if opt.has("fine"): sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 190.0; sun.directional_shadow_split_1 = 0.07; sun.directional_shadow_split_2 = 0.19; sun.directional_shadow_split_3 = 0.45; sun.directional_shadow_blend_splits = true; sun.light_angular_distance = 0.6; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-25, 200, 0); rim.light_color = Color(0.55, 0.72, 1.0); rim.light_energy = 1.1; add_child(rim)
 	for q in String(opt.get("off", "")).split(",", false):   # --off ssao,glow,sun,rim,sunshadow : to find out who is to blame
 		match q:

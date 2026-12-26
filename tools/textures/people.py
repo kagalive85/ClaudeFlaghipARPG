@@ -37,5 +37,7 @@ for k, n in need:
         fs = glob.glob(f"{D}/{k}/**/{n}.*", recursive=True); fs = [x for x in fs if x.lower().endswith((".png", ".tga", ".jpg"))]
         if not fs: print("missing", k, n); continue
         im = opened(fs[0]).convert("RGBA"); s = min(1024 if k in ("hair", "clothes") else 256, max(im.size)); r = s / max(im.size); bleed(im.resize((max(4, int(im.size[0] * r)) // 4 * 4, max(4, int(im.size[1] * r)) // 4 * 4), Image.LANCZOS)).save(f"{O}/strand_{n}.png")
-if not os.path.exists(f"{O}/teeth.png"): f = sorted(glob.glob(f"{D}/teeth/teeth_base/*.png"), key=os.path.getsize); Image.open(f[-1]).convert("RGB").resize((256, 256), Image.LANCZOS).save(f"{O}/teeth.png")
+if not os.path.exists(f"{O}/teeth.png"):   # lips and cheeks keep the day off everything but the front teeth: teeth_shade.png says how much gets there
+    f = sorted(glob.glob(f"{D}/teeth/teeth_base/*.png"), key=os.path.getsize); c = np.asarray(Image.open(f[-1]).convert("RGB").resize((256, 256), Image.LANCZOS), float); k = np.asarray(Image.open(os.path.join(R, "tools/textures/teeth_shade.png")).convert("L"), float)[..., None] / 255
+    Image.fromarray(np.clip(c * k ** np.array([0.80, 1.05, 1.10]), 0, 255).astype("uint8")).save(f"{O}/teeth.png")
 print(len(need), "pictures,", sum(os.path.getsize(x) for x in glob.glob(O + "/*")) // 1024, "KB")

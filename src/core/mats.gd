@@ -49,7 +49,7 @@ static func get_mat(name: String) -> Material:
 			if kind == "lashes": m.set_shader_parameter("gain", 1.0); m.set_shader_parameter("shine", 0.0); m.set_shader_parameter("cut", 0.25)
 			if kind == "brows": m.set_shader_parameter("shine", 0.15); m.set_shader_parameter("cut", 0.3)
 		"teeth":
-			m.shader = shader("skin"); m.set_shader_parameter("skin", tex("res://assets/textures/people/teeth")); m.set_shader_parameter("tint", Color(0.88, 0.84, 0.78)); m.set_shader_parameter("scatter", 0.2); m.set_shader_parameter("gloss", 0.8)
+			m.shader = shader("skin"); m.set_shader_parameter("skin", tex("res://assets/textures/people/teeth")); m.set_shader_parameter("tint", Color(0.80, 0.75, 0.68)); m.set_shader_parameter("scatter", 0.2); m.set_shader_parameter("gloss", 0.45); m.set_shader_parameter("inner", 1.0)
 		"crystal", "sunglass", "amber", "icewall": m = Kit.solid(name).duplicate(); m.set_shader_parameter("own_uv", 1.0)
 		"wing":
 			m.shader = shader("wing"); m.set_shader_parameter("base", Color(p[1])); m.set_shader_parameter("mark", Color(p[2]))

@@ -12,6 +12,7 @@ uniform float scatter = 0.45;
 uniform float gloss = 0.0;
 uniform vec3 veins : source_color = vec3(1.0, 0.7, 0.2);
 uniform float vein_amt = 0.0;
+uniform float inner = 0.0;   // teeth: only light from about where we look from gets in between the lips
 varying vec3 wpos;
 varying vec4 chan;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_srgb(COLOR.rgb), COLOR.a); }
@@ -29,6 +30,7 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR / 3.14159; L *= ATTENUATION / (1.0 + 0.34 * max(max(L.r, max(L.g, L.b)) - 1.2, 0.0));   // strong sun does not burn a face out
+	float open_ = mix(mix(0.05, 1.0, smoothstep(0.0, 0.24, chan.r)), pow(clamp(dot(LIGHT, VIEW) * 0.5 + 0.5, 0.0, 1.0), 3.0), inner); L *= open_;   // what a hat or a collar covers stays covered
 	vec3 w = clamp((vec3(ndl) + vec3(0.42, 0.20, 0.12)) / vec3(1.42, 1.20, 1.12), 0.0, 1.0); DIFFUSE_LIGHT += w * w * (1.55 - 0.55 * w) * L;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh) * 0.75 + ggx(NORMAL, VIEW, LIGHT, ROUGHNESS * 0.6, ldh) * 0.25; SPECULAR_LIGHT += s * (0.03 + 0.97 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh) * 0.75 + ggx(NORMAL, VIEW, LIGHT, ROUGHNESS * 0.6, ldh) * 0.25; SPECULAR_LIGHT += s * (0.03 + 0.97 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * open_ * mix(smoothstep(0.15, 0.75, chan.r), 1.0, inner);   // no glints from the crease between the lips
 }

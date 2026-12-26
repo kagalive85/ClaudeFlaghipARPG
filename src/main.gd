@@ -81,6 +81,7 @@ func slow(s: float, secs: float) -> void:
 
 func _process(dt0: float) -> void:
 	var dt := dt0 / maxf(Engine.time_scale, 0.01); Keys.tick(dt0); Snd.tick(dt)
+	if Engine.max_fps == 20 and DisplayServer.window_is_focused(): Engine.max_fps = int(G.opt.fps)   # in case Windows never says that we are back
 	if slow_t > 0.0:
 		slow_t -= dt; Engine.time_scale = lerpf(Engine.time_scale, slow_s, 1.0 - exp(-dt * 30.0))
 		if slow_t <= 0.0: Engine.time_scale = 1.0
