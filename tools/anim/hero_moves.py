@@ -205,10 +205,10 @@ move("sit_ground", [(0, dict(SGR)), (1.8, dict(ch=(28.4, 1, 0), hd=(5, 3, 0), sh
 move("sit_ground_talk", [(0, dict(SGR)), (0.7, dict(R=(0.22, -0.14, 0.38), ch=(25, 3, 0), hd=(1, -3, 1))), (1.5, dict(R=(0.25, -0.11, 0.36), hd=(0, -4, 1))), (2.4, dict(R=(0.10, -0.21, 0.40), ch=(28, 0, 0), hd=(5, 1, 0))), (3.2, dict(R=(0.18, -0.17, 0.40), ch=(26, 2, 0), hd=(2, 3, -2))), (4.0, dict(R=(0.17, -0.18, 0.40))), (5.2, dict(SGR))], SGR, {}, loop=True)
 # ---- the year wheel: Wren's knees give way, and Hollis holds her. He sits on his heels, she lies across his lap with her head on his right arm.
 # In his frame her hips are 0.30 to his left and 0.28 in front of him, and she faces his left.
-CR = dict(hip=(0, -0.735, -0.18), hrot=(10, 0, 0), ch=(24, 5, 3), hd=(33, 14, 7), lf=(-0.14, 0.02, -0.40, -8), rf=(0.14, 0.02, -0.42, 8), toe=(62, 64), R=(0.04, -0.305, 0.42), L=(-0.17, -0.325, 0.36), W=None, polR=(1.0, -0.45, 0.25), polL=(-1.0, -0.35, 0.0))
-move("cradle", [(0, dict(CR)), (2.1, dict(ch=(26, 5, 3), hd=(36, 14, 8), sh=(1.5, 1.5))), (4.2, dict(CR, sh=(0, 0)))], CR, {}, loop=True)
+CR = dict(hip=(0, -0.735, -0.20), hrot=(9, 0, 0), ch=(18, 5, 3), hd=(23, 14, 6), lf=(-0.14, 0.02, -0.40, -8), rf=(0.14, 0.02, -0.42, 8), toe=(62, 64), R=(0.04, -0.33, 0.45), L=(-0.17, -0.35, 0.39), W=None, polR=(1.0, -0.45, 0.25), polL=(-1.0, -0.35, 0.0))
+move("cradle", [(0, dict(CR)), (2.1, dict(ch=(19.5, 5, 3), hd=(25, 14, 7), sh=(1.5, 1.5))), (4.2, dict(CR, sh=(0, 0)))], CR, {}, loop=True)
 OH = dict(CR, ch=(18, 0, 0), hd=(30, 4, 2), R=(0.19, -0.40, 0.33), L=(-0.19, -0.40, 0.33), WL=None, polR=(1.0, -0.4, -0.2), polL=(-1.0, -0.4, -0.2))   # the arms she lay in, open
-move("open_hands", [(0, dict(CR)), (1.5, dict(CR, hd=(34, 13, 7))), (3.4, dict(OH, ch=(20, 2, 1), hd=(32, 6, 3))), (5.0, dict(OH, ch=(22, 0, 0), hd=(20, 0, 0), sh=(4, 4))), (7.5, dict(OH, ch=(24, 0, 0), hd=(28, 0, 0), sh=(0, 0)))], CR, {})
+move("open_hands", [(0, dict(CR)), (1.5, dict(CR, hd=(26, 13, 6))), (3.4, dict(OH, ch=(20, 2, 1), hd=(32, 6, 3))), (5.0, dict(OH, ch=(22, 0, 0), hd=(20, 0, 0), sh=(4, 4))), (7.5, dict(OH, ch=(24, 0, 0), hd=(28, 0, 0), sh=(0, 0)))], CR, {})
 CD = dict(hip=(0, -0.873, 0), hrot=(-50, 0, 0), ch=(14, 0, 0), hd=(-24, -10, -5), lf=(-0.10, 0, 0.80, -10), rf=(0.11, 0, 0.66, 12), toe=(0, 0), R=(0.05, -0.10, 0.22), L=(-0.17, -0.26, 0.06), W=None, polR=(0.9, -0.5, -0.2), polL=(-0.9, -0.5, -0.4))
 move("cradled", [(0, dict(CD)), (1.9, dict(ch=(12.4, 0, 0), hd=(-25, -9, -5), sh=(2, 2))), (4.2, dict(CD, sh=(0, 0)))], CD, {}, loop=True)
 move("cradled_offer", [(0, dict(CD)), (1.1, dict(R=(0.14, 0.0, 0.42), ch=(20, 4, 0), hd=(-14, 6, 0), ten=0.7)), (3.4, dict(R=(0.15, -0.01, 0.43), hd=(-14, 8, 0))), (4.8, dict(CD))], CD, {})

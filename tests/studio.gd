@@ -30,6 +30,9 @@ func _ready() -> void:
 		if o.has("grip"): b.hand("r", "grip"); if o.has("l"): b.hand("l", "grip")
 		if o.has("wpn"): var w: Node3D = load("res://src/combat/arms.gd").model(o.wpn); b.hold_in("r", w); b.hand("r", "grip")
 		for sh in o: if String(sh).begins_with("s_"): b.shape(String(sh).substr(2), float(o[sh])); b.mood[String(sh).substr(2)] = float(o[sh])
+		if o.has("lit"): b.crown(int(o.lit))
+		if o.has("take"): for q in String(o.take).split("+"): if q == "hat": b.wear("head", "")
+		if o.has("take"): for q in String(o.take).split("+"): if q != "hat": b.part(q, false)
 		if s.size() > 1 and s[1] != "": b.set_meta("clip", [s[1], float(s[2])]); b.set_process(false)
 		bodies.append(b)
 

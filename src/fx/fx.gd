@@ -74,6 +74,14 @@ static func fire(k := 1.0, tint: Array = []) -> Node3D:
 	for q: GeometryInstance3D in n.get_children(): q.visibility_range_end = 90.0 if q is MeshInstance3D else 45.0
 	return n
 
+## Small flames for candles, one at each point; only the first `lit` of them burn.
+static func candles(at: Array, lit: int) -> Node3D:
+	var n := Node3D.new(); n.name = "Candles"; var m := QuadMesh.new(); m.size = Vector2(0.034, 0.062); m.center_offset = Vector3(0, 0.026, 0)
+	for i in mini(lit, at.size()):
+		var q := MeshInstance3D.new(); q.mesh = m; var s := ShaderMaterial.new(); s.shader = Mats.shader("candle"); s.set_shader_parameter("seed", 0.13 + i * 0.271); q.material_override = s
+		q.position = at[i]; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.custom_aabb = AABB(Vector3(-0.1, -0.1, -0.1), Vector3(0.2, 0.25, 0.2)); q.visibility_range_end = 60.0; n.add_child(q)
+	return n
+
 static func weather(k: String) -> GPUParticles3D:
 	var p: GPUParticles3D
 	match k:

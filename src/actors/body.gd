@@ -99,6 +99,7 @@ func _build(path: String, opts: Dictionary) -> void:
 	gait = opts.get("gait", {Vector2(0, 0): "idle", Vector2(0, 1.2): "walk", Vector2(0, 5.6): "jog", Vector2(0, 9.0): "sprint", Vector2(0, -1.3): "walk_back", Vector2(-4.6, 0.3): "strafe_l", Vector2(4.6, 0.3): "strafe_r"}); base_clip = gait.get(Vector2.ZERO, "idle")
 	_graph(opts); if family == "human": hand("l", "relax"); hand("r", "relax")
 	fx = load("res://src/actors/rig_fx.gd").new(); fx.name = "Fx"; skel.add_child(fx); fx.setup(self); _springs(opts)
+	if path.ends_with("/death.glb"): lord = true; crown(1 + (G.s.hours.size() if G.s else 0))   # one was lit when they met, and one more for every Hour brought home
 
 func _find_skel(n: Node) -> Skeleton3D:
 	if n is Skeleton3D: return n
@@ -155,6 +156,44 @@ func wear(where: String, model: String) -> void:
 	var s: Node = load(p).instantiate(); slots[where] = []
 	for mi in s.find_children("*", "MeshInstance3D", true, false): mi.owner = null; mi.get_parent().remove_child(mi); skel.add_child(mi); mi.skeleton = NodePath(".."); _adopt(mi); slots[where].append(mi)
 	s.queue_free(); fx_set("seen", 1.0)
+
+# ------------------------------------------------------------------ Death's mask and his crown of candles
+const PARTS := {"mask": ["bone:efe8da", "bone:1a1412", "bone:0c0a0a"], "crown": ["bronze:7a6242", "bone:e6dcc4", "iron:1a1614"]}   # pieces of the head of death.glb, by the names of their materials
+const WICKS := [[0, .1933, 2.4466], [.0502, .1769, 2.4582], [-.0502, .1769, 2.4815], [.0869, .1321, 2.4699], [-.0869, .1321, 2.4699], [.1003, .0710, 2.4816], [-.1003, .0710, 2.4582], [.0869, .0099, 2.4466], [-.0869, .0099, 2.4466], [.0502, -.0349, 2.4582], [-.0502, -.0349, 2.4815], [0, -.0513, 2.4699]]   # x, forward, height, in the order in which they are lit
+static var gone: StandardMaterial3D
+var flames: Node3D
+var lord := false   # this is Death himself
+
+## Take a part of Death's head piece off, or put it back.
+func part(which: String, on: bool) -> void:
+	if gone == null: gone = StandardMaterial3D.new(); gone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; gone.alpha_scissor_threshold = 0.5; gone.albedo_color = Color(0, 0, 0, 0)
+	for mi in meshes:
+		for i in mi.mesh.get_surface_count():
+			var m: Material = mi.mesh.surface_get_material(i)
+			if m and m.resource_name in PARTS[which]: mi.set_surface_override_material(i, Mats.get_mat(m.resource_name) if on else gone)
+	if which == "crown" and not on and flames: flames.queue_free(); flames = null
+
+## Light the candles on the crown. Somebody who has no crown of his own is given Death's.
+const JOINT := Vector3(0, 2.2081, 0.0478)   # Death's head joint: everything of the crown is measured from there
+func crown(lit: int) -> void:
+	if flames: flames.queue_free(); flames = null
+	var top := Node3D.new(); top.name = "Crown"; flames = top
+	if not lord:
+		var s: Node = load("res://assets/characters/death.glb").instantiate()
+		for mi in s.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var m: Material = mi.mesh.surface_get_material(i)
+				if m == null or not m.resource_name in PARTS.crown: continue
+				var arr: Array = mi.mesh.surface_get_arrays(i); arr[Mesh.ARRAY_BONES] = null; arr[Mesh.ARRAY_WEIGHTS] = null; var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				for k in V.size(): V[k] -= JOINT
+				arr[Mesh.ARRAY_VERTEX] = V; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				var c := MeshInstance3D.new(); c.mesh = am; c.set_surface_override_material(0, Mats.get_mat(m.resource_name)); top.add_child(c)
+		s.free()
+	top.add_child(Fx.candles(WICKS.map(func(w): return Vector3(w[0], w[2], w[1]) - JOINT), lit))
+	var lamp := OmniLight3D.new(); lamp.light_color = Color("ffb257"); lamp.light_energy = 0.10 + 0.05 * lit; lamp.omni_range = 1.5; lamp.omni_attenuation = 1.4; lamp.light_specular = 0.3; lamp.position = Vector3(0, 0.36, 0.02); lamp.distance_fade_enabled = true; lamp.distance_fade_begin = 25.0; lamp.distance_fade_length = 8.0; top.add_child(lamp)
+	var h: Transform3D = skel.get_bone_global_rest(bones.head); anchor("head").add_child(top); top.transform = h.affine_inverse() * Transform3D(Basis() if lord else Basis().scaled(SEAT_K), h.origin + (Vector3.ZERO if lord else SEAT))
+const SEAT := Vector3(0, -0.040, -0.0137)   # how the crown sits: round the hat, its foot on the brim
+const SEAT_K := Vector3(1.0, 1.0, 0.99)
 
 func anchor(bone: String) -> BoneAttachment3D:
 	if not anchors.has(bone): var a := BoneAttachment3D.new(); a.bone_name = bone; skel.add_child(a); a.bone_name = bone; anchors[bone] = a

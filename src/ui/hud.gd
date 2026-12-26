@@ -213,7 +213,12 @@ class Over extends Control:
 			if f.lvl > G.s.lvl + 3: draw_texture_rect(Pen.icon("skull"), Rect2(q.x - w * 0.5 - 24 * k, q.y - 8 * k, 20 * k, 20 * k), false, Color(Pen.RED, a))
 			var sx := q.x - w * 0.5; for s in f.status: draw_texture_rect(Pen.icon(s), Rect2(sx, q.y + 14.0 * k, 17.0 * k, 17.0 * k), false, Color({"burn": "ff8a3a", "chill": "9fdcff", "shock": "ccb0ff", "rot": "b4e05a", "bleed": "f0505a"}.get(s, "ffffff"), a)); sx += 19.0 * k
 		for f in bars.keys(): if not is_instance_valid(f): bars.erase(f)
-		if lockf: var p: Vector3 = lockf.chest(); if not cam.is_position_behind(p): var q := cam.unproject_position(p); var r := 17.0 + 2.0 * sin(Time.get_ticks_msec() * 0.005); for i in 4: var a := i * PI * 0.5 + Time.get_ticks_msec() * 0.0006; var dv := Vector2(cos(a), sin(a)); var sd := Vector2(-dv.y, dv.x); draw_colored_polygon(PackedVector2Array([q + dv * r, q + dv * (r + 9.0) + sd * 4.0, q + dv * (r + 13.0), q + dv * (r + 9.0) - sd * 4.0]), Color(1.0, 0.86, 0.55, 0.95))
+		if lockf and not cam.is_position_behind(lockf.chest()):
+			var q := cam.unproject_position(lockf.chest()); var r := 17.0 + 2.0 * sin(Time.get_ticks_msec() * 0.005)
+			if Rect2(Vector2.ZERO, S).grow(80.0).has_point(q):
+				for i in 4:
+					var a := i * PI * 0.5 + Time.get_ticks_msec() * 0.0006; var dv := Vector2(cos(a), sin(a)); var sd := Vector2(-dv.y, dv.x)
+					draw_colored_polygon(PackedVector2Array([q + dv * r, q + dv * (r + 9.0) + sd * 4.0, q + dv * (r + 13.0), q + dv * (r + 9.0) - sd * 4.0]), Color(1.0, 0.86, 0.55, 0.95))
 		# blows on the way from outside the picture
 		for f in Foe.list:
 			if not f.alive() or not f.awake or f.st != "atk" or f.mv.get("t", 9.0) > f.mv.get("hs", 0.0): continue

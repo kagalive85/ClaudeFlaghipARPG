@@ -51,7 +51,7 @@ ysmere [angry]: Get *away* from her.
 @wait 1.6
 @shot close ysmere
 ysmere [soft]: Elspeth. Elspeth, look at me. Count with me, my darling. One.
-@cam 2.78 0.95 3.38 1.50 0.68 2.55 26 9 2.62 0.90 3.22 1.50 0.68 2.55 24
+@cam 2.74 0.84 2.66 1.50 0.76 2.54 33 9 2.62 0.82 2.64 1.50 0.75 2.54 30
 wren [weary]: That isn't my... 
 @sfx wren_hum
 @wait 1.6

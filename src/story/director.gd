@@ -101,7 +101,9 @@ func _say(l: Dictionary) -> void:
 	speaker = ""; if G.ui: G.ui.line("", "", 0.0, kind)
 	await secs(0.16 * pace())
 
+var eyes := {}   # who keeps looking at whom while speaking (@look), until told otherwise
 func _facing(who: String) -> Actor:
+	if eyes.has(who) and is_instance_valid(acts.get(eyes[who])): return acts[eyes[who]]
 	if who == "hollis":
 		if talk_to: return talk_to
 		for k in acts: if k != "hollis" and k != "wren": return acts[k]
@@ -190,7 +192,7 @@ func _close() -> void:
 		elif a is Foe: _lend_foe(a, false)
 		elif a.has_method("lend") and (kind != "talk" or a == G.hero): a.lend(false)
 	for t in temp: if is_instance_valid(t): t.queue_free()
-	temp.clear(); acts.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
+	temp.clear(); acts.clear(); eyes.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
 	if key: key.visible = false; rim.visible = false
 	if G.cam: G.cam.scene = false; G.cam.focus(0.0); if cut: G.cam.snap()
 	if nightly != "": G.atmos.mood(nightly, 0.0); nightly = ""
@@ -204,7 +206,7 @@ func at(x: float, z: float, y := 0.0) -> Vector3:
 const AWAY := {"ashgrove_wren": "amberwold"}
 func _journey(region: String, mark: String) -> void:
 	await G.ui.black(1.0, 0.3 * pace()); for t in temp: if is_instance_valid(t): t.queue_free()
-	temp.clear(); acts.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null; await G.main.travel(region, mark, {quiet = true, dark = true}); G.hero.lend(true); G.hero.busy_scene = true; Keys.clear()
+	temp.clear(); acts.clear(); eyes.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null; await G.main.travel(region, mark, {quiet = true, dark = true}); G.hero.lend(true); G.hero.busy_scene = true; Keys.clear()
 
 # ------------------------------------------------------------------ stage directions
 func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
@@ -226,7 +228,7 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			if not w.body.clips.has(k): k = {"roar": "roar", "kneel_fall": "die"}.get(k, "idle")
 			w.body.play(k, {hold = a[1] in HOLD, blend = 0.2, speed = 0.8 if a[1] == "dying" else 1.0}); if a[1] == "cough": Snd.at("cough_wren", w.head(), -2.0)
 		"walk": _walk(_bring(a[0]), at(float(a[1]), float(a[2])), frame.basis.get_euler().y + deg_to_rad(float(a[3])), a.size() > 4)
-		"look": _bring(a[0]).body.fx.look_to = _bring(a[1])
+		"look": eyes[a[0]] = a[1]; _bring(a[0]).body.fx.look_to = _bring(a[1])
 		"hide": var w := _find(a[0]); if w: Vfx.puff("motes", w.chest(), "gold"); w.body.visible = false
 		"show": _bring(a[0]).body.visible = true
 		"cam":
@@ -303,8 +305,11 @@ func _prop(n: String, p: Vector3, yaw: float) -> void:
 	if m == null: return
 	m.position = p; m.rotation.y = frame.basis.get_euler().y + yaw; G.main.stage.add_child(m); props[n] = m; temp.append(m)
 
+## The crown changes heads: Death's candles go out on him and burn on, all twelve, round the gravedigger's hat.
 func _candles() -> void:
-	for i in 26: var a := i * 0.61; var r := 1.2 + 0.16 * i; var l := OmniLight3D.new(); l.light_color = Color("ffb45a"); l.light_energy = 0.5; l.omni_range = 2.6; G.main.stage.add_child(l); l.global_position = G.hero.global_position + Vector3(sin(a) * r, 0.5 + 0.05 * i, cos(a) * r); temp.append(l); Vfx.puff("motes", l.global_position, "gold", {k = 0.5})
+	var d := _find("death"); var h := _bring("hollis"); if d: d.body.part("crown", false)
+	h.body.crown(12); var p := h.head() + Vector3(0, 0.25, 0); Vfx.puff("motes", p, "gold", {more = 2.0}); Vfx.light(p, Color("ffc070"), 6.0, 7.0, 1.6)
+	var l := OmniLight3D.new(); l.light_color = Color("ffb45a"); l.light_energy = 0.0; l.omni_range = 6.0; l.omni_attenuation = 1.2; G.main.stage.add_child(l); l.global_position = p + Vector3(0, 0.3, 0); temp.append(l); l.create_tween().tween_property(l, "light_energy", 0.9, 2.0)
 
 func _fx(n: String, p: Vector3) -> void:
 	match n:
