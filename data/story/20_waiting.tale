@@ -1,0 +1,226 @@
+=== waiting.arrive_paint | paint
+@paint the_waiting
+death: Winter was next. He had his coat on. He had gone so far as to sit down by the door.
+death [amused]: Nobody in that Court would dream of making a fuss. It's a very polite sort of place to go mad in.
+-> END
+
+=== waiting.finch | scene
+@stage waiting_gatehouse
+@put hollis 0.2 3.2 180
+@put wren 1.7 3.8 190
+@put finch 0 -0.6 0
+@pose finch idle_read
+@fade in 1.2
+@shot wide finch 5
+finch: Appointment?
+@shot close hollis
+hollis: What?
+@shot close finch
+finch: Do you have an *appointment*. This is the Winter Court. Nobody is seen without an appointment. The next available is...
+@anim finch page
+@wait 1.2
+finch: When the year turns.
+@shot close hollis
+hollis: That's what I'm here about.
+@shot push finch
+finch [fear]: Oh. *Oh*. You're the fellow. There was a memorandum.
+finch [warm]: Aldous Finch. Archivist. Everyone else went to sleep, you see. They sat down to wait, and the waiting froze on them. I'd only just started chapter nine.
+@shot close wren
+wren [amused]: What are you on now?
+@shot close finch
+finch: Volume four thousand and six. It's rather got away from me.
+@shot over finch hollis
+hollis: I need to see the King.
+@shot close finch
+finch: Then you will want three seals. The Marshal's, the Cupbearer's and the Chamberlain's. They're all at their posts. They have been at their posts since the day it stopped. I'm afraid you'll have to wake them, and I'm afraid they will be cross.
+@shot two hollis wren
+wren: Couldn't we just go in?
+@shot close finch
+finch [angry]: Without *seals*?
+-> END
+
+=== waiting.finch_again | talk
+finch {quest:the_patient_king<4}: The Marshal is on the lake. The Cupbearer is in the ice kitchens. The Chamberlain is on the long bridge. Do wipe your feet.
+finch {quest:the_patient_king>=4 & quest:the_patient_king<6}: Three seals. All in order. In triplicate. I could *weep*. Go in, go in.
+finch {quest:the_patient_king>=6}: It's morning. I've gone and written "The End", and do you know, I had to sit down.
+-> END
+
+=== waiting.marshal | scene
+@stage frozen_lake
+@put hollis 0 6 180
+@put marshal 0 -2 0
+@pose marshal idle_sword
+@fx ice_shatter 0 1 -2
+@sfx ice_shatter
+@shot low marshal
+marshal [grand]: CHARGE!
+@wait 0.7
+@shot close marshal
+marshal: Where is my cavalry?
+@shot close hollis
+hollis: You've been frozen mid-charge for three hundred years.
+@shot close marshal
+marshal [cold]: Then I am *late*. Draw, sir! I've a seal to surrender, and I'll surrender it to a man who can take it off me.
+-> END
+
+=== waiting.marshal_done | scene
+@stage frozen_lake
+@put hollis 0 2.4 180
+@put marshal 0 0 0
+@anim marshal kneel
+@shot close marshal
+marshal [warm]: Ha! Oh, that was *splendid*. My arms had quite forgotten what they were for.
+@shot over marshal hollis
+marshal: The seal is yours. Tell the King that Marshal Brynja held the lake. Nobody attacked it. But I *held* it.
+@item seal_marshal
+-> END
+
+=== waiting.cupbearer | talk
+cupbearer [fear]: Don't touch it! Don't touch the cup. It's his tea. He asked for it at ten past four, and it was hot, I swear to you it was *hot* when I left the kitchen.
+hollis [soft]: How long have you been carrying it?
+cupbearer [grief]: I don't dare look. It's gone hard. I can hear it clinking.
+wren [soft]: What if we made it warm again?
+cupbearer: The braziers are out. All four. If they were lit... if it was *hot*, I could take it in. I could finish. I could put it *down*.
+-> END
+
+=== waiting.cupbearer_again | talk
+cupbearer: Four braziers. Please. Quickly. He likes it hot.
+-> END
+
+=== waiting.cupbearer_done | scene
+@stage ice_kitchen
+@put hollis -0.8 2.4 170
+@put wren 1.2 2.8 190
+@put cupbearer 0 0 0
+@fx steam 0 1.2 0.2
+@shot close cupbearer
+cupbearer [warm]: It's steaming. Look. Look, it's *steaming*.
+@shot over cupbearer hollis
+hollis: Go on, then. Take it in to him.
+@shot close cupbearer
+cupbearer [soft]: Would you? I don't think I can walk any further. Tell him I'm sorry it was late.
+@item seal_cupbearer
+hollis [soft]: I'll tell him it was perfect.
+-> END
+
+=== waiting.chamberlain | talk
+chamberlain [cold]: Halt. State your rank, your business, and the name of the person who invited you.
+hollis: Gravedigger. A funeral. Nobody.
+chamberlain: Whose funeral?
+* The King's, if he'll have it. -> waiting.cham_truth
+* Yours, if you don't move. -> waiting.cham_threat
+* The year's. It's three hundred years overdue. -> waiting.cham_year
+
+=== waiting.cham_truth | talk
+hollis [soft]: The King's. If he'll have it.
+chamberlain [soft]: I have announced four hundred ambassadors, and not one of them ever answered the question honestly.
+-> waiting.cham_seal
+
+=== waiting.cham_year | talk
+hollis: The year's. It's three hundred years overdue.
+chamberlain: Overdue. Yes. That is precisely the word. I have had it on the tip of my tongue since the second century.
+-> waiting.cham_seal
+
+=== waiting.cham_threat | talk
+hollis [cold]: Yours, if you don't move.
+chamberlain [cold]: How *refreshingly* uncourteous. En garde.
+@fight chamberlain
+-> END
+
+=== waiting.cham_beaten | talk
+chamberlain [amused]: Oh, well struck. I shall announce that to everybody.
+-> waiting.cham_seal
+
+=== waiting.cham_seal | talk
+chamberlain: You may pass. Here is the seal. Kindly do not run in the Gallery. He dislikes an echo.
+@item seal_chamberlain
+-> END
+
+=== waiting.gallery | bark
+wren [soft]: They're all still in their chairs. They've still got their hats on their knees.
+=== waiting.gallery2 | bark
+hollis [soft]: He's been sitting at the end of this the whole time. Looking at a door.
+
+=== orrin.intro | scene
+@stage orrin_hall
+@music none 1
+@put hollis 0 9 180
+@put wren 1.8 10 185
+@put orrin 0 -1.5 0
+@pose orrin sit_throne
+@cam -5 1.4 8 0 1.8 -2 36 8 -3 1.6 5 0 1.8 -2 32
+@wait 2
+orrin [soft]: Is it time?
+@shot close hollis
+hollis: Your Majesty?
+@shot close orrin
+orrin: I was told to wait until I was called. It would have been rude to go in early.
+orrin [amused]: It is a very good door. I have had the leisure to admire it. Forty-one panels.
+@shot over orrin hollis
+hollis: Nobody's coming to call you. She isn't going to give up the crown.
+@shot close orrin
+orrin [soft]: No. I believe I knew that by the second century. But one doesn't like to make a fuss.
+@shot close hollis
+hollis: I've come for your Hour.
+@shot close orrin
+orrin: Ah. Then I'm obliged to object. It is a matter of form, you understand.
+@wait 0.6
+orrin [cold]: I have been so very angry, gravedigger. For such a long time. And nobody ever asked.
+@shot push hollis
+hollis [soft]: I'm asking.
+@anim orrin stand
+@sfx ice_groan
+@shake 0.4 2
+@shot low orrin
+@wait 1.6
+orrin [grand]: Then let us have it *out*.
+@bosstitle King Orrin | The Patient
+@wait 1.5
+-> END
+
+=== orrin.phase2 | bark
+orrin [angry]: I waited! I waited, and I said *please*!
+=== orrin.phase3 | bark
+orrin [grand]: It was my turn! It was *my turn*!
+
+=== orrin.end | scene
+@stage orrin_hall
+@music none 0.6
+@put orrin 0 0 0
+@anim orrin kneel
+@put hollis 0 2.8 180
+@put wren 2.0 3.6 195
+@shot close orrin
+@wait 0.8
+orrin [soft]: Forgive me. That was unbecoming.
+@shot close hollis
+hollis [soft]: That was overdue.
+@shot close orrin
+orrin: The door. Would you?
+@shot over orrin hollis
+@wait 0.5
+@walk hollis 0 -5.5 180
+@wait 2.4
+@sfx door_great
+@fx dawn_light 0 2 -6
+@season waiting 1 7
+@cam 0 1.5 5 0 1.8 -6 46 6 0 1.4 3.5 0 2.0 -6 40
+@music rite
+@wait 3
+@shot close orrin
+orrin [warm]: Is that snow? I had forgotten it was *soft*.
+@wait 1.2
+@put hollis -1.4 1.4 140
+@shot close hollis
+hollis [soft]: Nothing is owed, your Majesty. Nothing is left undone. Go on ahead.
+@fx soul_leaves 0 1.2 0
+@hide orrin
+@sfx soul_rise
+@wait 2.5
+@sfx passing_bell
+@shot close wren
+wren [soft]: He folded his gloves. Did you see? He folded his gloves first.
+@anim wren cough
+@sfx cough_wren
+@wait 1.2
+-> END

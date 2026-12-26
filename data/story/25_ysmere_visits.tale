@@ -1,0 +1,73 @@
+# Played after the second and third Hours, wherever that happens to be.
+=== ysmere.second | scene
+@stage here
+@put hollis 0 2.4 180
+@put wren 2.6 6.0 170
+@put ysmere 0 -1.4 0
+@fx gold_leaves 0 2 -1.4
+@music ysmere
+@shot wide ysmere 5
+@wait 1.2
+ysmere [cold]: Two. You are very thorough.
+@shot close hollis
+hollis: I was raised to finish a job.
+@shot close ysmere
+ysmere: Have you children, Master Ashgrove?
+@shot close hollis
+hollis: No.
+@shot push ysmere
+ysmere [soft]: Then you have never lain in the dark and counted somebody else's breath. One. And then the gap. And then, oh, thank everything, one more. I counted for nine nights. On the tenth I was not willing to go on counting.
+@shot close hollis
+@wait 0.8
+@shot close ysmere
+ysmere [soft]: They *gave* me those Hours, you know. Hern, and Orrin, and Maelis, and that vain sweet boy. I asked for one night, and they each took off a quarter of the year and put it in my hands. For her. You are killing the people who loved my daughter.
+@shot close hollis
+hollis [soft]: Why did you never give them back?
+@shot close ysmere
+@wait 0.9
+ysmere [cold]: Ask yourself what you would have done. Don't tell me. I shall know.
+@fx gold_leaves 0 2 -1.4
+@sfx leaves_vanish
+@hide ysmere
+@wait 1
+-> END
+
+=== ysmere.third | scene
+@stage here
+@put hollis 0 2.4 180
+@put wren 2.8 6.4 170
+@put ysmere 0 -1.4 0
+@fx gold_leaves 0 2 -1.4
+@music ysmere
+@shot over hollis ysmere
+@wait 1
+ysmere [warm]: What would you take, to stop?
+@shot close hollis
+hollis: I don't want anything.
+@shot close ysmere
+ysmere [soft]: I could give you your father.
+@shot push hollis
+@wait 1.4
+hollis [soft]: You can't.
+@shot close ysmere
+ysmere [soft]: I can give you an *afternoon*. One afternoon, kept. He'd be laughing in it.
+@shot close hollis
+hollis: And at the end of it?
+@shot close ysmere
+ysmere [warm]: That's the beauty of it.
+@shot push hollis
+@wait 1.6
+hollis [soft]: No. He went over the water talking about me the whole way. I'll not drag him back to finish a sentence.
+@shot close ysmere
+ysmere [cold]: You are a hard man.
+@shot close hollis
+hollis: I'm a gravedigger. We're soft as butter. It's only the ground that's hard.
+@shot close ysmere
+@look ysmere wren
+@wait 1.2
+ysmere [soft]: She's very pale. Your friend. Has she a warmer coat than that?
+@fx gold_leaves 0 2 -1.4
+@sfx leaves_vanish
+@hide ysmere
+@wait 1
+-> END

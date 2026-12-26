@@ -1,0 +1,387 @@
+=== amber.wake | scene
+@stage ashgrove_plot
+@place_grave hollis_grave 0 0 0
+@put wren 1.5 0.9 -120
+@pose wren kneel
+@hide hollis
+@fade in 2.0
+@cam -2.6 0.5 3.0 0.8 0.7 0.3 36 7 -1.8 0.8 2.5 0.8 0.8 0.4 32
+@music vigil
+wren [soft]: And so, um. Here lies Hollis Ashgrove. Who I didn't know. But who had, by all accounts, *excellent* tools.
+@wait 0.5
+wren: I'm not very good at this. Nobody is. You're the first one.
+@sfx earth_rumble
+@fx earth_burst 0 0 0
+@music none 0.1
+@prop arm_from_grave 0 0 0
+@shot low wren
+@wait 0.5
+wren [fear]: Aaah!
+@anim wren shovel_whack
+@sfx shovel_clang
+@wait 0.6
+@unprop arm_from_grave
+@show hollis
+@put hollis -0.3 0.4 60
+@anim hollis climb_out
+@shot wide hollis 4
+hollis [weary]: Ow.
+@shot close wren
+wren [urgent]: Sorry! Sorry. No. Wait. You're dead. You're the dead man. You're the *only* dead man.
+@shot close hollis
+hollis: I was. Put the shovel down.
+wren: I will not. People don't come out of graves.
+@shot over wren hollis
+hollis: People don't go into them, either. That's my shovel.
+@shot close wren
+@wait 0.4
+wren [soft]: It's a very good shovel.
+hollis: I know.
+@music wren_theme
+@shot two wren hollis
+wren: I'm Wren. Nobody else came, so I sat with you. It was the first funeral in three hundred years, and there wasn't even a cake.
+@shot close hollis
+hollis [soft]: You sat vigil. For a stranger.
+@shot close wren
+wren [warm]: Well, somebody ought to. Did you say anything? At the end? I collect them. Last words. People have had three centuries to work on theirs, and nobody ever gets to use them.
+@shot close hollis
+hollis: I said, "That's different."
+@shot push wren
+wren: "That's different." Oh, that's *awful*. That's wonderful. I'm putting you on page one.
+@anim wren cough
+@sfx cough_wren
+@wait 1.2
+@shot over wren hollis
+hollis: That's a nasty cough.
+wren [amused]: I've had it three hundred years. You get used to it.
+@shot close hollis
+hollis: How long was I gone?
+@shot close wren
+wren [soft]: Three days. They've sealed half the valley in amber. Your village too. I thought you should know before you looked.
+@cam -4 2.4 8 14 1.0 -34 40 7 -3 4.2 10 16 0.5 -40 36
+@wait 1.0
+@title Act One | The First Funeral
+@wait 3.0
+@shot close hollis
+hollis [cold]: Right.
+wren: Where are you going?
+@shot over wren hollis
+hollis: Home. And then I'm going to see a queen about some leaves.
+@shot close wren
+wren [amused]: Can I come? I'm handy with a bow, and I've nowhere to be until the end of time.
+* Keep up, then. -> amber.join1
+* It won't be pretty. -> amber.join2
+* Bring the shovel. -> amber.join3
+
+=== amber.join1 | scene
+hollis [amused]: Keep up, then.
+wren: I've been walking for three hundred years. *You* keep up.
+-> amber.join
+
+=== amber.join2 | scene
+hollis: It won't be pretty.
+wren: You came out of the ground with a worm on your hat. I've adjusted.
+-> amber.join
+
+=== amber.join3 | scene
+hollis [amused]: Bring the shovel.
+wren [warm]: Oh, I'm never letting *go* of this shovel.
+-> amber.join
+
+=== amber.join | scene
+@join wren
+-> END
+
+=== amber.tansy | talk
+tansy: They told me you were dead.
+hollis: I was. For a bit.
+tansy [soft]: What's it like?
+hollis [soft]: Quiet. There's water. He's polite.
+tansy: Polite. Well. That's better than I'd feared. Could you do it for me, Hollis?
+hollis: I think so. I think I'm the only one who can.
+tansy: Not yet, mind. I've a village stuck in toffee. I'll not go with the washing still out.
+tansy: Brannoc's in the smithy, sealed to the eyebrows. There are three wards holding this amber, and a gilded peacock standing by each. Break them, and he'll walk out.
+tansy: And then the Huntsman. It's Hern's Hour that keeps the leaves up. He's in the Hollow Oak, and he's not been right for two hundred years.
+tansy: Who's the girl?
+wren [warm]: I'm Wren. I hit him with a shovel.
+tansy [soft]: I know you, don't I, my lady?
+wren [amused]: I've just got one of those faces.
+tansy: Aye. Perhaps you have.
+* Tell me about Hern. -> amber.tansy_hern
+* Tell me about the Queen. -> amber.tansy_queen
+* I'll see to it. -> END
+
+=== amber.tansy_hern | talk
+hollis: Tell me about Hern.
+tansy: He was a lovely thing, once. Half man, half stag, and all manners. Every first snow he'd shed his antlers in our square, and the children would hang bells on them. He'd run home light as a lamb.
+tansy [soft]: Three hundred years he's not shed them, Hollis. They've nowhere to go but in.
+* Tell me about the Queen. -> amber.tansy_queen
+* I'll see to it. -> END
+
+=== amber.tansy_queen | talk
+hollis: Tell me about the Queen.
+tansy: Ysmere? She used to walk down here every harvest and dance with whoever was ugliest. I danced with her twice.
+tansy [soft]: She'd a little girl she brought. Found her in the woods. You never saw a woman so foolish over a child. Then one year the child was poorly. And that was the year it stopped.
+* Tell me about Hern. -> amber.tansy_hern
+* I'll see to it. -> END
+
+=== amber.tansy_again | talk
+tansy {quest:first_funeral<3}: Three wards, Hollis. One by the well, one by the smithy, one up at the chapel. Mind the peacocks.
+tansy {quest:first_funeral>=3 & quest:first_funeral<6}: Shrines first. Then the Oak. Then me. I've waited this long, I can wait in order.
+-> END
+
+=== amber.brannoc_free | scene
+@stage smithy
+@put brannoc 0 0 0
+@put hollis -0.6 2.4 180
+@put wren 1.0 2.8 190
+@fx amber_shatter 0 1 0
+@sfx amber_shatter
+@shot wide brannoc 4.5
+brannoc [angry]: And *another* thing!
+@wait 0.8
+@shot close brannoc
+brannoc: Where'd everybody go?
+@shot over brannoc hollis
+hollis: You've been in amber three days, Brannoc.
+@shot close brannoc
+brannoc [weary]: Three days? I was in the middle of a sentence. That's the story of my life, that is. Three hundred years at that anvil and I've never finished one blessed thing. Nine parts done and the heat goes. Every time.
+@shot close hollis
+hollis: I need to get into the Hollow Oak.
+@shot close brannoc
+brannoc: Then you want the lantern-shrines lit. Three of them. The old huntsmen lit them to call the hart in for winter. One at the mill, one at the weeping bridge, one at the standing stone.
+@anim brannoc offer
+brannoc [warm]: Take my flint. It's the only thing I own that *goes*.
+@shot two brannoc wren
+wren: What was the other thing?
+brannoc: Eh?
+wren [amused]: You said "and another thing."
+@shot close brannoc
+@wait 0.6
+brannoc: It's gone. It's *gone*. Do you see what I have to live with?
+-> END
+
+=== amber.shrine1 | bark
+wren [soft]: One. It smells like bonfires. I'd forgotten there was a *before* for things to smell like.
+=== amber.shrine2 | bark
+hollis [soft]: Two. Dad used to say you light a lantern so they'll know the way home. I asked him who "they" were. He said, "Does it matter?"
+=== amber.shrine3 | bark
+wren [fear]: Three. Hollis? The trees just leaned in.
+
+=== amber.oak_open | scene
+@stage oak_gate
+@put hollis -0.7 6.5 180
+@put wren 0.9 7.0 180
+@cam 0 1.2 11 0 5 -4 48 6 0 1.6 9 0 6 -4 44
+@fx roots_open 0 0 0
+@sfx roots_open
+@shake 0.3 2.5
+@wait 3.5
+@shot two hollis wren
+wren: That's either a door or a mouth.
+hollis [amused]: Only one way to tell.
+-> END
+
+=== hern.intro | scene
+@stage hern_arena
+@music none 1.0
+@put hollis -0.8 11 180
+@put wren 1.2 11.8 180
+@put hern 0 -3 0
+@pose hern idle
+@cam 0 0.7 14 0 3.5 -3 40 7 0 1.2 10.5 0 3.2 -3 40
+@sfx hern_breath
+@wait 1.5
+hern [weary]: Who walks in my wood with a lit lantern? It is not winter. It is *never* winter.
+@shot close hollis
+hollis: It's past time it was.
+@shot low hern
+hern [soft]: I used to lay them down. Every year. The weight. I would lay them down in the first snow, and run.
+hern [angry]: Now they grow *inward*. I can hear them growing. Put out the light. Put it *out*!
+@anim hern roar
+@shake 0.8 1.2
+@sfx hern_roar
+@wait 1.4
+@shot close wren
+wren [soft]: He isn't angry. He's in *pain*.
+@shot low hollis
+hollis: Aye. Let's see if we can't get that weight off him.
+@bosstitle Hern | The Hollow Hart
+@wait 1.5
+-> END
+
+=== hern.phase2 | bark
+hern [angry]: Three hundred winters of bone! Three hundred!
+=== hern.phase3 | bark
+hern [grand]: I remember the snow! I remember running!
+
+=== hern.end | scene
+@stage hern_arena
+@music none 0.5
+@put hern 0 0 0
+@anim hern dying
+@put hollis 0 3.6 180
+@put wren 1.9 4.6 200
+@sfx antler_crack
+@fx antler_fall 0 2 0
+@slow 0.35 1.2
+@shake 0.8 1.0
+@shot wide hern 7
+@wait 2.0
+@shot close hern
+hern [soft]: Light. It is so... light.
+@music rite
+@shot close hollis
+hollis [soft]: Here is the earth that fed you. Here is the hand that knew you.
+@shot two hollis hern
+hollis [soft]: Nothing is owed. Nothing is left undone.
+@shot close hollis
+hollis [soft]: Go on ahead. I'll keep the lantern lit.
+@fx soul_leaves 0 1.5 0
+@hide hern
+@sfx soul_rise
+@cam 0 1.0 6 0 6 0 50 6 0 1.4 7 0 14 0 50
+@wait 3.5
+@sfx passing_bell
+@season amberwold 1 6
+@wait 2.5
+@shot close wren
+wren: What's that sound?
+@shot close hollis
+hollis [soft]: The passing bell. I've never heard it ring. I've only ever polished it.
+@fx snow_start 0 6 0
+@shot low wren
+@wait 1.0
+wren [warm]: Hollis. Hollis, it's *snowing*.
+@anim wren cough
+@sfx cough_wren
+@wait 1.0
+@shot over wren hollis
+hollis: All right?
+@shot close wren
+wren [amused]: It's only the cold. I've never had *cold* before. It's marvellous.
+-> ysmere.first
+
+=== ysmere.first | scene
+@stage hern_arena
+@put hollis 0 3.6 0
+@put wren 1.9 4.6 0
+@put ysmere 0 10 180
+@fx gold_leaves 0 2 10
+@music ysmere
+@cam -3 1.2 0.5 0 1.8 10 36 6 -2.2 1.4 2.0 0 1.8 10 32
+@wait 1.8
+ysmere [warm]: So you are the man who would not stay in bed.
+@shot close hollis
+hollis: You'll be the Queen.
+@shot close ysmere
+ysmere: You killed a very old friend of mine this morning. He used to let my daughter ride on his back.
+@shot close hollis
+hollis: He was glad of it.
+@shot over hollis ysmere
+ysmere [soft]: Yes. They will be, you know. That's the trouble with your trade, gravedigger. Nobody ever comes back to complain.
+@walk ysmere 0 7.4 180
+@shot close ysmere
+ysmere [cold]: You think me cruel. I stopped every funeral in the world. There is not a mother living who has buried a child in three hundred years. Tell me which part of that you came to put right.
+@shot close hollis
+hollis: The part where they can't stop.
+@shot close ysmere
+@look ysmere wren
+@wait 0.8
+ysmere [warm]: And you've brought someone with you. How well you look. Do you sleep? Do you eat?
+@shot close wren
+wren: I... yes? Mostly bread.
+@shot push ysmere
+ysmere [soft]: Keep warm, child. It's going to be colder now.
+@look ysmere hollis
+@shot over hollis ysmere
+ysmere [cold]: Do not ring that bell again, Master Ashgrove. You don't know who it is for.
+@fx gold_leaves 0 2 7.4
+@sfx leaves_vanish
+@hide ysmere
+@wait 1.4
+@shot two hollis wren
+wren: Why was she *nice* to me?
+hollis: I don't know. I didn't like it.
+-> END
+
+=== tansy.funeral | scene
+@stage tansy_bed
+@music none 1
+@put hollis -1.5 0.4 90
+@put wren -2.6 2.4 120
+@put pell 1.7 0.8 -100
+@put brannoc 2.6 1.8 -120
+@put tansy 0 0 0
+@pose tansy lie_bed
+@fade in 1.5
+@cam 4.5 1.5 5 0 0.9 0 38 8 3.0 1.4 3.6 0 0.9 0 34
+@wait 1.5
+tansy [soft]: Snow. Look at that. I'd a sledge, once. Red one.
+@shot close hollis
+hollis [soft]: It's time, Mother Tansy. If you want it.
+@shot close tansy
+tansy [amused]: Want it? I've had my hair done.
+tansy [soft]: I'd a whole speech, you know. Three hundred years I've been working on it. I can't remember a word.
+@wait 0.6
+tansy: Is he here?
+@music rite
+@put death -5.5 -4.5 40
+@pose death idle_death
+@walk death -1.0 -1.4 30
+@cam 2.6 1.3 2.6 -2.5 1.6 -2.5 40 5 2.2 1.3 2.2 -1.0 1.5 -1.2 36
+@wait 3.2
+@shot close hollis
+hollis [soft]: He's here.
+tansy: What's he look like?
+hollis [soft]: Tall. He's brought a candle.
+@shot close death
+death [soft]: Mistress Oakley. I have been so looking forward to meeting you. May I?
+@anim death offer
+@shot close tansy
+@wait 0.8
+tansy [soft]: Oh. Somebody's got hold of my hand. He's *warm*, Hollis.
+@wait 0.5
+tansy: Tell Pell he can have the quilt.
+@wait 0.8
+tansy [warm]: Well. That was a good long one.
+@wait 1.8
+@fx soul_leaves 0 1.0 0
+@sfx soul_rise
+@fade out 2.5
+-> END
+
+=== tansy.after | scene
+@stage tansy_grave
+@put hollis -1.4 1.6 160
+@put pell 0.4 2.4 180
+@put wren 2.0 2.8 200
+@put death -4.6 -2.6 60
+@pose death idle_death
+@fade in 1.5
+@shot wide hollis 6
+@wait 1.2
+@shot close death
+death [warm]: Thank you, Hollis. It has been a very long time since I was any use to anybody.
+@wait 0.6
+@shot close pell
+pell [grief]: Is that all?
+@shot close hollis
+hollis [soft]: That's all.
+@shot close pell
+@wait 0.6
+pell [grief]: It's a good deal more than I thought.
+@wait 1.2
+@shot over wren hollis
+wren [soft]: Hollis. Who's the tall fellow?
+@shot close hollis
+@music none 1.5
+@wait 0.7
+hollis: What tall fellow?
+@shot close wren
+wren: Him. With the candles. He nodded at me. Is he family?
+@shot push hollis
+@wait 1.0
+hollis: Something like that.
+@fade out 2
+-> END

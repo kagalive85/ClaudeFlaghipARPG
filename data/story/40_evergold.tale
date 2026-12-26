@@ -1,0 +1,490 @@
+=== wheel.turn | scene
+@stage ashgrove_wheel
+@music none 1
+@put hollis 0 2.0 180
+@put wren 1.6 2.6 195
+@put death -2.4 0.6 90
+@pose death idle_death
+@fade in 1.5
+@cam 4.5 1.6 6.5 0 1.6 0 40 7 3 1.6 5 0 1.6 0 36
+@wait 1.2
+death [warm]: Four Hours. I had quite given up on seeing them all in one place.
+@shot close hollis
+hollis: What do I do?
+@shot close death
+death [amused]: Put your hand on it, and push. It's a wheel. We didn't want to make it complicated.
+@anim hollis push
+@sfx wheel_turn
+@fx wheel_glow 0 1.6 0
+@shake 0.4 3
+@cam 0 1.6 5 0 1.6 0 44 3 0 1.6 3.6 0 1.6 0 40
+@wait 3.2
+@sfx wheel_stop
+@shot close wren
+@anim wren collapse
+@wait 0.8
+wren [soft]: That's... hm. That's *different*.
+@wait 0.8
+@shot close hollis
+hollis [fear]: *Wren*!
+@walk hollis 1.3 2.2 90 run
+@anim hollis kneel
+@fx gold_leaves 3.5 2 -1.5
+@music ysmere_grief
+@put ysmere 3.5 -1.5 -20
+@shot low ysmere
+ysmere [angry]: Get *away* from her.
+@walk ysmere 2.2 1.4 -40
+@wait 1.2
+@shot close ysmere
+ysmere [soft]: Elspeth. Elspeth, look at me. Count with me, my darling. One.
+@shot close wren
+wren [weary]: That isn't my... 
+@sfx wren_hum
+@wait 1.6
+wren [soft]: Mother?
+@shot push hollis
+@wait 0.8
+hollis: What did you call her?
+@shot low ysmere
+ysmere [cold]: By her *name*. Did he not tell you? No. Look at him. He's forgotten how to look guilty, behind that mask.
+ysmere [angry]: Every Hour you took, she coughed. Did you think it was the *cold*?
+@shot close hollis
+@wait 1
+@shot low ysmere
+ysmere [cold]: I am taking my daughter home. Go back to your holes.
+@fx gold_leaves 1.8 1 2.4
+@sfx leaves_vanish
+@hide ysmere
+@hide wren
+@leave wren
+@wait 2
+-> death.confession
+
+=== death.confession | scene
+@stage ashgrove_wheel
+@put hollis 1.3 2.2 180
+@pose hollis kneel
+@put death -2.4 0.6 60
+@pose death idle_death
+@music none 1
+@shot wide hollis 6
+@wait 2.2
+hollis [cold]: You knew.
+@shot close death
+death [soft]: Yes.
+@pose hollis idle
+@shot over death hollis
+hollis [angry]: You knew who she was the day she hit me with a shovel.
+@shot close death
+death: I have known who she was since the day she was born. I know everyone's. It's most of the job.
+@shot close hollis
+@wait 0.7
+@shot close death
+death [weary]: There is more. You had better have it all at once.
+death: When the year stopped, I had one death left. In my pocket, as it were. One. I kept it for three hundred years. I might have given it to your Mother Tansy. I might have given it to that girl, and spared her the cough. I gave it to you.
+@shot push hollis
+@wait 1
+hollis [angry]: You *killed* me.
+@shot close death
+death [cold]: I *hired* you.
+@shot push hollis
+@wait 1.4
+hollis [cold]: Get out of my graveyard.
+@shot close death
+death [soft]: Hollis.
+@shot close hollis
+hollis [angry]: You let me carry it. Every one of them. You let me walk her into it by the *hand*.
+@shot push death
+@wait 1
+death [soft]: Yes. Because you would have stopped. And I needed you not to. I should like to say I'm not able to be ashamed of things. That isn't true either.
+@wait 0.6
+death: The way to the Evergold is open. What you do there is yours. I shan't ask you for anything again.
+* I'll fetch her back. Then we'll talk. -> death.conf1
+* When this is done, you and I are done. -> death.conf2
+* You should have told me. -> death.conf3
+
+=== death.conf1 | scene
+@shot close hollis
+hollis [cold]: I'll fetch her back. Then we'll talk.
+death [soft]: I would like that. I would like that very much.
+@set death_forgiven 1
+-> END
+=== death.conf2 | scene
+@shot close hollis
+hollis [cold]: When this is done, you and I are done.
+death [weary]: Everyone says so. You would be the first to mean it.
+-> END
+=== death.conf3 | scene
+@shot close hollis
+hollis [soft]: You should have told me.
+death [soft]: Yes. I have gone over it a good deal. I should have told you on the jetty, before the turnips.
+@set death_forgiven 1
+-> END
+
+=== gold.arrive_paint | paint
+@paint the_evergold
+death [soft]: There was an afternoon. It was a very good one. There was cake, and a kite, and the girl was well enough to run.
+death [weary]: Her mother kept it. She has been living in it ever since. You'll find the cake is still warm.
+-> END
+
+=== lucan.gate | scene
+@stage evergold_gate
+@music lucan_theme
+@put hollis 0 9 180
+@put lucan 0 0 0
+@pose lucan lean_sword
+@cam -3.5 0.8 10 0 1.6 0 38 7 -2.4 1.2 7.5 0 1.6 0 34
+@wait 2
+lucan [weary]: You got up.
+@shot close hollis
+hollis: Took me three days.
+@shot close lucan
+lucan [soft]: I know. I counted. I stood at the edge of that hole and I said, "Get up." I said it until it got dark. And it doesn't *get* dark.
+@shot over lucan hollis
+lucan: I've run through four hundred men in the Queen's service. It was like knocking at a door. And then there was you.
+@shot close hollis
+@wait 0.6
+hollis [soft]: I got your letters.
+@shot push lucan
+lucan [grief]: I didn't know who else to write to.
+@wait 0.8
+lucan [cold]: I am to stop anyone who comes through this gate. I'd take it as a kindness if you would be better than me this time.
+@anim lucan salute
+@sfx sword_draw
+@bosstitle Ser Lucan Vey | The First Murderer
+@wait 1.4
+-> END
+
+=== lucan.phase2 | bark
+lucan [angry]: Don't you hold back! Don't you *dare* hold back!
+
+=== lucan.end | scene
+@stage evergold_gate
+@music none 1
+@put lucan 0 0 0
+@anim lucan kneel
+@put hollis 0 2.6 180
+@shot over hollis lucan
+@wait 1
+lucan [weary]: There. That's how it goes. Go on. Finish properly.
+@shot close hollis
+@wait 0.8
+* End it. -> lucan.kill
+* Carry it, and be useful. -> lucan.spare
+
+=== lucan.kill | scene
+@shot close hollis
+hollis [soft]: What do you want said?
+@shot push lucan
+lucan [soft]: My name. The whole of it. Lucan Aurelio Vey. My mother used to say it when I was in trouble.
+@shot close hollis
+hollis [soft]: Lucan Aurelio Vey. Nothing is owed. Nothing is left undone.
+@shot close lucan
+lucan [warm]: Thank you. No, it's... I know what it is. That's the point.
+@fx soul_leaves 0 1 0
+@hide lucan
+@sfx soul_rise
+@set lucan_fate 1
+@wait 2.5
+-> END
+
+=== lucan.spare | scene
+@shot close hollis
+hollis: No.
+@shot close lucan
+lucan [grief]: Then what am I meant to *do* with it?
+@shot over lucan hollis
+hollis [soft]: Same as the rest of us. Carry it, and be useful.
+@shot push lucan
+@wait 1.2
+hollis: There's thirty of your lot between here and the hall. I'd rather not put them all down.
+@shot close lucan
+@wait 0.5
+@anim lucan stand
+lucan [soft]: They'll stand down. They'll do it for me. It'll be the last order I ever give.
+@set lucan_fate 2
+-> END
+
+=== throne.intro | scene
+@stage throne_hall
+@music none 1.5
+@put hollis 0 12 180
+@put wren 0 -6 0
+@pose wren lie_bed
+@put ysmere 1.4 -5.2 -60
+@pose ysmere sit_beside
+@fx gold_leaves_slow 0 6 0
+@cam 0 5 16 0 1.6 -5 34 9 0 1.8 11 0 1.4 -5 30
+@wait 2.4
+ysmere [cold]: You've mud on your boots.
+@shot close hollis
+hollis: It's been a graveyard sort of day.
+@shot close wren
+wren [weary]: Hello, Hollis.
+@shot close ysmere
+ysmere [soft]: She remembers. All of it. She drank the Stillwater to get away from what I had done for her. And I let her go, because at least she was *going* somewhere. Three hundred years I've watched her sleep in hedges.
+@wait 0.5
+ysmere [grief]: I kept her room.
+@shot close hollis
+hollis [soft]: I'm not here to hurt her.
+@shot low ysmere
+@pose ysmere idle
+@anim ysmere stand
+ysmere [angry]: You have been hurting her since the first *bell*! And you'll stand there, with your kind voice and your square corners, and you'll tell me that it's *natural*.
+@shot push hollis
+@wait 0.8
+hollis [soft]: No. I'd not say that to anybody. It's never natural when it's yours.
+@shot close ysmere
+@wait 1
+ysmere [grief]: Then go *home*.
+@shot close wren
+wren [soft]: Mum. Please.
+@shot low ysmere
+@walk ysmere 0 -1 0
+ysmere [cold]: No. He shall have all of it. Every season I ever held back.
+ysmere [grand]: Come and take my daughter from me, gravedigger!
+@fx seasons_burst 0 2 -1
+@sfx ysmere_rise
+@shake 0.8 2
+@bosstitle Ysmere | Queen of Autumn
+@wait 2
+-> END
+
+=== ysmere.autumn | bark
+ysmere [grand]: I caught every leaf before it *fell*!
+=== ysmere.winter | bark
+ysmere [angry]: You want winter? *Have* it!
+=== ysmere.spring | bark
+ysmere [grief]: I would have given her a thousand springs!
+=== ysmere.summer | bark
+ysmere [soft]: There was an afternoon. There was one afternoon...
+=== ysmere.hold | bark
+ysmere [grief]: One. ...One. Please. *One*.
+
+=== throne.end | scene
+@stage throne_hall
+@music none 1.5
+@put wren 0 -6 0
+@pose wren sit_weak
+@put ysmere 1.1 -5.4 -70
+@pose ysmere kneel
+@put hollis -1.2 -3.4 170
+@season evergold 0.5 6
+@shot wide ysmere 6
+@wait 2
+ysmere [grief]: I don't know how to do it. I don't know how you *do* it. How do you open your hand?
+@shot close hollis
+@wait 0.8
+hollis [soft]: You don't. You just stop closing it.
+@shot close wren
+wren [soft]: Mum. I've been alive for three hundred and twenty-six years. I've been up every hill there is. I've got a whole book of other people's endings.
+@wait 0.6
+wren [warm]: I'd like to see what mine's like.
+@shot push ysmere
+@wait 1.6
+@shot over hollis wren
+wren [amused]: What do you think, gravedigger?
+@shot push hollis
+@wait 1
+* It's your road, Wren. I'll walk it with you. -> end.turning1
+* There's a life going spare. Mine. {fires>=4 & rites>=8} -> end.chair1
+* Not today. Not ever, if I can help it. -> end.autumn1
+
+=== end.turning1 | scene
+@music rite
+@shot close hollis
+hollis [soft]: It's your road, Wren. I'll walk it with you.
+@shot close wren
+@wait 0.8
+wren [soft]: Good. I'd have been furious if you'd argued.
+@shot close ysmere
+@wait 1
+ysmere [soft]: I kept the crown so tight it's grown into my hands.
+@shot close hollis
+hollis [soft]: I know. Let me.
+@fx crown_release 0.8 1.6 -5
+@sfx crown_release
+@season evergold 1 8
+@shot push ysmere
+@wait 1.5
+ysmere [soft]: One.
+@shot two ysmere wren
+@wait 2.4
+wren [soft]: It's all right, Mum. You can stop counting.
+@fade out 3
+-> end.turning2
+
+=== end.turning2 | scene
+@stage ashgrove_wren
+@season ashgrove 0.5 0.1
+@put hollis -1.5 1.4 120
+@put wren 0 0 0
+@pose wren sit_weak
+@put ysmere 1.2 0.2 -70
+@pose ysmere kneel
+@put death -5 -3 60
+@pose death idle_death
+@fx snow_start 0 6 0
+@music wren_farewell
+@fade in 3
+@cam 5 1.6 6 0 0.8 0 36 12 3.4 1.3 4 0 0.8 0 32
+@wait 2.5
+wren [soft]: I had forty-one drafts, you know.
+@shot close hollis
+hollis [soft]: I know.
+@shot close wren
+wren [amused]: They were all rubbish.
+@wait 1.2
+@anim wren reach
+@prop book -0.6 0.7 20
+wren: Keep the book. There's plenty of room in it.
+@shot close hollis
+@wait 0.8
+hollis [soft]: What shall I put on your page?
+@shot push wren
+@wait 1.8
+wren [warm]: Thank you for the walk.
+@wait 3
+@shot close ysmere
+@wait 2
+@shot push hollis
+@wait 1.4
+hollis [grief]: Here is the earth that fed you. Here is the hand that knew you.
+@wait 0.6
+hollis [grief]: Nothing is owed. Nothing... nothing is left undone.
+@wait 1.4
+hollis [soft]: Go on ahead. I'll keep the lantern lit.
+@fx soul_leaves 0 1 0
+@hide wren
+@sfx soul_rise
+@cam 0 1.2 5 0 6 0 50 7 0 1.6 6 0 16 0 50
+@wait 4
+@sfx passing_bell
+@fade out 3
+-> end.turning3
+
+=== end.turning3 | paint
+@music spring
+@paint end_turning_grave
+death [soft]: The year turned. It does that now.
+@paint end_turning_spring
+death [warm]: In the spring, a boy in Harrowdene stood against a doorframe, and somebody cut a notch above his head. It was half an inch higher than the last one. They had to stop, because everybody in the room was making such a noise.
+@paint end_turning_queen
+death [soft]: There is a woman who comes to the burial ground on Thursdays, and does the weeding. She doesn't say who she used to be. Nobody asks. The gravedigger makes her a cup of tea.
+@paint end_turning_lantern
+death [warm]: And there's a lantern on the hill. You can see it from a good long way off. It's so you'll know the way home.
+@set ending 1
+@credits
+-> END
+
+=== end.chair1 | scene
+@music rite
+@shot close hollis
+hollis [soft]: There's a life going spare. Mine.
+@shot close wren
+wren [fear]: What?
+@put death -3.4 -5.4 80
+@pose death idle_death
+@shot close hollis
+hollis: You lent it to me. I'd like to lend it on.
+@shot close death
+death [soft]: That is not how it's done.
+@shot close hollis
+hollis: You said it yourself, on the jetty. You're not allowed to do anything. But I am.
+@shot push death
+@wait 1.2
+death [soft]: You'd not go over the water, Hollis. There would be nobody to ferry the ferryman. It is a very long job.
+@shot close hollis
+hollis [amused]: I've done long jobs.
+@shot close wren
+wren [angry]: No. *No*. Absolutely not, you stubborn, ridiculous old...
+@shot push hollis
+hollis [soft]: Sixty years. If you eat something other than bread. And then I'll come for you myself, and we'll have a lot to talk about.
+@shot close wren
+@wait 0.8
+wren [grief]: That's not *fair*.
+@shot close hollis
+hollis [soft]: No. It's only kind.
+@shot close ysmere
+@wait 0.8
+ysmere [soft]: You would do that? For mine?
+@shot close hollis
+hollis [soft]: Somebody ought to.
+@shot close death
+@wait 1
+@anim death unmask
+@sfx candles
+death [soft]: Three hundred years. And before that, I forget. I believe I should like to sit down.
+@fx candles_pass -1.2 2 -3.4
+@shot low hollis
+@show_part hollis candles
+@wait 2.4
+@shot close death
+death [warm]: What will I *do*?
+@shot close hollis
+hollis [warm]: There's a garden wants weeding. And Tansy's house is empty.
+@season evergold 1 8
+@fade out 3
+-> end.chair2
+
+=== end.chair2 | paint
+@music wren_theme_old
+@paint end_chair_harvest
+finch [warm]: In the autumn of that year, which was an ordinary length, a very tall gentleman moved in by the square. He grew turnips. He was dreadful at it, and nobody had ever seen a man so happy.
+@paint end_chair_travels
+finch: The girl walked. She walked everywhere, twice, and wrote it down. She buried her mother in the eleventh year, on a hill, holding her hand. She taught in the school a while. She got old. She was very good at it.
+@paint end_chair_bedside
+@wait 1
+wren_old [amused]: You're late.
+hollis [soft]: I'm never late. It's most of the job.
+wren_old [soft]: You've not changed. Look at you. You daft old lantern.
+hollis [warm]: Sixty-three years. You must have been eating vegetables.
+wren_old [soft]: I never did use my last words. I've got them here. Thank you for the walk.
+hollis [soft]: It's not finished yet, love. Come on. I'll show you the harbour.
+@set ending 2
+@credits
+-> END
+
+=== end.autumn1 | scene
+@music ysmere
+@shot close hollis
+hollis [soft]: Not today. Not ever, if I can help it.
+@shot push wren
+@wait 1.6
+wren [soft]: You promised me square corners.
+@shot push hollis
+@wait 1.4
+hollis [grief]: I know.
+@anim hollis lay_down_spade
+@sfx spade_down
+@shot close ysmere
+@wait 1
+ysmere [grief]: Thank you. Oh, thank you. Thank you.
+@shot close hollis
+@wait 1
+@season evergold 0 6
+@fx gold_leaves_slow 0 6 -4
+@shot two ysmere wren
+@wait 1.5
+wren [soft]: It's all right, Hollis. It's a nice afternoon.
+@fade out 4
+-> end.autumn2
+
+=== end.autumn2 | paint
+@music autumn_ending
+@paint end_autumn_fire
+death [soft]: So nothing ended. The leaves came down, and came down, and there were always more.
+@paint end_autumn_valley
+death: The old woman's bed stands empty in the square. He'd got that far. The rest of them are still there. So is he. So is she. They sit by the fire, and she coughs, and he makes the tea.
+@paint end_autumn_road
+death [weary]: And nobody ever had to say goodbye.
+@wait 1.5
+death [soft]: I still varnish the boats.
+@set ending 3
+@credits
+-> END
+
+=== after.credits | talk
+death [warm]: Still here? So am I. The world is where you left it, on the evening before the palace. There are stones unturned and holes undug. Take your time.
+-> END

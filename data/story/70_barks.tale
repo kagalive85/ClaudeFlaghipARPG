@@ -1,0 +1,260 @@
+# ---- Wren, out walking
+=== wren.amberwold | bark
+wren: I've slept under every one of these trees. That one snores.
+wren: Do you ever try and catch one? A leaf? I've got a very low opinion of myself in this wood.
+wren [amused]: There's a fox round here who's been stealing the same chicken for three hundred years. They're practically married.
+wren [soft]: It's always just about to be evening. You keep thinking you ought to be getting home.
+wren: That mill's been grinding the same flour since before I could remember. Mind you, that's not saying much.
+=== wren.amberwold_snow | bark
+wren [warm]: I'm going to be insufferable about this snow. I want you to be ready.
+wren: The leaves have *stopped*, Hollis. Look at the branches. You can see all the way through.
+wren [amused]: I made a snow gravedigger. It's a snowman, but it's disappointed in me.
+=== wren.waiting | bark
+wren [soft]: It's like walking through somebody holding their breath.
+wren: I said good morning to six people before I noticed the icicles.
+wren [amused]: Finch says that there's a form for going to the lavatory. In *triplicate*.
+wren: Look up. Go on. I don't care how many trolls there are. *Look up*.
+=== wren.waiting_dawn | bark
+wren [warm]: Drip, drip, drip. It's the best sound I've ever heard. It's the whole *roof*.
+wren: They're waking up. One of them asked me what century it was. I said, "Which one would you like?"
+=== wren.overbloom | bark
+wren: I sat down for one minute and I've got a *daisy*. In my *ear*.
+wren [fear]: That fruit's looking at me.
+wren: It smells like the inside of a cake. A cake that's shouting.
+wren [soft]: Nothing here's allowed to be small any more. That's the sad bit.
+=== wren.overbloom_quiet | bark
+wren [soft]: Petals. Just ordinary ones. Just falling off.
+wren: Nettle's asleep in a wheelbarrow. I put a blanket on her. She threatened me without waking up.
+=== wren.glassnoon | bark
+wren [weary]: I've gone off the sun.
+wren: The sand sings if you walk on it right. It's not a good song.
+wren [amused]: I tried to nap. I lay down under my hat. It turns out I haven't got a hat.
+wren: Everything's got an *edge* here. Even the quiet.
+=== wren.glassnoon_night | bark
+wren [soft]: I counted four hundred stars, and then I lost my place, and I was so *happy*.
+wren: They've all come outside. The whole army. They're just lying on the sand, looking up.
+=== wren.stillwater | bark
+wren [soft]: I know this beach.
+wren [soft]: Don't let me drink anything, will you?
+=== wren.ashgrove | bark
+wren: It's filling up. I don't mean it sadly. It looks *lived* in.
+wren [warm]: Odile let me ring the bell. I rang it wrong. She says there's no wrong way, and then she showed me the right way.
+wren [amused]: I asked Finch how many books there are now. He had to go and sit down.
+
+=== wren.secret | bark
+wren: Hang on. There's something here. It's got that *look*.
+wren [warm]: Ooh. Somebody's hidden that on purpose.
+wren: Try your gravesight thing. My neck's gone all prickly.
+=== wren.dig | bark
+wren [amused]: Go on, then. Do your thing.
+wren: That earth's been turned. I'm learning! Look at me, I'm *learning*.
+=== wren.chest | bark
+wren [amused]: Finders keepers. That's the law. I've just made it the law.
+wren: Bags I the shiny one.
+=== wren.whisper | bark
+wren [soft]: It makes my chest hurt, that one. I don't know why.
+wren: It's funny. I always know how they're going to end.
+=== wren.climb | bark
+wren: You're not going to jump that, are you? You're going to jump that.
+=== wren.shop | bark
+wren: Ask if they've got anything that isn't bread.
+
+=== wren.fight_start | bark
+wren [urgent]: Company!
+wren: They look unfriendly. More than usual.
+wren [amused]: You take the big one. I'll take the *moral support*.
+wren [urgent]: Hollis, on your left! Your other left!
+=== wren.fight_boss | bark
+wren [fear]: That's the biggest thing I've ever annoyed.
+=== wren.fight_mark | bark
+wren [urgent]: There! Where it's glowing! Hit it *there*!
+wren: I've got it marked! Go!
+=== wren.fight_low | bark
+wren [fear]: You're bleeding on your good coat!
+wren [urgent]: Drink something! Hollis! *Drink* something!
+=== wren.fight_smoke | bark
+wren [urgent]: Smoke! Get behind me! No, *behind* me!
+=== wren.revive | bark
+wren [urgent]: No you don't. Not again. Up. *Up*, you great lump.
+wren [grief]: I'm not doing the speech twice!
+=== wren.fight_end | bark
+wren: Up they go. I never get tired of the little lights.
+wren [amused]: That one said "oh, bother." I'm writing it down.
+wren: Everyone all right? By everyone I mean you.
+wren [soft]: He waved. Did you see? At the end. He waved.
+=== wren.parry | bark
+wren [warm]: Oh, *very* nice.
+=== wren.combo | bark
+wren [amused]: Now you're just showing off.
+=== wren.launch | bark
+wren [amused]: It's *raining* husklings!
+=== wren.reap | bark
+wren [fear]: I do not like that scythe. I do not like it at *all*.
+
+=== wren.idle | bark
+wren: Are we lost? You can say. I like being lost.
+wren [amused]: I once walked round a tree for a year to see if anything would change. I did.
+wren: What would you be, if you weren't a gravedigger? You can't say "nothing".
+wren [soft]: You hum when you think nobody's listening. It's nice. It's *flat*, but it's nice.
+wren: Do you think that they mind? Being the ones who got stuck?
+wren [amused]: I've got a stone in my boot. I've had it since the second century. I've named it.
+=== wren.hurry | bark
+wren: Hollis? It's this way. I think. I'm *fairly* sure.
+
+# ---- small exchanges on the road
+=== chat.names | talk
+wren: Why "Ashgrove"? There aren't any ash trees.
+hollis: There's nine generations of ash.
+wren: ...Oh, that's *dreadful*.
+hollis [amused]: Dad's joke. He was very proud of it.
+-> END
+=== chat.hat | talk
+wren: Do you sleep in that hat?
+hollis: No.
+wren: You're lying. I've seen you.
+hollis: I wasn't asleep. I was thinking.
+wren [amused]: You were thinking very *loudly*.
+-> END
+=== chat.afraid | talk
+wren [soft]: Were you frightened? When it happened?
+hollis: No time. It was mostly surprise.
+wren: And after?
+hollis [soft]: After, I was glad I'd squared the corners.
+-> END
+=== chat.book | talk
+wren: Four hundred and six people in the book now. Do you know what the most common one is?
+hollis: Go on.
+wren [soft]: "Is that you?"
+@wait 0.8
+hollis [soft]: Aye. Dad said that.
+-> END
+=== chat.cake | talk
+wren: What's the first thing you'll do? When it's all going again?
+hollis: Roast a chicken.
+wren [warm]: Hollis. I'd forgotten *chicken*.
+hollis [amused]: I hadn't.
+-> END
+=== chat.job | talk
+wren: Doesn't it get to you? Everybody's worst day, every day?
+hollis: It's not their worst day. That's the one before. By the time I'm there it's over, and there's sandwiches.
+wren [amused]: You're the only man I know who could make that sound *cosy*.
+-> END
+=== chat.birds | talk
+wren: Why d'you think I picked "Wren"? I only had to have a name because a man asked me for one, and there was a wren.
+hollis: They're stubborn. Smallest thing in the hedge, loudest thing in the wood.
+wren [warm]: I'll take that.
+hollis: They don't leave, either. In the winter. Everything else goes.
+@wait 0.7
+wren [soft]: No. I don't suppose I would.
+-> END
+=== chat.queen | talk
+wren: Do you think that she's wicked? The Queen?
+hollis: I think she's holding something too tight.
+wren [soft]: She looked at me as if I was a window.
+-> END
+
+# ---- Hollis
+=== hollis.level | bark
+hollis: Hm. Something's settled.
+=== hollis.low | bark
+hollis [weary]: Been worse. Been *dead*.
+=== hollis.reap | bark
+hollis [cold]: Time.
+hollis [grand]: That's the bell.
+=== hollis.final | bark
+hollis [soft]: Rest, now.
+hollis: That's you done.
+hollis [soft]: Go on. Home.
+=== hollis.dig | bark
+hollis: Let's see what you've been keeping.
+hollis: Somebody buried this in a hurry.
+=== hollis.full | bark
+hollis: Can't carry any more. I've only the one coat.
+=== hollis.locked | bark
+hollis: Locked. There'll be a key. There's always a key.
+=== hollis.nothing | bark
+hollis: Not now.
+=== hollis.rite | bark
+hollis [soft]: Here is the earth that fed you. Here is the hand that knew you. Nothing is owed. Nothing is left undone. Go on ahead. I'll keep the lantern lit.
+=== hollis.die | bark
+death [amused]: Back already? Sit down a moment. Get your breath. It's a figure of speech.
+death: Oh dear. Was it the big one? It's usually the big one.
+death [warm]: No, no. Not today. I've got you down for much later.
+death [amused]: You really must try *ducking*.
+death: Up you get, Reaper. I haven't varnished your boat.
+
+# ---- foes
+=== gilded.spot | bark
+gilded [cold]: There! The gravedigger!
+gilded [angry]: In the Queen's name, lie down!
+gilded: He's the one. He's the one who makes it *stick*.
+=== gilded.fear | bark
+gilded [fear]: Don't let him touch you! It doesn't stop!
+gilded [fear]: Marcus isn't getting up! Captain, he isn't getting *up*!
+=== gilded.down | bark
+gilded [soft]: Oh. It's... quiet.
+gilded [soft]: Mother?
+=== lingerer.spot | bark
+lingerer [weary]: Is it you? Is it... you?
+lingerer [weary]: Please.
+=== lingerer.down | bark
+lingerer [soft]: Thank you.
+lingerer [soft]: At last.
+=== courtier.spot | bark
+courtier [cold]: You have not been *announced*.
+=== courtier.down | bark
+courtier [soft]: Do... excuse me.
+=== legion.spot | bark
+legionary [angry]: No shadows in the Prince's light!
+=== legion.down | bark
+legionary [soft]: It's cool. It's so *cool*.
+
+# ---- Harrowdene
+=== villager.before | bark
+villager_f: Turnip? Bread? We've got both. We've got *only* both.
+villager_f [weary]: I've been about to go to bed for three hundred years.
+villager_m: My cousin fell in the threshing machine. He's fine. He's just in more places.
+villager_m [amused]: Nice weather. Same as yesterday. Same as *ever*.
+villager_f [soft]: You never get used to the babies not coming.
+=== villager.amber | bark
+villager_f [fear]: They just walked in and poured it. Like varnish.
+villager_m [fear]: My brother's in there. He's still got his mouth full.
+=== villager.snow | bark
+villager_f [warm]: It *melts*! Have you seen? You hold it, and it melts!
+villager_m [warm]: My knee aches! It's never ached before! It's *marvellous*!
+villager_f [soft]: Old Peter went last night. In his sleep. His wife said he looked so surprised.
+villager_m: I'm going to plant something. I don't know when it'll come up. Isn't that *mad*?
+villager_m [soft]: You'll save me a spot, won't you? No hurry. I only like to know there's a spot.
+
+# ---- traders
+=== trader.greet | bark
+trader [warm]: Dig up anything nice?
+trader [amused]: No refunds. No returns. No *deaths*, neither, till you turned up.
+trader: I buy, I sell, I don't ask what's under your nails.
+=== trader.bye | bark
+trader: Mind how you go. No, really. Now you *have* to.
+
+# ---- the superbosses and the ring
+=== toll.start | bark
+isaura [grand]: Ring the bell! Let's see what's hungry!
+=== toll.wave | bark
+isaura [warm]: Still standing! Again!
+isaura [amused]: That was the *polite* half!
+=== toll.end | bark
+isaura [warm]: That's it! That's the lot! Somebody get that man a chair!
+=== unpaid.intro | bark
+death [cold]: Hollis. That one was never on my list. I don't know what that is. I don't *like* not knowing what things are.
+=== moth.intro | bark
+wren [fear]: It's eaten the *moon*. No. It's just in the way of it.
+=== firstgrave.intro | bark
+death [soft]: That's the first grave there ever was. I dug it. I didn't know how, then. I'm afraid I didn't do it kindly. Would you?
+
+# ---- teaching, in Death's voice, for the lessons page
+=== lesson.parry | bark
+death: When somebody swings at you, wait. Wait a little longer than you'd like. *Then* put your guard up. It's all in the manners.
+=== lesson.dodge | bark
+death [amused]: If in doubt, be somewhere else.
+=== lesson.reap | bark
+death: The Toll fills as you work. When it's full, ring it. Time will take its hat off to you.
+=== lesson.rite | bark
+death [soft]: There are some who don't need fighting. They only need somebody to sit down with them first.

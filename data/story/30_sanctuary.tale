@@ -1,0 +1,368 @@
+=== ash.return | scene
+@stage ashgrove_gate
+@put hollis -0.6 4 180
+@put wren 1.0 4.4 185
+@put brannoc 2.8 5.2 200
+@fade in 1.5
+@music ashgrove
+@cam -5 1.6 9 0 1.4 -2 40 8 -3.4 2.0 6.5 0 1.6 -4 38
+@wait 1.8
+wren [soft]: Oh, Hollis. They've broken *everything*.
+@shot close hollis
+hollis: They've broken the fence. The rest's still in the ground.
+@shot close brannoc
+brannoc: That gate wants hanging. I could make a start on that. I'm good at starts.
+@shot two hollis wren
+wren: What is it for? All this. When it isn't broken.
+@shot close hollis
+hollis [warm]: It's somewhere to stop.
+-> END
+
+=== fire1 | scene
+@stage ashgrove_fire
+@put hollis -1.0 0.3 100
+@pose hollis sit_ground
+@put wren 1.0 0.3 -100
+@pose wren sit_ground
+@night on
+@fade in 1.5
+@music fireside
+@cam 0.4 0.9 3.6 0 0.8 0 40 12 -0.4 0.9 3.0 0 0.8 0 36
+@wait 1
+wren: What do you do with them? The words?
+hollis: Say them.
+@shot close wren
+wren: No, but *afterwards*. Who remembers them all?
+@shot close hollis
+hollis: I do.
+@shot close wren
+wren [soft]: That's a lot to keep under one hat.
+wren: What does it mean? "I'll keep the lantern lit."
+@shot close hollis
+@wait 0.6
+hollis [soft]: It means you can stop looking after everybody now. Somebody else has got it.
+@shot push wren
+@wait 0.8
+wren [soft]: That's the nicest thing I've ever heard. I'm on draft forty-one of mine, and it isn't half as good as that.
+@shot close hollis
+hollis: Of your what?
+@shot close wren
+wren [amused]: My last words. Everybody's got some. Don't ask me what they are. They're not finished. You can't go reading a person's last words before they're *last*, it's rude.
+@shot two hollis wren
+@sfx wren_hum
+@wait 3.5
+hollis: What's that tune?
+wren: Hm? No idea. It's just always been there. Like the cough.
+@fade out 1.5
+@night off
+-> END
+
+=== fire2 | scene
+@stage ashgrove_fire
+@put hollis -1.0 0.3 100
+@pose hollis sit_ground
+@put wren 1.0 0.3 -100
+@pose wren sit_ground
+@night on
+@fade in 1.5
+@music fireside
+@shot two hollis wren
+hollis: Where are you from, Wren?
+@shot close wren
+@wait 0.5
+wren: I don't know. Truly. The first thing I remember is a beach. A grey one. I woke up on it with my hair wet, in a pair of really good boots.
+wren [soft]: And I remember thinking, somebody *bought* me these. Somebody who worried about my feet.
+@shot close hollis
+hollis: Didn't that frighten you? Not knowing?
+@shot close wren
+wren: It used to. Then I thought, well. Somebody worried about my feet. That's a better start than most people get.
+@anim wren cough
+@sfx cough_wren
+@wait 1.6
+@shot close hollis
+hollis [soft]: That's getting worse.
+@shot close wren
+wren [amused]: It's getting *variety*. Three hundred years of the same cough, you've no idea how dull it was.
+@fade out 1.5
+@night off
+-> END
+
+=== fire3 | scene
+@stage ashgrove_fire
+@put hollis -1.0 0.3 100
+@pose hollis sit_ground
+@put wren 1.0 0.3 -100
+@pose wren sit_ground
+@night on
+@fade in 1.5
+@music fireside
+@shot close wren
+wren [soft]: Tell me about the last one. The last funeral. Before.
+@shot close hollis
+@wait 0.8
+hollis: My dad. He went on a Monday, and I buried him on the Tuesday.
+hollis: On the Thursday, old Cooper fell off his roof and broke his neck, and got up again. Everybody cheered. They were ringing the bells and dancing in the road, and I was stood there with the shovel, thinking, two days. Two more days and I'd have had him for ever.
+@shot push wren
+wren [soft]: Oh, Hollis.
+@shot close hollis
+hollis [soft]: And then I thought about what that would have been. He was tired, Wren. He hurt. And I went home and sharpened the shovel.
+@shot close wren
+wren: Do you wish he'd had the two days?
+@shot push hollis
+@wait 1.2
+hollis [soft]: Every morning. And I'd still have dug it.
+@wait 1
+@fade out 1.5
+@night off
+-> END
+
+=== fire4 | scene
+@stage ashgrove_fire
+@put hollis -1.0 0.3 100
+@pose hollis sit_ground
+@put wren 1.0 0.3 -100
+@pose wren sit_ground
+@night on
+@fade in 1.5
+@music fireside_last
+@shot two hollis wren
+@wait 1
+wren [soft]: Hollis. When the year turns. The ones who were ill, back then. The ones who should have gone, and didn't. They'll go, won't they?
+@shot close hollis
+hollis: Aye. I expect so.
+@shot close wren
+@wait 1
+wren [soft]: I've had this cough three hundred years.
+@shot push hollis
+@wait 1.4
+hollis [soft]: Wren.
+@shot close wren
+wren [amused]: Don't. I can count. I just wanted to say it out loud, once, to somebody with a shovel.
+@wait 1
+wren [soft]: If it's me. You'll do the words?
+@shot close hollis
+hollis [soft]: I'll do the words.
+@shot close wren
+wren: And square corners.
+@shot push hollis
+@wait 0.6
+hollis [soft]: The squarest.
+@shot two hollis wren
+@wait 1.5
+wren [warm]: Right. Good. Is there any more of that awful bread?
+@fade out 2
+@night off
+-> END
+
+# ---- residents
+=== brannoc.greet | bark
+brannoc: What's broken? Don't tell me. Let me guess.
+brannoc [amused]: I'm nine parts done with something. Come and look before it goes off.
+brannoc: You bring the metal, I'll bring the swearing.
+=== brannoc.talk | talk
+brannoc: Forge is hot. That's more than it was yesterday. If we'd had a yesterday.
+* What are you making? -> brannoc.making
+* How's the sword coming? {quest:something_finished==1} -> brannoc.sword
+* Open the forge. -> brannoc.shop
+
+=== brannoc.making | talk
+hollis: What are you making?
+brannoc [weary]: A hinge. Then it was going to be a door knocker. Then I lost heart, and it was a spoon. It's very hard, Hollis, putting the last stroke on a thing. Once it's done it's only as good as it is.
+-> brannoc.talk
+
+=== brannoc.shop | talk
+@open smithing
+-> END
+
+=== brannoc.quest | talk
+brannoc [soft]: I want to finish something. One thing. A sword, a good one, start to end. But the heat always goes on the last heat. It's not the fire, it's the *year*. Nothing wants to end.
+brannoc: You've been about. Bring me something that has ended. Properly ended. A bit of Hern's antler. A sliver of that lake ice, now it's thawing. I'll quench it in that.
+hollis: I'll bring you what I find.
+@quest something_finished 1
+-> END
+
+=== brannoc.sword | talk
+hollis: How's the sword coming?
+brannoc: Get me the antler and the ice, and I'll tell you how it *ends*.
+-> END
+
+=== brannoc.finish | scene
+@stage ash_forge
+@put brannoc 0 0 0
+@put hollis -1.4 1.8 160
+@anim brannoc hammer
+@sfx hammer_ring
+@shot close brannoc
+@wait 2.5
+@sfx quench
+@fx steam 0 1 0.3
+@wait 1.5
+brannoc [soft]: It's done.
+@shot over brannoc hollis
+hollis: It's a good sword.
+@shot push brannoc
+brannoc [grief]: It's got a flaw in the fuller, and the balance is a hair forward. It's *finished*. Oh, look at that. I'm crying on it. It'll rust.
+@item last_stroke
+brannoc [warm]: Take it. Go on, take it, before I improve it.
+-> END
+
+=== odile.arrive | scene
+@stage ash_chapel
+@put odile 0 0 0
+@put hollis 0 2.6 180
+@put wren 1.5 3.0 190
+@shot close odile
+odile [cold]: Three hundred years I kept a chapel for the dead. Swept it every morning. Do you know how many dead I had?
+@shot close hollis
+hollis: None.
+@shot close odile
+odile: One. You. And you got *up*.
+@shot close wren
+wren [amused]: She's got you there.
+@shot close odile
+odile: Give me a roof and a broom, gravedigger. If you're going to start filling this place, somebody ought to be here who knows the hymns.
+-> END
+
+=== odile.greet | bark
+odile: Wipe your feet. He doesn't mind, but I do.
+odile [amused]: Come to confess? No. You've not the face for it.
+=== odile.talk | talk
+odile: The chapel's open. It's the only thing in this valley that always was.
+* Can you help me start again? (reset points) -> odile.respec
+* Do you still pray? -> odile.pray
+* I'll leave you to it. -> END
+
+=== odile.pray | talk
+hollis: Do you still pray?
+odile [angry]: Every night. It's more of a strongly worded letter these days.
+-> odile.talk
+
+=== odile.respec | talk
+@open respec
+-> END
+
+=== nettle.arrive | scene
+@stage ash_still
+@put nettle 0 0 0
+@put hollis -1 2.4 170
+@shot close nettle
+nettle: A garden where things *stop* growing. I had to see it for myself.
+@shot close hollis
+hollis: You're welcome to stay.
+@shot close nettle
+nettle [amused]: I've already moved in. That's my still, that's my kettle, and that rosemary's dead. *Properly* dead. I'm so happy I could sit down.
+-> END
+
+=== nettle.greet | bark
+nettle: Don't sniff that. Nor that. *Definitely* not that.
+nettle [amused]: You look dreadful. I've something for that.
+=== nettle.talk | talk
+nettle: What'll it be? I've got things that'll put hairs on your chest and things that'll take them off.
+* Open the still. -> nettle.shop
+* Do you miss the Overbloom? -> nettle.miss
+* Nothing today. -> END
+=== nettle.shop | talk
+@open stillroom
+-> END
+=== nettle.miss | talk
+hollis: Do you miss the Overbloom?
+nettle [soft]: I miss her. The way she was. She used to do snowdrops, first, just the one patch, and she'd come and fetch me out of bed to look at them. Every year. Like nobody'd ever thought of snowdrops before.
+-> nettle.talk
+
+=== finch.arrive | scene
+@stage ash_library
+@put finch 0 0 0
+@put hollis -1 2.4 170
+@put wren 1.2 2.6 190
+@shot close finch
+finch: I've brought the books. Not *all* the books. The first eleven thousand.
+@shot close wren
+wren [fear]: Where are the rest?
+@shot close finch
+finch [warm]: On the *cart*, dear.
+-> END
+
+=== finch.greet | bark
+finch: Shh. Oh, it's you. Carry on.
+finch [amused]: Do you know, I read a thing yesterday that *ended*. I went straight back and read it again.
+=== finch.talk | talk
+finch: Gemcraft is chiefly patience and a very small hammer. I have both.
+* Open the gem bench. -> finch.shop
+* What are you reading? -> finch.reading
+* Not now. -> END
+=== finch.shop | talk
+@open gemcraft
+-> END
+=== finch.reading | talk
+hollis: What are you reading?
+finch: A history of the Four Courts. It says the Queen's daughter was a great favourite with all of them. She used to slide down the Winter Court's banisters. The King had them *waxed*.
+finch [soft]: It doesn't say what became of her. It simply stops. They all do.
+-> finch.talk
+
+=== isaura.arrive | scene
+@stage ash_ring
+@put isaura 0 0 0
+@put hollis -1 2.6 170
+@shot close isaura
+isaura [weary]: I tried retirement. I sat in a chair. It was the longest afternoon of my life, and I've had some *long* afternoons.
+@shot close hollis
+hollis: What do you want to do instead?
+@shot close isaura
+isaura [warm]: There's a stone ring behind your chapel. The things that come out of it want hitting. I thought I might keep score.
+-> END
+
+=== isaura.greet | bark
+isaura: Shoulders down. Chin up. Better.
+isaura [amused]: I've seen worse. I've *led* worse.
+=== isaura.talk | talk
+isaura: The Toll Ring's open. It gives back what it's given, so give it plenty.
+* Open the Toll Ring. -> isaura.ring
+* How are you finding peace? -> isaura.peace
+* Not today. -> END
+=== isaura.ring | talk
+@open arena
+-> END
+=== isaura.peace | talk
+hollis: How are you finding peace?
+isaura: Quiet. I keep waking up at noon. General Corvane's taken up beekeeping. He sends me honey, and very long letters about it.
+isaura [amused]: I've read every one of them twice. Don't you *dare* say anything.
+-> isaura.talk
+
+=== pell.greet | bark
+pell: I've found a book about eels. Do you want to know about eels?
+pell: Are you going to dig one today? Can I hold the lantern?
+=== pell.talk | talk
+pell {!flag:turned}: I measured myself this morning. Same as ever. I'm keeping a list of all the times it's been the same.
+* How many times is that? -> pell.times
+* What'll you do when you're tall? -> pell.tall
+* Good lad. -> END
+=== pell.times | talk
+hollis: How many times is that?
+pell: A hundred and nine thousand, five hundred and seventy-two. But you only need *one* different one.
+-> END
+=== pell.tall | talk
+hollis: What'll you do when you're tall?
+pell [warm]: Reach things. And be thirty. I'd like to see what I'm like.
+-> END
+
+=== death.chapel | talk
+death [amused]: You kept my chair warm. Or I did. One of us is dead and I forget which.
+* How many Hours are left? -> death.hours
+* What were you before you were Death? -> death.before
+* What happens to the ones I put down? -> death.after
+* Goodnight. -> END
+=== death.hours | talk
+hollis: How many Hours are left?
+death {hours==1}: Three. I've lit a candle for the first. It's a draughty hat, but I'm pleased with it.
+death {hours==2}: Two. I can very nearly read by myself.
+death {hours==3}: One. Do try to be careful. I've grown accustomed to you.
+death {hours>=4}: None. You had better come and find me by the Wheel.
+-> death.chapel
+=== death.before | talk
+hollis: What were you, before you were Death?
+death [soft]: Do you know, I think I was somebody's gardener. One forgets. The hat fills up.
+-> death.chapel
+=== death.after | talk
+hollis: What happens to the ones I put down? The husklings and the hounds?
+death [warm]: Much the same as anybody. There's a small light, and it goes up. I tip my candle to every one. You'd be surprised how many tip back.
+-> death.chapel

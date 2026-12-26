@@ -1,0 +1,110 @@
+=== bloom.arrive_paint | paint
+@paint the_overbloom
+death: Spring's trade is beginnings. She is extremely good at it. It's the only thing she was ever asked to do.
+death [weary]: Nobody thought to give her a way to stop.
+-> END
+
+=== bloom.nettle | scene
+@stage bloom_camp
+@put hollis 0.3 3.2 180
+@put wren 1.9 3.6 190
+@put nettle 0 -0.4 0
+@fade in 1.2
+@shot wide nettle 5
+nettle [urgent]: Don't stand still. Don't stand still! Oh, you've stood still.
+@anim nettle snip
+@sfx shears
+@wait 0.8
+@shot close wren
+wren [fear]: It's growing on my *boots*.
+@shot close nettle
+nettle: It'll do that. Nettle. Hedge-witch, pruner, last sane woman in the Overbloom, and I'm not certain about the sane.
+nettle: Spring doesn't know how to stop, see. Things get born, and then they get born some more. That hill's a hedgehog. It *was* a hedgehog.
+@shot over nettle hollis
+hollis: I'm looking for Maelis.
+@shot close nettle
+nettle [soft]: Aye. Poor cow. She's in the Cradle, and the Cradle's choked. Three Heartblooms, big as barns, drinking all the light. Cut them down and the way opens.
+nettle: They'll beg. Don't let it put you off. Everything in here begs.
+@shot close wren
+wren: What for?
+@shot close nettle
+nettle [weary]: To be let alone, mostly.
+-> END
+
+=== bloom.nettle_again | talk
+nettle {quest:mother_of_may<4}: Three Heartblooms. Follow the smell of too much. And keep your feet moving.
+nettle {quest:mother_of_may>=4 & quest:mother_of_may<6}: Way's open. Be quick with her, and be kind with her. In that order.
+nettle {quest:mother_of_may>=6}: Listen to that. Nothing. I could marry it.
+-> END
+
+=== bloom.heart1 | bark
+wren [soft]: It said thank you. Hollis, that flower said thank you.
+=== bloom.heart2 | bark
+nettle [warm]: That's two! I felt that in my *knees*!
+=== bloom.heart3 | bark
+hollis: That's the last. Come on. Before it changes its mind.
+
+=== maelis.intro | scene
+@stage maelis_cradle
+@music none 1
+@put hollis -0.6 10 180
+@put wren 1.4 10.8 185
+@put maelis 0 -2.5 0
+@pose maelis idle
+@cam 4 1 11 0 3 -2.5 38 8 2.5 1.4 8 0 3 -2.5 34
+@wait 2
+maelis [soft]: Shh. Shh. You'll wake them.
+@shot low maelis
+maelis [weary]: There were only to be a few. One spring's worth. And then they didn't go, and the next ones came, and there's no *room*, and they're all so hungry.
+@shot close maelis
+maelis [grief]: I don't even know their names. What sort of mother doesn't know their names?
+@shot close hollis
+hollis [soft]: A tired one.
+@shot close maelis
+maelis: Are you the gardener? There used to be a gardener. He had a knife. He was kind with it.
+maelis [grief]: Would you? I can't. I can't make it stop, it's all I'm *for*. They'll fight you. *I'll* fight you. Please don't mind it.
+@shot push hollis
+hollis [soft]: I won't mind it.
+@anim maelis roar
+@sfx maelis_scream
+@shake 0.6 1.4
+@shot low maelis
+@bosstitle Maelis | Mother of May
+@wait 1.6
+-> END
+
+=== maelis.phase2 | bark
+maelis [grief]: I'm sorry! I'm sorry! There's another one coming!
+=== maelis.phase3 | bark
+maelis [soft]: Nearly. Nearly. Oh, please don't stop.
+
+=== maelis.end | scene
+@stage maelis_cradle
+@music none 0.6
+@put maelis 0 0 0
+@anim maelis dying
+@put hollis 0 3.4 180
+@put wren -1.9 4.0 165
+@season overbloom 1 7
+@shot close maelis
+@wait 1.8
+maelis [soft]: Quiet.
+@wait 1.4
+maelis [warm]: Oh, listen. It's *quiet*.
+@music rite
+@shot close hollis
+hollis [soft]: Here is the earth that fed you. Here is the hand that knew you. Go on ahead, love. I'll keep the lantern lit.
+@fx soul_leaves 0 1.6 0
+@hide maelis
+@sfx soul_rise
+@wait 2.4
+@sfx passing_bell
+@shot close wren
+wren [grief]: She said thank you to the *knife*.
+@anim wren cough
+@sfx cough_wren
+@wait 1.4
+@shot over wren hollis
+hollis: Wren.
+wren [amused]: It's pollen. Don't look at me like that. It's only pollen.
+-> END

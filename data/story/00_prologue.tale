@@ -1,0 +1,329 @@
+# The Long Autumn: script. One format for the game, the cutscene director and the voice tool.
+#   === node | kind            kinds: scene (staged cutscene), paint (storybook), talk (conversation), bark (one line picked at random)
+#   speaker [tone] {cond}: text
+#   * choice text {cond} -> node
+#   @command arguments         stage directions, see src/story/director.gd
+#   -> node   or   -> END
+
+=== intro | paint
+@music prologue_story
+@paint wheel_of_year
+death [warm]: There used to be an order to things. Spring handed to summer. Summer handed to autumn. And autumn, when she had dropped everything she was holding, handed the crown to winter, and lay down.
+death [amused]: They called it the Turning. It was the best idea anyone ever had.
+@paint queen_and_foundling
+death [soft]: Then a queen found a child at the edge of a wood, and loved her, and watched her grow. That was all it was. I'd like you to remember that, later on. Nobody meant any harm.
+@paint sickbed
+death [soft]: The girl fell ill. She would have died on the last day of autumn. So the queen saw to it that there would never be one.
+@paint the_mercy
+death: The first year, they called it the Mercy. Nobody died. Not the old, not the sick, not the soldiers. They danced in the streets.
+death [weary]: That was three hundred years ago. They are very tired of dancing.
+@paint empty_harbour
+death [amused]: I had no work at all. You would think I'd have enjoyed it.
+@paint gravedigger
+death [warm]: But there is a village, out past the turnip fields, with a burial ground, and a man who keeps it. Nine generations of his family are in the earth there. The tenth has had nothing to do for three hundred years, and has done it every day, properly.
+death [soft]: This is Hollis Ashgrove. And this is the day I ruin his life.
+@title The Long Autumn | 
+-> END
+
+=== prologue.start | scene
+@stage ashgrove_plot
+@put hollis -1.2 2.2 200
+@pose hollis idle_lantern
+@fade in 2.5
+@cam 5.5 1.1 6.5 0 1.0 0 42 7 3.4 1.5 4.6 -0.6 1.3 1.2 36
+@music ashgrove
+@wait 2.0
+hollis [weary]: One grave. Six foot deep, square at the corners. For nobody.
+@shot close hollis
+hollis [amused]: Every year since the year stopped. Dig it in the evening, fill it in the spring. Only there's no spring. So I fill it on a Thursday.
+-> END
+
+=== prologue.dug | scene
+@stage ashgrove_plot
+@put hollis -1.0 1.9 200
+@pose hollis idle_lantern
+@shot wide hollis 5
+@fx dust 0 0 0
+hollis: There. Good straight sides. You'd be proud of that one, Dad.
+@shot close hollis
+hollis [soft]: Somebody ought to lie in it, one day. Seems a waste.
+-> END
+
+=== prologue.pell | talk
+pell [amused]: Is it done? Can I see? Is it deep?
+hollis: It's a hole, Pell. Same as last year's.
+pell: Have you done it three hundred times?
+hollis: Three hundred and eleven.
+pell: I've read every book in the valley. None of them says what happens after.
+hollis: After what?
+pell: After the hole.
+hollis: Earth. A few words. Then everybody goes inside and eats something.
+pell: Is that all?
+hollis [soft]: It's a good deal more than you'd think.
+pell: Mother Tansy wants you. She says bring the shovel. She says it isn't for her this time, so don't get your hopes up.
+-> END
+
+=== prologue.pell_again | talk
+pell: She's in the square. She's always in the square. She's in *bed* in the square.
+-> END
+
+=== prologue.tansy | talk
+tansy [amused]: There he is. The only man in Harrowdene with clean tools and nothing to use them on.
+hollis: Evening, Mother Tansy. How are you feeling?
+tansy: Dying. Same as yesterday. Same as every day since before the bridge was built. Sit down. Don't sit down, you'll get mud on my quilt.
+* You look well. -> prologue.tansy_well
+* I dug it this evening. The yearly one. -> prologue.tansy_dug
+* What do you need? -> prologue.tansy_need
+
+=== prologue.tansy_well | talk
+hollis [warm]: You look well.
+tansy [amused]: I look like a turnip somebody forgot. Don't you flirt with me, Hollis Ashgrove, I've not the strength to enjoy it.
+-> prologue.tansy_need2
+
+=== prologue.tansy_dug | talk
+hollis: I dug it this evening. The yearly one.
+tansy: Good lad. Is it a nice one?
+hollis: Best yet.
+tansy [soft]: You'll keep one for me, won't you? When they sort this business out. You promised.
+hollis [soft]: First in line. I've got your words by heart.
+-> prologue.tansy_need2
+
+=== prologue.tansy_need | talk
+hollis: What do you need?
+tansy: Straight to business. Your father was the same. He'd have measured me while I was talking.
+-> prologue.tansy_need2
+
+=== prologue.tansy_need2 | talk
+tansy: There are husklings in the turnips again. Straw and spite, the lot of them. They're going through the winter store.
+hollis [amused]: It's always autumn. What's the winter store for?
+tansy: Habit. Go and hit them with your shovel.
+tansy: And Hollis. There are gilded soldiers on the valley road. Court soldiers. They were asking after burial grounds.
+hollis: Nobody's asked after a burial ground in three hundred years.
+tansy: No. That's what I didn't like about it.
+-> END
+
+=== prologue.tansy_again | talk
+tansy: The turnips, Hollis. South of the mill. Follow the swearing.
+-> END
+
+=== prologue.field_start | bark
+pell [urgent]: There's six of them! There's one wearing Marga's hat!
+
+=== prologue.field_win | scene
+@stage turnip_field
+@put hollis 0 0 90
+@put pell 2.2 0.4 -90
+@shot two pell hollis
+pell: They'll just get back up again tomorrow, won't they?
+hollis: Everything does.
+pell: Doesn't that bother you?
+@shot close hollis
+hollis [soft]: Every day, lad.
+@wait 0.4
+@sfx amber_seal_far
+@fx gold_flash_hill 0 0 0
+@shot close pell
+pell [fear]: Hollis? Your hill's gone gold.
+-> END
+
+=== prologue.gilded_challenge | scene
+@stage ashgrove_plot
+@put hollis 0 9 180
+@put gilded1 -1.6 0.4 0
+@put gilded2 1.8 0.2 0
+@put enchanter 0.2 -1.4 0
+@shot over hollis enchanter
+enchanter [cold]: By order of the Queen, this ground is surplus to requirements.
+@shot close hollis
+hollis [cold]: My father's under that.
+@shot close enchanter
+enchanter: Then he will be beautifully preserved.
+@shot low hollis
+hollis [angry]: Right.
+-> END
+
+=== prologue.death | scene
+@stage ashgrove_plot
+@music lucan_theme
+@put hollis -1.6 1.6 55
+@put lucan 5.5 -4.5 -50
+@put gilded1 4.0 -6.0 -50
+@put gilded2 7.0 -3.4 -50
+@shot low hollis
+@wait 0.8
+@walk lucan 0.4 0.3 -52
+@cam -3.6 0.9 3.4 1.2 1.3 -1.0 38 4.5 -3.0 1.3 2.8 0.2 1.4 0.2 34
+lucan [cold]: Stand down, gravedigger. You've been asked politely.
+@shot over lucan hollis
+hollis: I've been asked. I wouldn't say politely.
+@shot close lucan
+lucan: Captain Lucan Vey, of the Gilded. Every burial ground in the realm is to be sealed. The Queen's peace has no need of them.
+@shot close hollis
+hollis: There are nine generations of my family in this hill. Somebody cut the grass for every one of them. You're not pouring honey on it.
+@shot over hollis lucan
+lucan: It's only earth.
+@shot push hollis
+hollis [soft]: It's the only thing in this whole country that ever finished properly.
+@shot close lucan
+@wait 0.5
+lucan [soft]: Then I'm sorry. It won't be pleasant. But you'll be up and about by supper.
+@anim lucan stab
+@anim hollis hit_stab
+@sfx sword_through
+@slow 0.25 0.7
+@shot two lucan hollis
+@shake 0.5 0.3
+@music none 0.3
+@wait 0.7
+lucan: There. No harm done.
+@anim hollis kneel_fall
+@fx leaves_wound -1.6 1.0 1.6
+@shot close hollis
+@wait 1.0
+hollis [weary]: Hm. That's different.
+@anim hollis fall_back
+@cam 0.6 3.8 1.2 -0.3 -0.6 0.3 50 4.0 0.4 5.6 1.0 -0.2 -1.0 0.2 46
+@sfx lantern_out
+@wait 2.2
+@shot close lucan
+lucan [soft]: Get up.
+@wait 1.1
+lucan: Gravedigger. Get up.
+@wait 1.4
+@shot push lucan
+lucan [fear]: Why isn't he getting up?
+@sfx bell_wrong
+@fade out 2.5
+@wait 1.5
+-> END
+
+=== shore.wake | scene
+@stage shore_wake
+@put hollis 0 0 0
+@anim hollis lie_to_idle
+@fade in 3
+@music stillwater
+@cam 1.4 0.5 2.2 0 0.4 0 40 8 3.0 1.8 5.0 0 1.0 -1.5 44
+@wait 4.5
+hollis: Hello?
+@wait 1.2
+@shot close hollis
+hollis [amused]: Right. Not supper, then.
+-> END
+
+=== shore.death | scene
+@stage shore_jetty
+@put hollis 0 4.2 180
+@put death 0 0 0
+@pose death idle_death
+@cam -5.0 0.8 7.5 0 1.6 0 38 6 -3.2 1.5 5.6 0 1.8 0 34
+@wait 1.6
+death [warm]: Ah. Good evening. Or it would be, if we had them here.
+@shot close hollis
+hollis: You're him.
+@shot low death
+death [amused]: I am he. People generally scream at this point, but I'm afraid I've forgotten how long to leave for it.
+hollis: I'm not much of a screamer.
+death [warm]: No. You never were.
+@shot over death hollis
+hollis: I'm dead, then.
+death [amused]: Extremely. Congratulations. You're the first in three hundred years. I'd have put out bunting.
+@shot close hollis
+hollis: How? Nobody dies.
+@shot close death
+@wait 0.7
+death: A clerical matter. We'll come to it.
+@shot close hollis
+hollis [soft]: Is my father here?
+@shot close death
+death [soft]: He went over the water, before the boats stopped. He talked about you the whole way. It is not a short crossing.
+@shot push hollis
+@wait 0.6
+hollis [soft]: That sounds like him.
+@shot over hollis death
+death: The boats stopped when the year did. I've had three centuries to varnish them.
+hollis: So who's to ferry me?
+death [amused]: Ah. Well. That's what I wanted to talk to you about.
+@shot low death
+death: The Queen of Autumn has four Hours, locked up in four Courts. While they're locked the year can't turn, and nothing can end. I can't touch them. I'm not, strictly speaking, allowed to *do* anything. I only ever turn up afterwards.
+death: But you. You have died, so you can end things. You're the only man in the world who can. And you've got a shovel.
+* You want me to kill everybody. -> shore.everybody
+* Why me? -> shore.whyme
+* And if I say no? -> shore.refuse
+
+=== shore.everybody | scene
+@shot close hollis
+hollis: You want me to kill everybody.
+@shot close death
+death: I want everybody to have the *option*. There is a woman in your village who has been dying since before the bridge was built. I would very much like to be introduced.
+-> shore.accept
+
+=== shore.whyme | scene
+@shot close hollis
+hollis: Why me?
+@shot close death
+death [warm]: Because you dug three hundred and eleven graves for nobody, and squared the corners every time. I noticed. I notice everything. It's most of the job.
+-> shore.accept
+
+=== shore.refuse | scene
+@shot close hollis
+hollis: And if I say no?
+@shot close death
+death [amused]: Then I shall find you a chair, and we'll sit here, and you can tell me about turnips. For ever. I'm said to be good company. I was the one who said it.
+-> shore.accept
+
+=== shore.accept | scene
+@shot close hollis
+@wait 0.5
+hollis: There's an old woman I promised a funeral.
+@shot over hollis death
+death [soft]: Then you had best go back and see to it.
+@anim death offer
+death: Take this. It was mine, when I had the knees for it.
+@fx scythe_appear 0 1.2 1.5
+@sfx scythe_ring
+@shot low hollis
+@anim hollis receive
+@wait 1.4
+@shot close death
+death: And choose something for the other hand. People have left such a lot of things here, over the years. Nobody ever comes back for them.
+@unlock scythe
+-> END
+
+=== shore.pick_sword | bark
+death: That was a soldier's. He looked quite relieved to put it down.
+=== shore.pick_greatspade | bark
+death [amused]: Your own spade's bigger brother. I have never known a family so attached to digging.
+=== shore.pick_sickles | bark
+death: A harvester's pair. She could clear a field by noon. I called for her at one. Poor timing on my part.
+=== shore.pick_bow | bark
+death [amused]: A poacher's bow. He got away from everyone but me.
+=== shore.pick_staff | bark
+death: A hedge-witch's staff. She tried it on me, you know. It tickled.
+=== shore.pick_rings | bark
+death [warm]: Harvest rings. The temple dancers used to throw them. I always arrived early, to watch.
+
+=== shore.unsent | bark
+death: Ah. The Unsent. They ought to have crossed, and got bored of queueing. They're not wicked. They're only stuck. Go on. See what you can do for them.
+
+=== shore.reap | bark
+death: Now the scythe. Go on, it won't bite. Well. It won't bite *you*.
+
+=== shore.farewell | scene
+@stage shore_door
+@put hollis 0 2.6 180
+@put death -1.6 0.6 40
+@shot two death hollis
+death [warm]: There. You see? Up they go. Three hundred years I've waited to see that.
+@shot close hollis
+hollis: Where do they go?
+@shot close death
+death [soft]: On. Further than that I've never been told, and I've never liked to ask.
+@wait 0.4
+death: One more thing. When you wake it will be dark, and tight, and you'll be six feet down. Don't panic. You'll know the place.
+@shot close hollis
+hollis: How will I know it?
+@shot close death
+death [amused]: You dug it.
+@fade out 1.6
+-> END

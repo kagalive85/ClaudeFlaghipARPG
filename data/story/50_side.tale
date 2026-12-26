@@ -1,0 +1,352 @@
+# ---- Warm Bread
+=== bread.marga | talk
+marga [warm]: Loaf? It's fresh. It's *always* fresh, God help me. Same loaf, same oven, a hundred thousand mornings. I could make it asleep. I think I *do*.
+hollis: You don't sound happy about it.
+marga: My Tobin liked the seeded. He went under the mill to clear the wheel, the day it all stopped. The wheel came down on him. I can hear him of an evening, through the floor. He asks me what I've baked.
+marga [soft]: I've never told him it's the same one.
+hollis [soft]: I'll go and see him.
+@quest warm_bread 1
+-> END
+
+=== bread.marga_wait | talk
+marga: He's under the mill. Mind the third step. Tell him... tell him it's seeded today.
+-> END
+
+=== bread.tobin | talk
+tobin [weary]: Is it Tuesday? She does the seeded on a Tuesday.
+hollis [soft]: It's Tuesday.
+tobin: I thought so. I can smell it. You know, she's baked the same loaf every day for three hundred years, and she thinks I don't know. I never had the heart.
+tobin [soft]: Are you the one? They say there's one, now. I don't feel my legs, and I'm not in any pain. I'm only *tired*. I'd have gone up and told her so myself, but there's a mill on me.
+* What would you like me to tell her? -> bread.tobin2
+* I can fetch her down to you. -> bread.tobin3
+
+=== bread.tobin2 | talk
+hollis [soft]: What would you like me to tell her?
+tobin [warm]: Tell her it was never the bread.
+@rite tobin
+-> END
+=== bread.tobin3 | talk
+hollis [soft]: I can fetch her down to you.
+tobin [soft]: No, no. She'll only bring a loaf. Tell her it was never the bread, lad. Tell her I came down here every morning for the *whistling*.
+@rite tobin
+-> END
+
+=== bread.done | talk
+marga [soft]: It's gone quiet down there.
+hollis [soft]: He said it was never the bread. He said it was you, whistling.
+marga [grief]: The daft... three hundred years. He might have *said*.
+@wait 0.8
+marga [warm]: I think I'll make something else tomorrow. I don't know what. Isn't that a thing? I don't *know* what.
+@quest warm_bread 9
+-> END
+
+# ---- The Duel at Dawn
+=== duel.meet | talk
+cass [grand]: You there! You shall be our witness. This man has insulted my hat.
+edric [cold]: I described it. The insult is structural.
+cass: We are to fight at dawn. To the death.
+hollis: There hasn't been a dawn in three hundred years.
+edric [amused]: We had noticed.
+cass: We've passed the time rather well, I thought. There was the chess.
+edric: And the singing. He has a lovely baritone, you know. For a man in that hat.
+wren [amused]: So you're friends.
+cass [grand]: We are mortal *enemies*, madam!
+edric: Until death.
+cass [soft]: Which has been very nice, really.
+@quest duel_at_dawn 1
+-> END
+
+=== duel.dawn | talk
+cass [fear]: The light's changed. Edric. The light has *changed*.
+edric [soft]: So it has. That would be the dawn, then.
+cass: Well. A gentleman is as good as his word.
+edric: Quite. Quite so.
+@wait 0.6
+edric [soft]: I don't suppose anybody remembers exactly what the *time* was to be?
+* I'm the witness. You both apologised. Yesterday. -> duel.lie
+* It's your quarrel. I'll stand by, and see it's fair. -> duel.fight
+* It really is a terrible hat. -> duel.hat
+
+=== duel.lie | talk
+hollis: I'm the witness. You both apologised. Yesterday. It was very moving.
+cass: Did we?
+edric [warm]: I *distinctly* remember it. I believe you wept.
+cass [warm]: I believe *you* did. Well! That's that. Chess?
+@set duel_end 1
+@quest duel_at_dawn 9
+-> END
+=== duel.hat | talk
+hollis [amused]: It really is a terrible hat.
+cass [angry]: *Sir*!
+edric [angry]: I beg your pardon! That is my dearest friend's hat!
+@wait 0.6
+cass [soft]: Dearest?
+edric [soft]: Oh, bother.
+@set duel_end 2
+@quest duel_at_dawn 9
+-> END
+=== duel.fight | talk
+hollis [soft]: It's your quarrel. I'll stand by, and see it's fair.
+edric: Good man. Cass? It has been the honour of my life. All of it. Every ridiculous year.
+cass [grief]: You might have *mentioned* that before we got our swords out.
+edric [amused]: Fire in the air, on three?
+cass [warm]: They're swords, you ass.
+@set duel_end 3
+@quest duel_at_dawn 9
+-> END
+
+# ---- Nine Forever
+=== nine.start | talk
+pell: That's my doorframe. Those are my notches. Mum did one every birthday, and then I kept on doing them.
+hollis: They're all the same height.
+pell: They're *consistent*. Will you bring me something that's different? From out there. When you make a place go again, bring me something that's changed. I want to see what it looks like.
+hollis [soft]: I'll bring you one from each.
+@quest nine_forever 1
+-> END
+=== nine.snow | talk
+pell [amused]: It was a *ball*. You gave me a ball of snow and now it's a puddle! Do it again!
+-> END
+=== nine.petal | talk
+pell [soft]: It's gone brown at the edge. It was pink when you gave it me. It's *getting on with it*.
+-> END
+=== nine.stone | talk
+pell: It was hot when you gave it me, and now it's cold. So it was day, and then it wasn't. That's a whole day, that is, in my hand.
+-> END
+=== nine.done | talk
+pell [soft]: I've put them all on the shelf. The puddle dried up. I didn't mind. That's sort of what it's *for*.
+pell: Here. It's Mother Tansy's thimble. It came with the quilt. You have it. My hands are going to get too big for it.
+@item tansys_thimble
+@quest nine_forever 9
+-> END
+
+# ---- A Letter, Eventually
+=== letter.ines | talk
+@fx ice_shatter 0 1 0
+@sfx ice_shatter
+ines [urgent]: ...can't stop, urgent post, coming through! Oh. Who put this snowdrift here?
+hollis: You've been stood in it three hundred years.
+ines [fear]: Three *hundred*? But this is *express*!
+ines [grief]: It's a love letter. You can tell by the seal, he's pressed it down three times. He'll have been waiting for an answer. She'll have been waiting to be *asked*.
+hollis: Who's it for?
+ines: "Captain I. Vane, Sunward Third." My boots have frozen to the road. Would you? Oh, please would you? I've never lost a letter. I've only ever been *late*.
+@item late_letter
+@quest letter_eventually 1
+-> END
+=== letter.isaura | talk
+hollis: Post for you. It's a bit late.
+isaura [amused]: How late?
+hollis: Three hundred years.
+@wait 1
+isaura [soft]: "My dear Captain. I find I have no quarrel with you at all. I believe we might share the well, and the ridge, and, if it is agreeable to you, everything else. I shall ask for a parley at four o'clock. Yours, Corvane."
+@wait 0.8
+isaura [grief]: Four o'clock. He's been stopping the war at four o'clock *every day*. I thought it was for the *tea*.
+@quest letter_eventually 9
+-> END
+
+# ---- The Choir Under the Ice
+=== choir.meet | talk
+wren [soft]: Can you hear that? It's one note. It's just one note, going on and on.
+mistress: Forgive me if I don't get up. There's a lake on me. We were at the last bar of the midwinter hymn when it stopped. Twelve of us. We have been holding a G ever since.
+hollis: You can't put it down?
+mistress [weary]: One can't simply *leave* a hymn, young man. It has to resolve. But we've lost the pitch of it. If somebody were to ring the four ice bells, low to high, we should know where home was.
+@quest choir_under_ice 1
+-> END
+=== choir.end | talk
+@sfx choir_resolve
+mistress [warm]: *There* it is. Oh, there it is. Basses, that was very nearly in tune.
+mistress [soft]: Thank you. I think we'll all go down together. It's what we rehearsed.
+@rite choir
+@quest choir_under_ice 9
+-> END
+
+# ---- The Gardener's Apology
+=== gardener.meet | talk
+gardener [grief]: I'm sorry. I'm so sorry. I'm sorry.
+hollis: What for?
+gardener: I had the knife. Every spring I went round after her with the knife, and took out one in three, and she'd thank me for it. And the Queen came, and said, just for tonight, Joss. Just for one night, let everything live. For the girl. So I put it down.
+gardener [grief]: I put it *down*. And by the morning I couldn't find where I'd put it. It had all grown over.
+wren [soft]: It wasn't your fault.
+gardener: It was the *kindest* thing I ever did. That's what I can't get past.
+@quest gardeners_apology 1
+-> END
+=== gardener.knife | talk
+hollis [soft]: Is this it?
+gardener [soft]: That's her. That's her edge. You take it, sir. My hands have gone to root. You take it to my lady, and when it comes to it, you be quick, and you say Joss sent you.
+hollis [soft]: And you?
+gardener [soft]: One in three, sir. That's the rule. I reckon I'm the third.
+@rite gardener
+@set maelis_knife 1
+@quest gardeners_apology 9
+-> END
+
+# ---- Unanswered
+=== unanswered.start | talk
+odile: You're going to the Overbloom. There's a shrine there, on the hill, to the Lady of Small Mercies. I served her for thirty years before the year stopped, and every year since.
+odile [angry]: I want you to ask her something for me. I want to know why she never *answered*.
+hollis: And if she doesn't answer me?
+odile [cold]: Then at least it won't be *personal*.
+@quest unanswered 1
+-> END
+=== unanswered.shrine | talk
+hollis: Sister Odile wants to know why you never answered.
+@wait 2.5
+wren [soft]: It's just a statue, Hollis. Somebody's put flowers in its hands. Fresh ones. Look, there's hundreds. Somebody's been climbing up here every day for three hundred years, to give it flowers.
+wren: They must have thought it was working.
+@quest unanswered 2
+-> END
+=== unanswered.odile | talk
+odile: Well?
+* She didn't say anything. -> unanswered.truth
+* She said she was listening. -> unanswered.lie
+* Somebody's been bringing her flowers. -> unanswered.flowers
+=== unanswered.truth | talk
+hollis [soft]: She didn't say anything.
+odile [soft]: No. No, I didn't think she would. Do you know, it's a relief? I've been so busy being *ignored*, I never once considered being on my own. That's a job I can do.
+@quest unanswered 9
+-> END
+=== unanswered.lie | talk
+hollis: She said she was listening.
+odile [amused]: You're a terrible liar, Hollis Ashgrove. It's in your ears. They go back.
+odile [soft]: But it was a kind one. I'll have it.
+@quest unanswered 9
+-> END
+=== unanswered.flowers | talk
+hollis [soft]: Somebody's been climbing that hill every day, to put flowers in her hands.
+@wait 0.8
+odile [grief]: So somebody was being looked after. All that time.
+odile [soft]: That's all right, then. That's all I wanted to know.
+@quest unanswered 9
+-> END
+
+# ---- Tea at the Endless Battle
+=== tea.start | talk
+tibb [urgent]: You haven't seen a tea chest, have you? Big, wooden, says TEA on it? Only it's nearly four and I'm the mess sergeant, and if there's no tea there'll be a *riot*.
+hollis: You're in the middle of a battle.
+tibb: That's how you can tell it's *not* a riot. Scarabs had it away over the dunes. I'd go myself, but I'm shot.
+wren: You're *shot*?
+tibb [amused]: Only the usual amount.
+@quest tea_at_battle 1
+-> END
+=== tea.done | talk
+tibb [warm]: That's her! That's the Meridian blend! Oh, sir. Three hundred years on the same teabag. You don't know what you've done.
+tibb: Here. Both sides had a whip-round.
+@quest tea_at_battle 9
+-> END
+
+# ---- A Man Who Sells Shade
+=== shade.meet | talk
+sabbas [warm]: Shade, sir! Lovely shade! Only shadow in the Glassnoon, a penny a minute. Step in, step in, mind the edge.
+wren [amused]: It's *his* shadow. He's selling his own shadow.
+sabbas: The Prince's men missed one. I keep it folded when they come by.
+hollis: How long have you been standing up?
+@wait 0.8
+sabbas [soft]: Well, sir. If I sat down it'd be smaller, wouldn't it? And there's folk rely on it. There's a woman brings her baby. So I've not sat down. Not as such. Not for a bit.
+* How long is a bit? -> shade.bit
+* Try my hat. -> shade.hat
+=== shade.bit | talk
+hollis [soft]: How long is a bit?
+sabbas [weary]: Three hundred years, sir. My knees have *opinions*.
+hollis: Then try my hat.
+-> shade.hat2
+=== shade.hat | talk
+hollis: Try my hat.
+-> shade.hat2
+=== shade.hat2 | talk
+sabbas: Sir?
+hollis [warm]: It's got a good wide brim. Prop it on that post. It'll throw as much shade as you do.
+@wait 1.2
+sabbas [soft]: Oh. Oh, look at that. It does. It *does*. They'd not need me at all.
+sabbas [warm]: I'm going to sit down, sir. I'm going to sit down in the shade. Would you believe I've never tried it?
+@rite sabbas
+@quest man_who_sells_shade 9
+-> END
+
+# ---- wandering Lingerers: one conversation, one Last Rite
+=== ling.spear | talk
+spearman [amused]: Don't mind the spear. Everyone minds the spear.
+hollis: Does it hurt?
+spearman: Not since about the second century. It does make it hard to get through doors. I was on my way home, you see. It's only over that hill. But I didn't like to turn up with a *spear* in me. She'd fuss.
+hollis [soft]: Would you like me to take it out?
+spearman [soft]: If you do, I'll go, won't I?
+hollis [soft]: Aye.
+spearman [warm]: Go on, then. Point me at the hill.
+@rite spearman
+-> END
+=== ling.watchman | talk
+watchman [urgent]: You're late!
+hollis: Am I?
+watchman: My relief! You were due at six! I've stood this watch since the bell, and I'll tell you what I've seen. Snow. That's my report. Snow, and some more snow.
+hollis [soft]: Sounds quiet.
+watchman [soft]: All's well. That's what you're meant to say. "All's well." You take over now, do you? You've got it?
+hollis [soft]: I've got it. Go on. You're relieved.
+watchman [warm]: Oh, thank goodness. My *feet*.
+@rite watchman
+-> END
+=== ling.beekeeper | talk
+beekeeper: They won't die, you see. The bees. A worker's meant to live six weeks. She's *meant* to be tired. These ones have been working for three hundred years, and there's nowhere left to put the honey.
+hollis: Where've you been putting it?
+beekeeper [amused]: I've been sitting in it since the first century. It's quite warm.
+beekeeper [soft]: You have to tell the bees, when somebody goes. Go round the hives and tell them. Would you do that? After? They'll fret.
+hollis [soft]: I'll tell them.
+@rite beekeeper
+-> END
+=== ling.dog | talk
+@sfx dog_whine
+wren [soft]: He's guarding the door. There's nobody in there, Hollis. There's nobody been in there for ever so long.
+hollis [soft]: Hello, lad. Have you been waiting for somebody?
+@sfx dog_tail
+@wait 1.2
+hollis [soft]: You've done a good job. You've kept it lovely. They'd be proud of you.
+@wait 0.8
+hollis [grief]: Good dog. That'll do. That'll do, now.
+@rite dog
+@wait 1
+wren [grief]: I'm fine. I'm fine. It's the *cough*.
+-> END
+=== ling.soldier | talk
+private [weary]: Did we win?
+hollis: Aye. You won.
+private: Which one's "we"?
+@wait 0.8
+hollis [soft]: All of you.
+private [soft]: Oh, that's good. That's *good*. I never could tell the hats apart.
+@rite private
+-> END
+=== ling.lovers | talk
+lover [warm]: Don't wake her. She's only just dropped off.
+hollis [soft]: How long have you been holding her hand?
+lover: Since we sat down. We were waiting for the midwinter fire. We thought, we'll just close our eyes. And then it was so quiet. I've been awake the whole time. I didn't like to *move*.
+lover [soft]: Can we go together? I don't mind where. I'd only like not to let go.
+hollis [soft]: You won't have to let go.
+@rite lovers
+-> END
+=== ling.midwife | talk
+midwife: I've had my bag packed for three hundred years. Hot water, clean linen. Nobody's sent for me. There's not been a baby in the world since the bell stopped, and there's nothing so quiet as a midwife's house.
+wren [soft]: There might be, soon.
+midwife [warm]: I know. I can feel it in my hands. But they're old hands, my love. There's a girl in Harrowdene who was my apprentice. Give her the bag. Tell her: *support the head*.
+@rite midwife
+-> END
+=== ling.footman | talk
+footman [cold]: Cake, sir? It is still that afternoon.
+hollis: You've been holding that plate a long time.
+footman: One does not put down the Queen's cake. The young lady hasn't had her slice.
+wren [soft]: What sort is it?
+footman [soft]: Lemon, miss. It was always lemon. Why, *miss*. You've grown so thin.
+@wait 1
+footman [warm]: There. She's seen it. That's all I was holding on for.
+@rite footman
+-> END
+
+# ---- Lucan's letters
+=== lucan.letter1 | bark
+lucan: To the family of the gravedigger at Harrowdene. I regret to inform you. That is how they begin, I looked it up. I regret to inform you that he has not got up.
+=== lucan.letter2 | bark
+lucan: I have looked for a family to send my last letter to. The clerk says there is none. The clerk says there are nine of them, and they're all in the hill. I went back, and I stood there. I didn't know which way to face.
+=== lucan.letter3 | bark
+lucan [soft]: The men ask me how it's done. They want to know the trick of it. I told them there's no trick. You do exactly what you've always done, and then you have to live there.
+=== lucan.letter4 | bark
+lucan: I hear he's walking about. I ought to be glad. I drank a toast to it, alone. Then I found I had written his name on the wall, and mine under it, with a line between, like a sum.
+=== lucan.letter5 | bark
+lucan [grief]: I asked the Queen whether she could take it back out of me. She was kind about it. She said it would stop hurting in time. Then she remembered that there isn't any.
+=== lucan.letter6 | bark
+lucan [soft]: She has put me on the gate. He'll come through it. I've cleaned my sword and I've written this, and I believe I'll leave it where he'll find it. Sir. I'm sorry. It was not only earth. I knew that when I said it.

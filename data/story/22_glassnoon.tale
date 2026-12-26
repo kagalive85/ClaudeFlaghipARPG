@@ -1,0 +1,172 @@
+=== noon.arrive_paint | paint
+@paint the_glassnoon
+death: Summer's prince has never cast a shadow, and he is terribly proud of it.
+death [amused]: It has been noon in his country for three hundred years. Nobody has had lunch.
+-> END
+
+=== noon.isaura | scene
+@stage noon_trench
+@put hollis 0.4 3 180
+@put wren 1.8 3.4 190
+@put isaura 0 0 0
+@fade in 1
+@sfx battle_far
+@shot wide isaura 5
+isaura [urgent]: Down! Get *down*, you pair of idiots, you're in the middle of a war!
+@shot close hollis
+hollis: Who's winning?
+@shot close isaura
+isaura: What time is it?
+@shot close hollis
+hollis: Noon.
+@shot close isaura
+isaura [weary]: Then nobody is. Captain Isaura Vane, Sunward Third. We've been taking that ridge for three hundred years. We've taken it eleven thousand times.
+@shot close wren
+wren: Then why are you still fighting for it?
+@shot close isaura
+isaura [amused]: Because then they take it *back*, miss.
+@shot over isaura wren
+wren: What's the war about?
+@shot push isaura
+@wait 1.2
+isaura [soft]: Do you know, nobody has asked me that in so long I've had to stop and think.
+isaura: A well. I think there was a well.
+@shot close hollis
+hollis: I need to get past, to the Hall of Mirrors.
+@shot close isaura
+isaura: Then you need the war to stop. Find that well, or knock down both our champions, I don't mind which. I'm so tired of this ridge I could *eat* it.
+-> END
+
+=== noon.isaura_again | talk
+isaura {quest:the_noon_prince<3}: It'd be north, by the split rock, if it's anywhere. Or there's always the champions. They're the big ones. You can't miss them, though God knows we've tried.
+isaura {quest:the_noon_prince>=3 & quest:the_noon_prince<6}: Three hundred years. And you stopped it before tea. Go on, the road's clear.
+isaura {quest:the_noon_prince>=6}: I sat and watched it go down. The whole regiment did. Both regiments. Nobody said a word.
+-> END
+
+=== noon.well | scene
+@stage dry_well
+@put hollis 0 2 180
+@put wren 1.5 2.2 200
+@shot over hollis wren
+hollis: Here's your well.
+@shot close wren
+wren: It's dry. It's been dry for *ages*. Look, there's a bucket.
+@shot close hollis
+hollis: There's names scratched on it. "Property of the Sunward Third." And under that. "Property of the Meridian Guard."
+@shot close wren
+@wait 0.7
+wren [soft]: They were *sharing* it.
+-> END
+
+=== noon.peace | scene
+@stage noon_ridge
+@put hollis 0 2.6 180
+@put wren 1.6 3.2 190
+@put isaura -1.8 0 60
+@put corvane 1.8 0 -60
+@prop bucket 0 0 0
+@fade in 1
+@shot two isaura corvane
+corvane [cold]: Captain Vane.
+isaura [cold]: General Corvane.
+@shot close hollis
+hollis: This was at the bottom of your well.
+@shot close corvane
+@wait 1
+corvane [soft]: That's my handwriting.
+@shot close isaura
+isaura [soft]: That's *mine*.
+@shot two isaura corvane
+@wait 1
+corvane: It ran dry. I remember. It ran dry on the first day.
+isaura: Then what in the name of all that's holy have we been *doing*?
+@shot close corvane
+corvane [weary]: I believe we've been too embarrassed to say.
+@shot close wren
+wren [amused]: Is it four o'clock yet?
+@shot two isaura corvane
+isaura [warm]: Do you know, I think it might be. Will you take tea, General?
+corvane [warm]: Captain. I should be *delighted*.
+@sfx horn_peace
+@music none 2
+@wait 1.5
+-> END
+
+=== noon.champions | bark
+isaura [warm]: Both champions down! Well, that's torn it. That's *torn* it! Lads! Put the kettle on!
+
+=== noon.hall | bark
+wren [fear]: There's a hundred of us in here. I don't like the way some of me are looking at you.
+
+=== halcyon.intro | scene
+@stage halcyon_court
+@music none 1
+@put hollis -0.5 10 180
+@put wren 1.5 10.8 185
+@put halcyon 0 -1 0
+@pose halcyon idle_proud
+@cam 0 3.5 12 0 1.8 -1 36 7 0 1.2 8 0 2 -1 32
+@wait 1.2
+halcyon [warm]: Look at you! A visitor. With *edges*. Come into the light. There's nothing else here.
+@shot close halcyon
+halcyon [amused]: I've never had a shadow. Did you know that? Not once. People used to come for miles to see me not have one.
+@shot close hollis
+hollis: And now?
+@shot close halcyon
+halcyon: Now they've all gone blind, the poor loves. Still. *I* can see me.
+@shot close wren
+wren [soft]: Don't you ever want to sit down in the shade?
+@shot push halcyon
+@wait 0.9
+halcyon [soft]: What is it? Shade. People say the word so *fondly*.
+@shot close hollis
+hollis: I could show you.
+@shot low halcyon
+halcyon [cold]: You could *try*.
+@fx sun_flare 0 2 -1
+@sfx sun_ignite
+@bosstitle Halcyon | The Noon Prince
+@wait 1.8
+-> END
+
+=== halcyon.phase2 | bark
+halcyon [fear]: What is that? What's that on the floor *behind* me?
+=== halcyon.phase3 | bark
+halcyon [angry]: It's following me! Make it stop following me!
+
+=== halcyon.end | scene
+@stage halcyon_court
+@music none 0.8
+@put halcyon 0 0 180
+@pose halcyon kneel
+@put hollis -1.3 -1.2 170
+@put wren 1.3 -0.8 190
+@season glassnoon 1 9
+@cam 0 1.3 5.5 0 1.6 -8 44 10 0 1.7 4.0 0 2.2 -8 40
+@wait 2.4
+halcyon [soft]: It's gone all... what's that one?
+@shot close wren
+wren [soft]: Orange.
+@shot close halcyon
+halcyon [soft]: And that?
+wren [soft]: Violet.
+@music rite
+@wait 1.2
+halcyon [warm]: Oh. Is *that* what colours are for?
+@wait 1.8
+@shot close hollis
+hollis [soft]: Nothing is owed. Nothing is left undone. Go on ahead, lad. I'll keep the lantern lit.
+@fx soul_leaves 0 1.2 0
+@hide halcyon
+@sfx soul_rise
+@cam 0 1.7 4.0 0 2.2 -8 40 5 0 1.7 4 0 9 -8 48
+@wait 3
+@sfx passing_bell
+@shot close wren
+wren [soft]: Are those *stars*?
+@shot over wren hollis
+hollis [soft]: Aye. They've been there the whole time.
+@anim wren cough
+@sfx cough_wren
+@wait 1.4
+-> END
