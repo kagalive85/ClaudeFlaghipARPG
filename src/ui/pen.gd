@@ -123,7 +123,7 @@ class Btn extends Button:
 		text = ""; set_meta("t", t); fsize = o.get("size", 26); ico = o.get("icon", ""); sub = o.get("sub", ""); tag = o.get("tag", ""); align = o.get("mid", 0); kind = o.get("kind", "row"); custom_minimum_size = Vector2(o.get("w", 0.0), o.get("h", fsize * 1.75 + (18.0 if sub != "" else 0.0))); size_flags_horizontal = Control.SIZE_EXPAND_FILL if o.get("grow", true) else Control.SIZE_SHRINK_BEGIN; focus_mode = Control.FOCUS_ALL; mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		sw = Pen.Swash.new({"col": Color(0.86, 0.52, 0.18, 0.34), "left": 0.0 if align == 1 else 1.0, "soft": 0.2}); sw.show_behind_parent = true; add_child(sw); Pen.full(sw); sw.modulate.a = 0.0
 		if cb.is_valid(): pressed.connect(func(): Snd.ui("press"); cb.call())
-		mouse_entered.connect(func(): if not disabled and focus_mode != Control.FOCUS_NONE: grab_focus())
+		mouse_entered.connect(func(): if not disabled and not Keys.pad and focus_mode != Control.FOCUS_NONE: grab_focus())
 		focus_entered.connect(func(): Snd.ui("hover", -8.0)); set_process(true)
 	func say(t: String) -> void: set_meta("t", t); queue_redraw()
 	func _process(dt: float) -> void:

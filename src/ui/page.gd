@@ -76,7 +76,7 @@ class Tile extends Button:
 	var ring_ := 0.0
 	func _init(ico: String, tint: Color, size_ := 92.0, tex: Texture2D = null) -> void:
 		custom_minimum_size = Vector2(size_, size_); focus_mode = FOCUS_ALL; mouse_default_cursor_shape = CURSOR_POINTING_HAND; seal = Pen.Seal.new(ico, size_, {square = true, tint = tint, rim = tint.lerp(Pen.GOLD, 0.25), tex = null, zoom = 0.62}); add_child(seal); Pen.full(seal); if tex: seal.put("has_icon", 0.0); var t := TextureRect.new(); t.texture = tex; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = MOUSE_FILTER_IGNORE; add_child(t); Pen.full(t); t.offset_left = size_ * 0.1; t.offset_top = size_ * 0.1; t.offset_right = -size_ * 0.1; t.offset_bottom = -size_ * 0.1
-		mouse_entered.connect(func(): grab_focus()); focus_entered.connect(func(): Snd.ui("hover", -10.0)); var o := Control.new(); o.mouse_filter = MOUSE_FILTER_IGNORE; add_child(o); Pen.full(o); o.draw.connect(func(): _top(o)); set_meta("o", o)
+		mouse_entered.connect(func(): if not Keys.pad: grab_focus()); focus_entered.connect(func(): Snd.ui("hover", -10.0)); var o := Control.new(); o.mouse_filter = MOUSE_FILTER_IGNORE; add_child(o); Pen.full(o); o.draw.connect(func(): _top(o)); set_meta("o", o)
 	func _process(dt: float) -> void: var w := 1.0 if has_focus() else 0.0; if absf(ring_ - w) > 0.01: ring_ = lerpf(ring_, w, 1.0 - exp(-dt * 16.0)); seal.put("sel", ring_)
 	func _top(o: Control) -> void:
 		var f := Pen.font("num"); var S := size

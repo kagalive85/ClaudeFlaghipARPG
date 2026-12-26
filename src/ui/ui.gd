@@ -57,7 +57,7 @@ func _process(dt0: float) -> void:
 	(hurt_r.material as ShaderMaterial).set_shader_parameter("v", clampf(maxf(hurt_v, low), 0.0, 1.0)); var bar := 1.0 if kind == "scene" or kind == "talk" else 0.0; for i in 2: var b: ColorRect = bars[i]; var h: float = lerpf(b.get_meta("h", 0.0), bar * 92.0, 1.0 - exp(-dt * 6.0)); b.set_meta("h", h); b.offset_top = 0.0 if i == 0 else -h; b.offset_bottom = h if i == 0 else 0.0
 	if cap_t > 0.0: cap_t -= 0.0 if G.dir and G.dir.still() else dt; cap.modulate.a = move_toward(cap.modulate.a, 1.0, dt * 6.0)
 	elif cap.modulate.a > 0.0 and cap_text.text == "" or cap_kind == "bark": cap.modulate.a = move_toward(cap.modulate.a, 0.0, dt * 5.0)
-	var free: bool = title_on or page != null or choosing or dying or asking; var want := Input.MOUSE_MODE_VISIBLE if free or G.main == null or not G.main.playing else Input.MOUSE_MODE_CAPTURED
+	var free: bool = title_on or page != null or choosing or dying or asking; var want := Input.MOUSE_MODE_CAPTURED if not free and G.main != null and G.main.playing else Input.MOUSE_MODE_HIDDEN if Keys.pad else Input.MOUSE_MODE_VISIBLE
 	if DisplayServer.get_name() != "headless" and not G.bot and Input.mouse_mode != want and get_window().has_focus(): Input.mouse_mode = want
 	Keys.on = not free
 

@@ -57,22 +57,25 @@ func _render_size(k: float) -> void:
 # ------------------------------------------------------------------ keeping it smooth
 const SIZES := [1.0, 0.87, 0.77, 0.67, 0.59]
 var auto_i := 0; var auto_low := 0; var gpu_ms := 0.0; var gpu_n := 0; var gpu_t := -6.0; var gpu_good := 0
-## With the render size on "Automatic": draw a little smaller when the graphics card needs more than 1/34 of a second, larger again when it has plenty to spare.
+## With the render size on "Automatic": draw a little smaller when the graphics card needs more than 1/34 of a second (or more than the frame limit allows), larger again when it has room for it.
 func _govern(dt: float) -> void:
 	if G.opt.scale > 0.01 or Boot.args.has("test"): return
+	if get_tree().paused or Engine.max_fps == 20: gpu_t = -2.0; gpu_ms = 0.0; return      # a card with nothing to do slows itself down, and that says nothing
 	var r := get_viewport().get_viewport_rid(); if gpu_n == 0: RenderingServer.viewport_set_measure_render_time(r, true)
 	gpu_t += dt; gpu_n += 1; if gpu_t < 0.0: return
 	gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(r) * dt; if gpu_t < 2.5: return
-	var ms := gpu_ms / gpu_t; gpu_t = 0.0; gpu_ms = 0.0
-	if ms > 29.5:
-		gpu_good = 0; gpu_t = -1.0
-		if auto_i < SIZES.size() - 1: auto_i += 1
-		elif int(G.opt.quality) - auto_low > 1: auto_low += 1; auto_i = 1; G.toast("Painting a little less, to keep things smooth", "info")
-		else: return
-		apply_opt()
-	elif ms < 15.5 and ms > 0.01 and auto_i > 0:
-		gpu_good += 1; if gpu_good >= 6: gpu_good = 0; auto_i -= 1; gpu_t = -1.0; apply_opt()
-	else: gpu_good = 0
+	var ms := gpu_ms / gpu_t; gpu_t = 0.0; gpu_ms = 0.0; var q := step_size(ms, auto_i, auto_low, gpu_good, int(G.opt.quality), maxf(29.5, 970.0 / maxf(Engine.max_fps, 1.0) if Engine.max_fps > 0 else 0.0)); gpu_good = q[2]
+	if q[0] == auto_i and q[1] == auto_low: return
+	if q[1] > auto_low: G.toast("Painting a little less, to keep things smooth", "info")
+	auto_i = q[0]; auto_low = q[1]; gpu_t = -1.0; apply_opt()
+## What to do after 2.5 seconds at so many milliseconds: [render size, quality steps given up, good spells so far].
+static func step_size(ms: float, i: int, low: int, good: int, quality: int, most := 29.5) -> Array:
+	if ms > most:
+		if i < SIZES.size() - 1: return [i + 1, low, 0]
+		return [1, low + 1, 0] if quality - low > 1 else [i, low, 0]
+	if ms < 0.01 or (i == 0 and low == 0) or ms * (pow(SIZES[i - 1] / SIZES[i], 2.0) if i > 0 else 1.3) > most - 1.5: return [i, low, 0]      # one step larger must still fit
+	if good < (4 if i > 0 else 11): return [i, low, good + 1]
+	return [i - 1, low, 0] if i > 0 else [2, low - 1, 0]
 
 # ------------------------------------------------------------------ time
 func slow(s: float, secs: float) -> void:

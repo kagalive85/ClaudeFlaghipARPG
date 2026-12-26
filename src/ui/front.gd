@@ -142,7 +142,7 @@ class Pick extends Control:
 	var sw: Pen.Swash
 	func _init(p: Front, name_: String, key_: String, list: Array, tip_: String) -> void:
 		page = p; n = name_; k = key_; L = list; tip = tip_; focus_mode = FOCUS_ALL; custom_minimum_size = Vector2(0, 54); mouse_default_cursor_shape = CURSOR_POINTING_HAND; sw = Pen.Swash.new({"col": Color(0.86, 0.52, 0.18, 0.34), "left": 1.0, "soft": 0.2}); sw.show_behind_parent = true; add_child(sw); Pen.full(sw); sw.modulate.a = 0.0
-		mouse_entered.connect(grab_focus); focus_entered.connect(func(): page.note.text = tip; Snd.ui("hover", -8.0)); size_flags_horizontal = SIZE_EXPAND_FILL
+		mouse_entered.connect(func(): if not Keys.pad: grab_focus()); focus_entered.connect(func(): page.note.text = tip; Snd.ui("hover", -8.0)); size_flags_horizontal = SIZE_EXPAND_FILL
 	func at() -> int:
 		var b := 0; for i in L.size():
 			if typeof(L[i][0]) in [TYPE_BOOL, TYPE_INT] and typeof(G.opt[k]) != TYPE_FLOAT:

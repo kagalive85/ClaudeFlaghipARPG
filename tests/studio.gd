@@ -1,5 +1,5 @@
 extends Node3D
-## Photo studio for checking characters. Args after --: out.png, then specs "model|clip|time|yaw|key=val,..."; options --cam x,y,z --at x,y,z --fov f --gap m --sets a:b --settle n --props "make/bed_square;make/quilt_lap"
+## Photo studio for checking characters. Args after --: out.png, then specs "model|clip|time|yaw|key=val,..."; options --cam x,y,z --at x,y,z --fov f --gap m --sets a:b --settle n --props "make/bed_square;make/quilt_lap@x,y,z,yaw"
 var opt := {"cam": "0,1.35,5.2", "at": "0,0.95,0", "fov": "32", "gap": "1.5", "settle": "16", "gear": "", "weapon": ""}
 var specs := []
 var out := "/tmp/studio.png"
@@ -29,7 +29,7 @@ func _ready() -> void:
 			"sunshadow": sun.shadow_enabled = false
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(40, 40); fl.mesh = pm; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.24, 0.20, 0.17); m.roughness = 0.9; fl.material_override = m; add_child(fl)
 	var cam := Camera3D.new(); add_child(cam); cam.position = v3(opt.cam); cam.look_at(v3(opt.at)); cam.fov = float(opt.fov); cam.make_current(); var n := specs.size(); var g := float(opt.gap)
-	for q in String(opt.get("props", "")).split(";", false): add_child(Fx.fire(0.95) if q == "fire" else Kit.spawn(q))
+	for q in String(opt.get("props", "")).split(";", false): var pn: Node3D = Fx.fire(0.95) if q == "fire" else Kit.spawn(q.get_slice("@", 0)); add_child(pn); if q.contains("@"): var pq := q.get_slice("@", 1).split(","); pn.position = Vector3(float(pq[0]), float(pq[1]), float(pq[2])); pn.rotation_degrees.y = float(pq[3])
 	for k in n:
 		var s: PackedStringArray = specs[k].split("|"); var fam := "human"; var o := {}
 		if s.size() > 4: for kv in s[4].split(","): var q: PackedStringArray = kv.split("="); o[q[0]] = q[1]

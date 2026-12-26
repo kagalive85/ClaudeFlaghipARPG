@@ -11,14 +11,14 @@ const KIND := {
 	"goose": {neck = Vector3(0, 0.0, 0.2), hip = Vector3(0, 0, 0), arm = Vector3(0.09, 0.045, 0.06), beat = 0.55},
 	"butterfly": {arm = Vector3(0.0015, 0.001, 0.002), beat = 1.25, roam = 1.0, thin = 0.7}, "bee": {arm = Vector3(0.0015, 0.0028, 0.002), beat = 0.9, roam = 2.0, thin = 0.3}}
 
-## hens: x, z, how far they stray, how many. crows: x, z, how wide, how many. flies: colours, and what they like. While `until` has not come back, or only once `after` has.
+## hens: x, z, how far they stray, how many. crows: x, z, how wide, how many. flies: colours, what they like, and their size (things grow in the Overbloom). While `until` has not come back, or only once `after` has.
 const LIFE := {
 	"amberwold": {hens = [[-55.5, 167.5, 5.0, 5, true], [4.0, 181.0, 5.5, 4, false], [-251.0, 276.0, 5.0, 3, false]], crows = [[-242, 297, 13, 5], [82, 214, 16, 5, true], [-64, 160, 9, 2], [38, 154, 24, 2], [-330, 226, 18, 4], [-420, 181, 40, 4], [20, -372, 45, 3], [-14, 192, 8, 1], [-160, -345, 40, 3]],
-		flies = {until = "hern", like = ["make/flowerbed", "make/plot_beans", "make/plot_cabbage"], each = 3, tints = ["ffb04a", "fff2cf", "d8502a"]}, bees = ["make/skeps"], bees_until = "hern", geese = [-60, 165, 170, 58, 17, "hern"], wren = [-243.6, 295.5, 6.0, "hern"]},
+		flies = {until = "hern", size = 1.2, like = ["make/flowerbed", "make/plot_beans", "make/plot_cabbage"], each = 3, tints = ["ffb04a", "fff2cf", "d8502a"]}, bees = ["make/skeps"], bees_until = "hern", geese = [-60, 165, 170, 58, 17, "hern"], wren = [-243.6, 295.5, 6.0, "hern"]},
 	"waiting": {crows = [[-60, -47, 45, 6], [280, 304, 40, 3], [348, 125, 40, 3], [-268, 60, 40, 2]]},
 	"glassnoon": {crows = [[30, 6, 60, 4], [194, 42, 45, 3, true], [74, -262, 50, 2]], fields = ["battle_1", "battle_2", "battle_3", "battle_4"]},
-	"overbloom": {flies = {after = "maelis", like = ["bloom/daisy", "bloom/poppy", "bloom/foxglove", "bloom/bell"], each = 2, tints = ["8fd0ff", "fff2cf", "ff9a5a", "e0a0ff"]}, bees = ["bloom/hives"]},
-	"evergold": {flies = {like = ["gold/urn", "gold/topiary_ball", "gold/topiary_spiral"], each = 2, tints = ["ffd070", "fff6da", "f0a8c0"]}}}
+	"overbloom": {flies = {after = "maelis", like = ["bloom/daisy", "bloom/poppy", "bloom/foxglove", "bloom/bell"], each = 2, size = 2.3, tints = ["8fd0ff", "fff2cf", "ff9a5a", "e0a0ff"]}, bees = ["bloom/hives"]},
+	"evergold": {flies = {like = ["gold/urn", "gold/topiary_ball", "gold/topiary_spiral"], each = 2, size = 1.4, tints = ["ffd070", "fff6da", "f0a8c0"]}}}
 
 class Bird:
 	var k := ""; var p := Vector3.ZERO; var yaw := 0.0; var pitch := 0.0; var roll := 0.0; var size := 1.0; var tint := Color.WHITE
@@ -62,7 +62,7 @@ func settle(L: Dictionary) -> void:
 	if L.has("crows"): _find_seats(L); _roost(L.crows + _fields(L))
 	if L.has("wren") and back(L.wren[3]): _wren(L.wren)
 	if L.has("geese"): if not back(L.geese[5]) or not G.flag("geese_gone"): _geese(L.geese); leaving = back(L.geese[5])
-	if L.has("flies"): var F: Dictionary = L.flies; if not (F.has("until") and back(F.until)) and not (F.has("after") and not back(F.after)): _swarm("butterfly", F.like, int(F.each), F.tints)
+	if L.has("flies"): var F: Dictionary = L.flies; if not (F.has("until") and back(F.until)) and not (F.has("after") and not back(F.after)): _swarm("butterfly", F.like, int(F.each), F.tints, F.get("size", 1.0))
 	if L.has("bees") and not back(L.get("bees_until")): _swarm("bee", L.bees, 16, ["ffffff"])
 	for k in ["hen_russet", "hen_white", "hen_speckled", "cockerel", "crow", "wren", "goose"]:
 		var n := 0; for f in flocks: for b in f.birds: if b.k == k: n += 1
@@ -93,7 +93,7 @@ func _put(b: Bird) -> void:
 	mm.set_instance_transform(i, Transform3D(q, b.p + Vector3(0, b.hop, 0))); mm.set_instance_custom_data(i, Color(b.nod, b.turn, sin(b.gait) * b.stride, b.wing)); mm.set_instance_color(i, b.tint)
 
 ## Butterflies and bees fly by themselves, in the shader. They are laid out in patches so that far ones cost nothing.
-func _swarm(k: String, like: Array, each: int, tints: Array) -> void:
+func _swarm(k: String, like: Array, each: int, tints: Array, size := 1.0) -> void:
 	var cells := {}; var got := 0
 	for it in region.data.items:
 		if not it.k in like: continue
@@ -101,11 +101,11 @@ func _swarm(k: String, like: Array, each: int, tints: Array) -> void:
 		var c := Vector2i(floori(it.x / 48.0), floori(it.z / 48.0)); if not cells.has(c): cells[c] = []
 		cells[c].append(region.at(it.x, it.z))
 	for c in cells:
-		var P: Array = cells[c]; var mi := _multi(k, P.size() * each); var o: Vector3 = P[0]; mi.position = o; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 46.0 if k == "butterfly" else 26.0; var box := AABB(Vector3.ZERO, Vector3.ZERO); var i := 0
+		var P: Array = cells[c]; var mi := _multi(k, P.size() * each); var o: Vector3 = P[0]; mi.position = o; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 46.0 * size if k == "butterfly" else 26.0; var box := AABB(Vector3.ZERO, Vector3.ZERO); var i := 0
 		for p in P:
 			box = box.expand(p - o)
 			for e in each:
-				var h := rng.randf_range(0.65, 1.15) if k == "butterfly" else rng.randf_range(0.45, 0.8); var s := rng.randf_range(1.25, 1.75) if k == "butterfly" else 1.3
+				var h := rng.randf_range(0.65, 1.15 * size) if k == "butterfly" else rng.randf_range(0.45, 0.8); var s := rng.randf_range(1.25, 1.75) * size if k == "butterfly" else 1.3
 				mi.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), p - o + Vector3(0, h, 0))); mi.multimesh.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(0.9, 2.2) if k == "butterfly" else rng.randf_range(0.5, 1.3), rng.randf_range(0.7, 1.2), rng.randf())); mi.multimesh.set_instance_color(i, Color(tints[(i + got) % tints.size()])); i += 1
 			if k == "bee": var n := Node3D.new(); n.position = p + Vector3(0, 0.6, 0); add_child(n); Snd.loop("bees_loop", n, 0.0, 12.0)
 		mi.custom_aabb = box.grow(4.0); add_child(mi)

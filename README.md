@@ -49,7 +49,7 @@ The program is not signed with a paid certificate, so Windows may show "Windows 
 
 ## First steps
 
-The first launch prepares graphics for your card, which can take a minute. Then open **Settings → Picture** and press **Measure this machine and choose for me**: it measures your machine for a few seconds and picks a quality level for the frame rate you choose. If you want everything, choose **Extreme** with a limit of 30 or 45 frames: the render size then adapts by itself to hold it. The game was built without access to that card, so trust the measurement more than any table.
+The first launch prepares graphics for your card, which can take a minute. The game starts on **Extreme** and adapts its own render size so that it stays above about 30 frames a second, so there is nothing you have to set. If you would rather have fixed settings, open **Settings → Picture** in a running game and press **Measure this machine and choose for me**: it tries each level for a few seconds and keeps the best one above 40 frames a second. The game was built on a machine without a graphics card, so its real speed on yours has not been measured.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
@@ -67,7 +67,7 @@ The first launch prepares graphics for your card, which can take a minute. Then 
 | Lantern | F | D-pad right |
 | Lock on, next target | Middle button, Tab | R3, right stick |
 | Satchel, paths, journal, map, codex | I K J M L | View |
-| Photo mode | P | |
+| Photo mode | P | Start, then *Take a picture* |
 | Pause; in a scene: tap to pause, hold to skip | Esc | Start |
 
 Every key can be changed in the settings. Saves are in `%APPDATA%\TheLongAutumn`.
