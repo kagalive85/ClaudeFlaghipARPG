@@ -11,7 +11,25 @@ func back() -> void: G.ui.close()
 func closed() -> void: pass
 func key(_e: InputEvent) -> bool: return false
 
+## Whatever is longer than its frame moves with the wheel, Page Up and Page Down, or the right stick; where there is nothing to choose, with the arrows and the left stick too.
+var told := false
+var look_t := 0.2
+func _process(dt: float) -> void:
+	var y := Input.get_joy_axis(Keys.dev, JOY_AXIS_RIGHT_Y); var only: bool = what in ["read", "stone", "about"]
+	if only: y += Input.get_joy_axis(Keys.dev, JOY_AXIS_LEFT_Y) + float(Input.is_joy_button_pressed(Keys.dev, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(Keys.dev, JOY_BUTTON_DPAD_UP))
+	if absf(y) < 0.2: y = 0.0
+	y += float(Input.is_key_pressed(KEY_PAGEDOWN)) - float(Input.is_key_pressed(KEY_PAGEUP)); if only: y += float(Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_UP))
+	if y != 0.0: var s := _long(); if s: s.scroll_vertical += roundi(y * 1100.0 * minf(dt, 0.05))
+	look_t -= dt; if look_t > 0.0 or told or not Keys.pad or foot == null: return
+	look_t = 0.3; if _long(): told = true; foot.add_child(Pen.Cap.new("RS", 28.0)); foot.add_child(Pen.text("Scroll", 20, Pen.DIM, "sc"))
+## The text that runs out of its frame. A list that holds the focus follows it by itself, so it comes last.
+func _long() -> ScrollContainer:
+	var f := get_viewport().gui_get_focus_owner(); var best: ScrollContainer = null
+	for s: ScrollContainer in find_children("*", "ScrollContainer", true, false): if s.is_visible_in_tree() and s.get_child_count() and s.get_child(0).size.y > s.size.y + 2.0 and (best == null or f and best.is_ancestor_of(f)): best = s
+	return best
+
 func footer(L: Array) -> void:
+	told = false; if Keys.pad: L = L.map(func(q): return [{"Esc": "B", "Enter": "A", "E": "A"}.get(q[0], q[0]), q[1]])
 	if foot: foot.queue_free()
 	foot = Pen.hints(L); add_child(foot); foot.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); foot.grow_horizontal = Control.GROW_DIRECTION_BOTH; foot.offset_top = -56; foot.offset_bottom = -22
 

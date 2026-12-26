@@ -181,6 +181,7 @@ func _photo_end() -> void:
 	G.cam.make_current(); G.ui.hud.visible = true; G.main.apply_opt(); for k in ["mono", "reap"]: G.atmos.pp(k, 0.0)
 func closed() -> void: if what == "photo" and eye: _photo_end()
 func _process(dt: float) -> void:
+	super(dt)
 	if eye == null: return
 	var v := Vector3(Input.get_axis("ui_left", "ui_right"), 0, 0); for q in [[KEY_W, Vector3(0, 0, -1)], [KEY_S, Vector3(0, 0, 1)], [KEY_A, Vector3(-1, 0, 0)], [KEY_D, Vector3(1, 0, 0)], [KEY_SPACE, Vector3(0, 1, 0)], [KEY_C, Vector3(0, -1, 0)]]: if Input.is_physical_key_pressed(q[0]): v += q[1]
 	if Input.is_physical_key_pressed(KEY_Q): ph.roll += dt * 0.5
