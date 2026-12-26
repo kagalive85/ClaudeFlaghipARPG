@@ -89,15 +89,23 @@ class Land:
             m = int(max(abs(a[i + 1] - a[i]).max(), 1)); q = np.round(np.linspace(a[i], a[i + 1], m + 1)).astype(int); M[q[:, 1], q[:, 0]] = False; I[q[:, 1], q[:, 0]] = i
         d, (iy, ix) = nd.distance_transform_edt(M, return_indices=True); return d, I[iy, ix], L
 
+    def along(s, v, I, L):
+        """Values given at the samples of a line, read everywhere at the nearest point ON the line, so that a sloping road is a ramp and not a flight of stairs."""
+        best = np.full(I.shape, 1e9); out = np.zeros(I.shape)
+        for k in (-1, 0, 1):
+            i = np.clip(I + k, 0, len(L) - 2); a, b = L[i], L[i + 1]; ab = b - a; t = np.clip(((s.X - a[..., 0]) * ab[..., 0] + (s.Z - a[..., 1]) * ab[..., 1]) / np.maximum((ab ** 2).sum(-1), 1e-6), 0, 1)
+            q = (a[..., 0] + ab[..., 0] * t - s.X) ** 2 + (a[..., 1] + ab[..., 1] * t - s.Z) ** 2; m = q < best; best = np.where(m, q, best); out = np.where(m, v[i] * (1 - t) + v[i + 1] * t, out)
+        return out
+
     def road(s, pts, width=4.0, level=0.75, shoulder=9.0, paint=1.0, sink=0.12, name=None, bridge=None):
         """A path that is graded into the hillside and painted."""
-        d, I, L = s.dist(pts); hh = np.array([s.at(*p) for p in L]); hh = nd.gaussian_filter1d(hh, 6, mode="nearest"); m = (1 - smooth(width * 0.5, width * 0.5 + shoulder, d)) * level; s.H = s.H * (1 - m) + (hh[I] - sink) * m; w = width * 0.5 + s.noise(14, 2, 77) * 0.9; s.path = np.maximum(s.path, (1 - smooth(w * 0.55, w + 0.8, d)) * paint); s.grass *= smooth(w * 0.6, w + 1.5, d); s.keep = np.maximum(s.keep, m); s.paths.append(dict(pts=L[::2].round(1).tolist(), w=width, name=name)); return L
+        d, I, L = s.dist(pts); hh = np.array([s.at(*p) for p in L]); hh = nd.gaussian_filter1d(hh, 6, mode="nearest"); m = (1 - smooth(width * 0.5, width * 0.5 + shoulder, d)) * level; s.H = s.H * (1 - m) + (s.along(hh, I, L) - sink) * m; w = width * 0.5 + s.noise(14, 2, 77) * 0.9; s.path = np.maximum(s.path, (1 - smooth(w * 0.55, w + 0.8, d)) * paint); s.grass *= smooth(w * 0.6, w + 1.5, d); s.keep = np.maximum(s.keep, m); s.paths.append(dict(pts=L[::2].round(1).tolist(), w=width, name=name)); return L
 
     def near_roads(s): return np.minimum.reduce([s.dist(np.array(p["pts"]))[0] for p in s.paths])
 
     def river(s, pts, width=9, depth=2.2, bank=16, flow=1.0, drop=0.6, name="river"):
         """Cuts a channel that always runs downhill and lays a water ribbon in it."""
-        d, I, L = s.dist(pts); h = np.array([s.at(*p) for p in L]); h = np.minimum.accumulate(nd.gaussian_filter1d(h, 5, mode="nearest")) - drop; w = width * 0.5 * (1 + 0.25 * s.noise(30, 2, 88)); bed = h[I] - depth * (1 - smooth(0, 1, d / np.maximum(w, 0.1))) * 1.0; m = 1 - smooth(w, w + bank, d); tgt = np.where(d < w, bed, h[I] + (d - w) * 0.22); s.H = np.where(m > 0, np.minimum(s.H, s.H * (1 - m) + tgt * m), s.H); s.wet = np.maximum(s.wet, 1 - smooth(w, w + 4, d)); s.grass *= smooth(w - 0.5, w + 1.2, d); s.rock = np.maximum(s.rock, (1 - smooth(w * 0.6, w + 1.5, d)) * 0.7); s.keep = np.maximum(s.keep, m); s.water.append(dict(kind="ribbon", pts=np.c_[L, h].round(2).tolist(), w=width + 3.0, flow=flow, name=name)); return L, h
+        d, I, L = s.dist(pts); h = np.array([s.at(*p) for p in L]); h = np.minimum.accumulate(nd.gaussian_filter1d(h, 5, mode="nearest")) - drop; w = width * 0.5 * (1 + 0.25 * s.noise(30, 2, 88)); hl = s.along(h, I, L); bed = hl - depth * (1 - smooth(0, 1, d / np.maximum(w, 0.1))) * 1.0; m = 1 - smooth(w, w + bank, d); tgt = np.where(d < w, bed, hl + (d - w) * 0.22); s.H = np.where(m > 0, np.minimum(s.H, s.H * (1 - m) + tgt * m), s.H); s.wet = np.maximum(s.wet, 1 - smooth(w, w + 4, d)); s.grass *= smooth(w - 0.5, w + 1.2, d); s.rock = np.maximum(s.rock, (1 - smooth(w * 0.6, w + 1.5, d)) * 0.7); s.keep = np.maximum(s.keep, m); s.water.append(dict(kind="ribbon", pts=np.c_[L, h].round(2).tolist(), w=width + 3.0, flow=flow, name=name)); return L, h
 
     def chasm(s, pts, width, depth, wall=5.0, jag=5.0, floor=None):
         """A sheer-sided gorge. Whoever falls in is the game's problem, not the landscape's."""

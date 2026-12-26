@@ -41,7 +41,7 @@ func _physics_process(dt0: float) -> void:
 	var dt := dt0 * Actor.rate; body.speed_mul = Actor.rate; st_t += dt; if held or G.hero == null: return
 	tick_status(dt); smoke_cd -= dt; mark_cd -= dt; hp = minf(max_hp, hp + dt * 3.0)
 	var h := hero(); if h == null or not is_instance_valid(h): return
-	if st == "down": move(Vector3.ZERO, dt); body.move_blend(Vector2.ZERO); if st_t > 7.0: go("rise"); body.play("ground_up", {speed = 1.6}); hp = 60.0
+	if st == "down": move(Vector3.ZERO, dt); body.move_blend(Vector2.ZERO); if st_t > 7.0: go("rise"); body.play("lie_to_idle", {speed = 1.2}); hp = 60.0
 	if st == "down": return
 	if st == "rise": move(Vector3.ZERO, dt); if st_t > 1.2: go("follow")
 	if st == "rise": return

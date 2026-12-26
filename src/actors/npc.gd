@@ -58,6 +58,7 @@ func _stroll(dt: float) -> void:
 
 func lend(on: bool) -> void:
 	held = on; speed = 0.0; velocity = Vector3.ZERO; body.move_blend(Vector2.ZERO); body.fx.look_to = null
+	visible = shown or on; body.set_process(true)   # somebody called from the far end of the valley may still be asleep
 	if on: body.stop(0.25)
 	else: settle()
 

@@ -82,7 +82,7 @@ maelis [soft]: Nearly. Nearly. Oh, please don't stop.
 @stage maelis_cradle
 @music none 0.6
 @put maelis 0 0 0
-@anim maelis dying
+@anim maelis kneel
 @put hollis 0 3.4 180
 @put wren -1.9 4.0 165
 @season overbloom 1 7

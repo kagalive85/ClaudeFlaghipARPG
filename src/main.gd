@@ -346,7 +346,7 @@ func fallen() -> void:
 	if with_wren() and G.wren.can_rescue() and not war_only(): return
 	await get_tree().create_timer(2.6, true, false, true).timeout; G.ui.death()
 func war_only() -> bool: return false
-func rescued() -> void: var h: Hero = G.hero; if h.dead: h.revive(0.45); h.body.play("ground_up", {speed = 1.4}); G.toast("Wren pulls you up", "good"); G.dir.bark("wren.revive")
+func rescued() -> void: var h: Hero = G.hero; if h.dead: h.revive(0.45); h.body.play("lie_to_idle", {speed = 1.1}); G.toast("Wren pulls you up", "good"); G.dir.bark("wren.revive")
 
 ## Back to the last place of rest, a little poorer.
 func rise_again() -> void:

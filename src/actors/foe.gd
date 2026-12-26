@@ -355,7 +355,7 @@ func _airborne(dt: float) -> void:
 	if is_on_floor() and velocity.y <= 0.0 and st_t > 0.08:
 		floor_snap_length = 0.45; Vfx.dust(global_position, 0.7); Snd.at("land", global_position, -8.0); go("down"); mv = {len = 0.75}; if body.family == "human": body.play("lie", {hold = true, blend = 0.12})
 		else: body.play("stagger", {blend = 0.1, speed = 1.6})
-func _get_up() -> void: go("rise"); mv = {len = 0.75}; if body.family == "human": body.play("ground_up" if randf() < 2.0 else "", {speed = 2.0, blend = 0.12}); juggle = 0
+func _get_up() -> void: go("rise"); mv = {len = 0.75}; if body.family == "human": body.play("lie_to_idle", {speed = 2.0, blend = 0.12}); juggle = 0
 
 func hauled(p: Vector3, stun: bool) -> void:
 	go("busy"); mv = {len = 0.55}; body.play("flinch" if body.family != "human" else "hit_heavy", {blend = 0.05}); var tw := create_tween(); tw.tween_property(self, "global_position", Vector3(p.x, ground(p + Vector3(0, 1, 0)) + 0.05, p.z), 0.22).set_ease(Tween.EASE_IN); if stun: tw.tween_callback(func(): if not dead: _break())
@@ -395,7 +395,7 @@ func die(h := {}) -> void:
 	dead = true; hp = 0.0; go("dead"); for q in trails: q.on = false
 	for k in status.keys(): Vfx.status(self, k, false)
 	status.clear(); collision_layer = 0; collision_mask = 1; guard_up = false; say("die", -2.0); if G.hero and G.hero.lock == self: G.hero.lock = null
-	var hard: bool = h.get("heavy", false) or h.get("rite", false); push = h.get("push", Vector3.ZERO) * (0.4 if big else 1.2); if body.family == "human": body.play(["death_a", "death_b", "death_c"][randi() % 3] if not boss else "kneel_fall" if body.clips.has("kneel_fall") else "death_b", {hold = true, blend = 0.08, speed = 1.35 if not boss else 0.8})
+	var hard: bool = h.get("heavy", false) or h.get("rite", false); push = h.get("push", Vector3.ZERO) * (0.4 if big else 1.2); if body.family == "human": body.play("kneel_fall" if boss else "knockback" if hard and not h.get("rite", false) else ["death_a", "death_b", "kneel_fall"][randi() % 3], {hold = true, blend = 0.08, speed = 0.8 if boss else 1.0 if hard else 1.35})
 	else: body.play("death", {hold = true, blend = 0.08})
 	if boss: G.main.slow(0.25, 1.6); G.cam.shake(0.9)
 	elif hard: Vfx.leaves(chest(), def.get("blood", "leaf"), 40, hit_dir, 1.3)

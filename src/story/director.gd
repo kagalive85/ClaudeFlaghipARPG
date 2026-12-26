@@ -5,7 +5,7 @@ extends Node
 signal over(node: String)
 const MODELS := {"enchanter": "enchanter", "gilded1": "sentinel", "gilded2": "duellist", "marshal": "courtier_m", "cupbearer": "courtier_m", "chamberlain": "courtier_m", "corvane": "legionary", "marga": "folk_f1", "tobin": "folk_m1", "cass": "duellist", "edric": "sentinel", "ines": "folk_f2", "mistress": "courtier_f", "gardener": "folk_m2", "tibb": "folk_m3", "sabbas": "folk_m2", "spearman": "linger_soldier", "watchman": "linger", "beekeeper": "linger_f", "private": "legionary", "lover": "linger_f", "midwife": "linger_f", "footman": "courtier_m", "trader": "folk_m2", "villager_m": "folk_m1", "villager_f": "folk_f3"}
 const POSE := {"idle_death": "idle", "sit_weak": "sit_ground", "lie_bed": "lie", "sit_throne": "sit_chair", "sit_beside": "sit_ground", "lean_sword": "lean_rail", "lean_spade": "lean_rail", "idle_sword": "sword_idle", "idle_read": "idle_lantern", "idle_proud": "fold_arms"}
-const ANIM := {"dying": "death_b", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "page": "interact", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_c", "collapse": "death_b", "climb_out": "awaken", "kneel": "kneel_down"}
+const ANIM := {"dying": "kneel_fall", "unmask": "interact", "snip": "harvest", "shovel_whack": "chop_2h", "reach": "offer", "page": "interact", "lay_down_spade": "pick_up", "kneel_fall": "kneel_down", "hit_stab": "hit_heavy", "hammer": "chop_1h", "fall_back": "death_a", "collapse": "kneel_fall", "climb_out": "lie_to_idle", "kneel": "kneel_down"}
 const HOLD := ["dying", "kneel_fall", "kneel", "fall_back", "collapse", "lie"]
 var on := false                 # a scene or conversation has the floor
 var node := ""
@@ -112,8 +112,9 @@ func _gesture(a: Actor, l: Dictionary) -> void:
 	var m := {}; for k in ["mouthSmileLeft", "mouthSmileRight", "browInnerUp", "browDownLeft", "browDownRight", "eyeWideLeft", "eyeWideRight", "mouthFrownLeft", "mouthFrownRight", "browOuterUpLeft", "browOuterUpRight", "noseSneerLeft", "noseSneerRight", "eyeBlink", "cheekSquintLeft", "cheekSquintRight", "mouthPressLeft", "mouthPressRight"]: m[k] = 0.0
 	a.body.feel(m.merged(FEEL.get(l.tone, {}), true)); beat += 1
 	if a.body.family != "human" or a.body.cur != "" and a.body.hold or not a.body.graph.has_node("up"): return
-	var g := {"angry": ["call_out", "shake_head"], "amused": ["talk", "nod"], "warm": ["nod", "talk"], "grand": ["call_out"], "urgent": ["call_out", "talk"], "grief": ["shake_head"], "cold": ["fold_arms"], "weary": ["shake_head"]}.get(l.tone, ["talk", "nod"]) as Array
-	if beat % 2 == 0 or l.tone in ["angry", "grand", "urgent"]: a.body.play_upper(g[randi() % g.size()], {speed = 0.9})
+	var g: Array = {"angry": ["talk!", "shake"], "amused": ["talk", "nod"], "warm": ["nod", "talk"], "soft": ["nod", "", ""], "grand": ["receive", "talk"], "urgent": ["talk!", "nod"], "grief": ["shake", ""], "cold": ["fold_arms", "", "shake"], "weary": ["shake", ""]}.get(l.tone, ["talk", "nod"]); var q: String = g[randi() % g.size()]
+	if q == "nod" or q == "shake": a.body.fx.nod(q == "shake")
+	elif q != "" and (beat % 2 == 0 or l.tone in ["angry", "grand", "urgent"]): a.body.play_upper(q.trim_suffix("!"), {speed = 1.25 if q.ends_with("!") else 0.9})
 
 ## Mouth shapes: from the tables made with the recordings, or a plain flap when there are none.
 static var lip := {}
@@ -123,14 +124,14 @@ static func lip_data(who: String) -> Dictionary:
 var talking := []               # [Actor, table, clock]
 func lips(a: Actor, who: String, id: String, len: float) -> void: hush(a); talking.append([a, lip_data(who).get(id, ""), 0.0, len])
 func hush(a: Actor) -> void:
-	talking = talking.filter(func(q): return q[0] != a); if is_instance_valid(a) and a.body: for k in ["jawOpen", "mouthFunnel", "mouthPucker", "mouthClose", "mouthLowerDownLeft", "mouthLowerDownRight"]: a.body.mouth_to[k] = 0.0
+	talking = talking.filter(func(q): return q[0] != a); if is_instance_valid(a) and a.body: a.body.fx.speak = 0.0; for k in ["jawOpen", "mouthFunnel", "mouthPucker", "mouthClose", "mouthLowerDownLeft", "mouthLowerDownRight"]: a.body.mouth_to[k] = 0.0
 func _lips(dt: float) -> void:
 	for q in talking:
 		if not is_instance_valid(q[0]) or q[0].body == null: continue
 		q[2] += dt; var T: String = q[1]; var o := 0.0; var r := 0.0
 		if T != "": var pos := Snd.said(); var i := int((pos if pos >= 0.0 else q[2]) * 25.0) * 2; if i + 1 < T.length(): o = (T.unicode_at(i) - 48) / 9.0; r = (T.unicode_at(i + 1) - 48) / 9.0
 		if T == "": o = maxf(0.0, sin(q[2] * 17.0)) * maxf(0.2, sin(q[2] * 5.3)) if q[2] < q[3] - 0.3 else 0.0; r = 0.5 + 0.5 * sin(q[2] * 7.1)
-		var m: Dictionary = q[0].body.mouth_to; m["jawOpen"] = o * 0.62; m["mouthFunnel"] = o * r * 0.55; m["mouthPucker"] = r * 0.25 * (1.0 if o > 0.05 else 0.0); m["mouthLowerDownLeft"] = o * (1.0 - r) * 0.45; m["mouthLowerDownRight"] = m["mouthLowerDownLeft"]
+		q[0].body.fx.speak = maxf(o, 0.03); var m: Dictionary = q[0].body.mouth_to; m["jawOpen"] = o * 0.62; m["mouthFunnel"] = o * r * 0.55; m["mouthPucker"] = r * 0.25 * (1.0 if o > 0.05 else 0.0); m["mouthLowerDownLeft"] = o * (1.0 - r) * 0.45; m["mouthLowerDownRight"] = m["mouthLowerDownLeft"]
 
 # ------------------------------------------------------------------ barks: remarks that do not stop play
 func bark(n: String, cd := 0.0, who: Actor = null) -> bool:
@@ -187,6 +188,7 @@ func _close() -> void:
 		elif a.has_method("lend") and (kind != "talk" or a == G.hero): a.lend(false)
 	for t in temp: if is_instance_valid(t): t.queue_free()
 	temp.clear(); acts.clear(); props.clear(); talking.clear(); shot = {}; cam_a = {}; talk_to = null
+	if key: key.visible = false; rim.visible = false
 	if G.cam: G.cam.scene = false; G.cam.focus(0.0); if cut: G.cam.snap()
 	if nightly != "": G.atmos.mood(nightly, 0.0); nightly = ""
 	Engine.time_scale = 1.0; if cut and G.ui: G.ui.black(0.0, 0.5 * pace())
@@ -208,7 +210,8 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			if AWAY.has(a[0]) and G.s.region != AWAY[a[0]]: await _journey(AWAY[a[0]], a[0])
 			frame = G.main.stage_mark(a[0]); G.cam.scene = true; shot = {}
 		"put":
-			var w := _bring(a[0]); var p := at(float(a[1]), float(a[2])); w.velocity = Vector3.ZERO; w.global_position = p + Vector3(0, 0.02, 0); w.facing = frame.basis.get_euler().y + deg_to_rad(float(a[3]) if a.size() > 3 else 0.0); w.reset_physics_interpolation(); w.visible = true; w.body.visible = true; w.body.fx_set("dissolve", 0.0); w.body.rotation.y = w.facing
+			var w := _bring(a[0]); var p := at(float(a[1]), float(a[2])); if a.size() > 4: p.y = frame.origin.y + float(a[4])
+			w.velocity = Vector3.ZERO; w.global_position = p + Vector3(0, 0.02, 0); w.facing = frame.basis.get_euler().y + deg_to_rad(float(a[3]) if a.size() > 3 else 0.0); w.reset_physics_interpolation(); w.visible = true; w.body.visible = true; w.body.fx_set("dissolve", 0.0); w.body.rotation.y = w.facing
 			if w.has_method("rescue_marks"): w.rescue_marks()
 		"pose":
 			var w := _bring(a[0]); var k: String = POSE.get(a[1], a[1]); if a[1] == "lean_spade": _spade(w)
@@ -216,7 +219,7 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 			else: w.body.play(k, {hold = true, blend = 0.35})
 		"anim":
 			var w := _bring(a[0]); var k: String = ANIM.get(a[1], a[1]); if a[1] == "stand": w.body.stop(0.6); w.body.stop_upper(); return
-			if not w.body.clips.has(k): k = {"roar": "roar", "death_b": "die"}.get(k, "idle")
+			if not w.body.clips.has(k): k = {"roar": "roar", "kneel_fall": "die"}.get(k, "idle")
 			w.body.play(k, {hold = a[1] in HOLD, blend = 0.2, speed = 0.8 if a[1] == "dying" else 1.0}); if a[1] == "cough": Snd.at("cough_wren", w.head(), -2.0)
 		"walk": _walk(_bring(a[0]), at(float(a[1]), float(a[2])), frame.basis.get_euler().y + deg_to_rad(float(a[3])), a.size() > 4)
 		"look": _bring(a[0]).body.fx.look_to = _bring(a[1])
@@ -225,6 +228,7 @@ func _cmd(c: String, a: PackedStringArray, raw: String) -> void:
 		"cam":
 			var f: Array = Array(a).map(func(x): return float(x)); shot = {p0 = _pt(f, 0), l0 = _pt(f, 3), f0 = f[6], t = 0.0, len = 1.0, p1 = _pt(f, 0), l1 = _pt(f, 3), f1 = f[6]}
 			if f.size() > 13: shot.len = f[7]; shot.p1 = _pt(f, 8); shot.l1 = _pt(f, 11); shot.f1 = f[14] if f.size() > 14 else f[6]
+			_light_shot(_subject(shot.l0))
 		"shot": _shot(a[0], a.slice(1))
 		"fade":
 			if G.ui:
@@ -335,8 +339,38 @@ func _shot(k: String, a: PackedStringArray) -> void:
 		"over":
 			var b := mate if mate else w; var hb := _head_of(b); var d := hb - h; d.y = 0; d = d.normalized(); var q := d.cross(Vector3.UP) * side; s.p0 = h - d * 0.95 * big + q * 0.46 * big + Vector3(0, 0.12, 0); s.p1 = s.p0 + d * 0.06; s.l0 = hb - q * 0.05; s.l1 = s.l0; s.f0 = 34.0; s.f1 = 33.0
 	if lie and k in ["close", "push"]: s.p0 = h + f * (1.15 if k == "close" else 1.9) + r * 0.22 + Vector3(0, 0.42 if k == "close" else 0.75, 0); s.p1 = h + f * 1.02 + r * 0.18 + Vector3(0, 0.36, 0); s.l0 = h; s.l1 = h
-	s.dof = k in ["close", "push", "over"]; for q in ["p0", "p1"]: s[q] = _clear(s.l0, s[q])
-	shot = s
+	s.dof = k in ["close", "push", "over"]
+	for q in ["p0", "p1"]: s[q] = _clear(s.l0, s[q])
+	# Somebody who stands up or kneels down stays in the picture.
+	if k != "two": s.who = mate if k == "over" and mate else w; s.hy = _head_of(s.who).y; s.rise = 0.0; s.lift = {"low": 0.25, "wide": 0.3, "over": 0.5}.get(k, 0.85)
+	shot = s; _light_shot(s.who if s.has("who") else w)
+
+# ------------------------------------------------------------------ film light
+const LIT := 16                 # the visual layer of everybody who is being filmed: these lamps shine on people only
+var key: OmniLight3D            # soft, from the sunny side, a little above the eyes
+var rim: OmniLight3D            # a thin bright edge from behind
+func _lamps() -> void:
+	for n in ["key", "rim"]:
+		var l := OmniLight3D.new(); l.light_cull_mask = LIT; l.shadow_enabled = false; l.light_volumetric_fog_energy = 0.0; l.light_indirect_energy = 0.0; l.light_bake_mode = Light3D.BAKE_DISABLED; l.omni_attenuation = 0.8; l.visible = false; add_child(l); set(n, l)
+func _light_shot(w: Actor) -> void:
+	if key == null: _lamps()
+	shot.erase("lit"); if w == null or w.body == null: return
+	for v in w.body.find_children("*", "VisualInstance3D", true, false): (v as VisualInstance3D).layers |= LIT
+	var h := _head_of(w); var c: Vector3 = shot.p0 - h; var d := c.length(); c.y = 0.0; c = c.normalized() if c.length() > 0.05 else Vector3.BACK
+	var r := c.cross(Vector3.UP); if G.atmos.sun.global_basis.z.dot(r) < 0.0: r = -r
+	var big := clampf(w.tall / 1.8, 0.85, 2.4); shot.lit = w; shot.lamp = smoothstep(8.5, 3.4, d); shot.key = (c * 1.2 + r * 1.1 + Vector3(0, 0.55, 0)) * big; shot.rim = (c * -1.05 - r * 0.8 + Vector3(0, 0.7, 0)) * big; shot.reach = 3.6 * big
+## Whoever stands nearest to where the lens is looking.
+func _subject(l: Vector3) -> Actor:
+	var best: Actor = null; var bd := 1.3
+	for a in Array(acts.values()) + [G.hero, G.wren]:
+		if a is Actor and is_instance_valid(a) and a.body and a.visible: var d := _head_of(a).distance_to(l); if d < bd: bd = d; best = a
+	return best
+func _lamp_step() -> void:
+	if key == null: return
+	var go: bool = on and shot.has("lit") and is_instance_valid(shot.lit) and shot.lamp > 0.02 and not shot.lit.is_queued_for_deletion(); key.visible = go; rim.visible = go; if not go: return
+	var h := _head_of(shot.lit); var m: Dictionary = G.atmos.now; var sun := Color(m.sunc); var e: float = shot.lamp / clampf(m.expo, 0.7, 1.4)
+	key.global_position = h + shot.key; key.omni_range = shot.reach; key.light_color = Color("fff0dc").lerp(sun, 0.30); key.light_energy = 0.95 * e; key.light_specular = 0.6
+	rim.global_position = h + shot.rim; rim.omni_range = shot.reach; rim.light_color = Color(m.lit).lerp(sun, 0.5).lerp(Color.WHITE, 0.25); rim.light_energy = 1.5 * e; rim.light_specular = 1.0
 
 func _head_of(a: Actor) -> Vector3: return a.head() + _where(a) - a.global_position - Vector3(0, 0.10, 0)
 
@@ -359,6 +393,8 @@ func _process(dt0: float) -> void:
 		if Keys.tap("jump") or Keys.tap("use") or Keys.tap("attack1"): if line_t > 0.25: hurry = true
 		hold_skip = hold_skip + dt if Keys.down("pause") or Input.is_key_pressed(KEY_TAB) else 0.0; if hold_skip > 0.7 and not skip: skip = true; Snd.hush_voice()
 		if G.ui: G.ui.skip_ring(hold_skip / 0.7)
-	line_t += dt; if shot.is_empty() or not G.cam or not G.cam.scene: return
+	line_t += dt; _lamp_step(); if shot.is_empty() or not G.cam or not G.cam.scene: return
 	shot.t += dt; var u := smoothstep(0.0, 1.0, clampf(shot.t / shot.len, 0.0, 1.0)); var p: Vector3 = shot.p0.lerp(shot.p1, u); var l: Vector3 = shot.l0.lerp(shot.l1, u); if p.distance_to(l) < 0.05: return
+	if shot.has("who") and is_instance_valid(shot.who):
+		var d: float = _head_of(shot.who).y - shot.hy; d -= clampf(d, -0.06, 0.06); shot.rise = lerpf(shot.rise, d, 1.0 - exp(-dt * 3.2)); l.y += shot.rise; p.y += shot.rise * shot.lift
 	var b := Vector3(sin(shot.t * 0.7) * 0.006, sin(shot.t * 0.9 + 1.0) * 0.005, 0.0); G.cam.global_transform = Transform3D(Basis.looking_at(l - p, Vector3.UP), p + b); G.cam.fov = lerpf(shot.f0, shot.f1, u); G.cam._shake_only(); G.cam.focus(p.distance_to(l) if shot.get("dof", false) else 0.0, 0.9)

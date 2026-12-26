@@ -134,11 +134,14 @@ func _springs(opts: Dictionary) -> void:
 	for i in roots.size():
 		var r: String = roots[i]; var n := 1; while bones.has("%s_%d" % [r, n]): n += 1
 		spring.set_root_bone_name(i, r + "_0"); spring.set_end_bone_name(i, "%s_%d" % [r, n - 1]); spring.set_extend_end_bone(i, true); spring.set_end_bone_length(i, o.get("tip", 0.16)); spring.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
-		var soft := 0.4 if r.begins_with("braid") or r.begins_with("tail") else 1.0; spring.set_stiffness(i, o.get("stiff", 1.1) * soft); spring.set_drag(i, o.get("drag", 0.42)); spring.set_gravity(i, o.get("gravity", 0.55)); spring.set_radius(i, 0.03); spring.set_enable_all_child_collisions(i, true)
+		var soft := 0.4 if r.begins_with("braid") or r.begins_with("tail") else 1.0; spring.set_stiffness(i, o.get("stiff", 1.1) * soft); spring.set_drag(i, o.get("drag", 0.42)); spring.set_gravity(i, o.get("gravity", 0.55)); spring.set_radius(i, 0.03); spring.set_enable_all_child_collisions(i, not (r.begins_with("skirt") or r.begins_with("coat")))
 	if family != "human": return
 	for s in "lr":
 		for q in [["thigh_", 0.085, 0.46, 0.22], ["calf_", 0.075, 0.44, 0.20]]:
-			var c := SpringBoneCollisionCapsule3D.new(); spring.add_child(c); c.bone_name = q[0] + s; c.radius = q[1]; c.height = q[2]; c.position_offset = Vector3(0, q[3], 0)
+			var c := SpringBoneCollisionCapsule3D.new(); spring.add_child(c); c.bone_name = q[0] + s; c.radius = q[1] * size; c.height = q[2] * size; c.position_offset = Vector3(0, q[3] * size, 0)
+	var hem = load("res://src/actors/hem.gd").new(); hem.name = "Hem"
+	if hem.setup(self, o.get("tip", 0.16)): skel.add_child(hem)
+	else: hem.free()
 
 # ------------------------------------------------------------------ clothes
 func wear(where: String, model: String) -> void:
@@ -165,7 +168,7 @@ func hand(side: String, pose: String) -> void:
 	if family != "human" or not hands.has(pose): return
 	for b in hands[pose]: if b.ends_with("_" + side) and bones.has(b): skel.set_bone_pose_rotation(bones[b], hands[pose][b])
 
-func bone_at(b: String) -> Vector3: return skel.global_transform * skel.get_bone_global_pose(bones.get(b, 0)).origin
+func bone_at(b: String) -> Vector3: return skel.global_transform * skel.get_bone_global_pose(bones.get(b, 0)).origin + Vector3(0, fx.drop if fx and fx.plant else 0.0, 0)   # the feet may have pulled the hips down
 
 func fx_set(k: String, v) -> void:
 	for m in meshes: if is_instance_valid(m): m.set_instance_shader_parameter(k, v)

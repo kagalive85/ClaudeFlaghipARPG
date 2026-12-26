@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://difoixeybw2yy"
-path.s3tc="res://.godot/imported/strand_o4saken_curly01.png-dd9fd0465dcd2d71a59c7df5bccee36a.s3tc.ctex"
+uid="uid://d3ac8igtuoso1"
+path.s3tc="res://.godot/imported/strand_keylthtex1.png-dd3f8c32ad1972f5ee42f7abc7daa8ce.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/people/strand_o4saken_curly01.png"
-dest_files=["res://.godot/imported/strand_o4saken_curly01.png-dd9fd0465dcd2d71a59c7df5bccee36a.s3tc.ctex"]
+source_file="res://assets/textures/people/strand_keylthtex1.png"
+dest_files=["res://.godot/imported/strand_keylthtex1.png-dd3f8c32ad1972f5ee42f7abc7daa8ce.s3tc.ctex"]
 
 [params]
 

@@ -210,7 +210,7 @@ lucan [soft]: They'll stand down. They'll do it for me. It'll be the last order 
 @stage throne_hall
 @music none 1.5
 @put hollis 0 12 180
-@put wren 0 -6 0
+@put wren 0 -6.5 0 -0.10
 @pose wren lie_bed
 @put ysmere 1.4 -5.2 -60
 @pose ysmere sit_beside
@@ -240,8 +240,8 @@ hollis [soft]: No. I'd not say that to anybody. It's never natural when it's you
 ysmere [grief]: Then go *home*.
 @shot close wren
 wren [soft]: Mum. Please.
-@shot low ysmere
 @walk ysmere 0 -1 0
+@cam 1.30 0.55 3.60 0.30 1.35 -3.0 38 6 1.05 0.50 2.55 0.0 1.62 -1.0 36
 ysmere [cold]: No. He shall have all of it. Every season I ever held back.
 ysmere [grand]: Come and take my daughter from me, gravedigger!
 @fx seasons_burst 0 2 -1
@@ -265,7 +265,7 @@ ysmere [grief]: One. ...One. Please. *One*.
 === throne.end | scene
 @stage throne_hall
 @music none 1.5
-@put wren 0 -6 0
+@put wren 0 -6 0 0.52
 @pose wren sit_weak
 @put ysmere 1.1 -5.4 -70
 @pose ysmere kneel

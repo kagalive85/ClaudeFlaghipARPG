@@ -23,7 +23,7 @@ void fragment() {
 	float f = 1.0 - max(dot(n, VIEW), 0.0); c *= mix(vec3(1.0), vec3(1.12, 0.92, 0.88), f * 0.4 * (1.0 - mood_amt));
 	vec3 em; float ao = mix(1.0, chan.r, 0.75);
 	if (!actor_fx(wpos, FRAGCOORD.xy, n, VIEW, c, r, m, em)) discard;
-	if (vein_amt > 0.0) { float v = texture(paint_noise, UV * 9.0).a; em += veins * vein_amt * pow(1.0 - v, 9.0) * 5.0; }
+	if (vein_amt > 0.0) em += veins * vein_amt * (pow(f, 2.6) * 0.75 + 0.035);   // the light of an Hour, shining through its ruler at the edges
 	ALBEDO = c * mix(vec3(0.62, 0.40, 0.36), vec3(1.0), ao); ROUGHNESS = r; SPECULAR = 0.42; AO = ao; AO_LIGHT_AFFECT = 0.25; SSS_STRENGTH = scatter * (1.0 - mood_amt * 0.5); EMISSION = em; ROOM_LIGHT
 }
 

@@ -558,7 +558,7 @@ func _hurt(dt: float) -> void:
 	move(Vector3.ZERO, dt); body.move_blend(Vector2.ZERO)
 	if st == "down" and is_on_floor(): floor_snap_length = 0.45
 	if st == "down" and is_on_floor() and Keys.peek("dodge", 0.25) and st_t > 0.35: Keys.tap("dodge"); body.stop(0.1); dodge(); return
-	if st == "down" and st_t > mv.len and is_on_floor(): go("rise"); body.play("ground_up", {speed = 2.4, blend = 0.12}); inv = 0.9; mv = {len = 0.62}; return
+	if st == "down" and st_t > mv.len and is_on_floor(): go("rise"); body.play("lie_to_idle", {speed = 2.4, blend = 0.10}); inv = 0.9; mv = {len = 0.62}; return
 	if st_t >= mv.len: body.stop(0.18); go("move"); speed = 0.0
 	elif st == "hurt" and st_t > 0.16 and Keys.peek("dodge", 0.2) and breath > 20.0: Keys.tap("dodge"); dodge()
 

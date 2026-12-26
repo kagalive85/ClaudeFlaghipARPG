@@ -10,8 +10,9 @@ death [amused]: Nobody in that Court would dream of making a fuss. It's a very p
 @put wren 1.7 3.8 190
 @put finch 0 -0.6 0
 @pose finch idle_read
+@cam -3.6 2.3 8.8 0.2 2.1 -1.2 46 8 -2.0 1.6 4.4 0 1.35 -0.6 38
 @fade in 1.2
-@shot wide finch 5
+@wait 2.0
 finch: Appointment?
 @shot close hollis
 hollis: What?

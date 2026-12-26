@@ -229,7 +229,7 @@ def collar(pc, b, mat, h=0.075, off=0.016, flare=0.030, gap=0.42, trim=None, L=N
     patch(pc, L, mat, th=(gap, TAU - gap), t_lo=t0, t_hi=hi, off=lambda T, TH: off + flare * np.clip((T - t0) * L.length / h, 0, 1) ** 1.4, nu=48, nv=10, thick=0.005, rim=0.009, rim_mat=trim or mat, bones=("neck_01", "spine_03", "clavicle_l", "clavicle_r"))
 
 
-def skirt(pc, b, mat, z0, z1, prefix, count, segs, root="pelvis", gap=0.16, vent=0.0, flare=0.16, off=0.022, folds_n=9, fold_amp=0.012, trim=None, lining=None, arc=None, ragged=0.0, seed=5, nu=112, nv=30, trail=0.0, hold=0.12, z_top=None, thick=0.004):
+def skirt(pc, b, mat, z0, z1, prefix, count, segs, root="pelvis", gap=0.16, vent=0.0, flare=0.16, off=0.022, folds_n=9, fold_amp=0.012, trim=None, lining=None, arc=None, ragged=0.0, seed=5, nu=112, nv=30, trail=0.0, hold=0.12, z_top=None, thick=0.004, tier=False):
     """Coat tails, robes and tassets: hangs from the hips and is skinned to bone chains."""
     H = hips_loft(b, z1 if z1 > 0.06 else 0.06, z0 + 0.02); Wf = chain_weights(b, prefix, count, segs, z0, z1, root, arc, hold)
     top, bot = H.t_at_z(z0), H.t_at_z(z1)
@@ -237,24 +237,31 @@ def skirt(pc, b, mat, z0, z1, prefix, count, segs, root="pelvis", gap=0.16, vent
 
     def off_fn(T, TH):
         f = np.clip((top - T) / (top - bot), 0, 1); _, _, r = H.sample(T, TH); k = np.mod(TH, TAU) / TAU * H.n; r0 = np.interp(k, np.arange(H.n + 1), np.r_[r_top, r_top[0]])
-        want = r0 + off + flare * f ** 1.15 + trail * f ** 2 * (0.5 - 0.5 * np.cos(TH)) ** 2; return np.maximum(want, r + off * 0.8) - r
+        want = r0 + off + flare * f ** 1.15 + trail * f ** 2 * (0.5 - 0.5 * np.cos(TH)) ** 2; o = np.maximum(want, r + off * 0.8) - r
+        if tier and getattr(b, "under", None): o = o + np.maximum(short_by(b, H.pos(T, TH, o + fold(T, TH))) + 0.012, 0) * smooth(0.0, 0.25, f)
+        return o
 
     def fold(T, TH):
         f = np.clip((top - T) / (top - bot), 0, 1); return fold_amp * f ** 0.8 * (np.sin(TH * folds_n + 0.9 * noise1(TH * 2.3, seed)) + 0.45 * noise1(TH * 7 + f * 1.5, seed + 1))
 
     def lo(s):
         d = ragged * (0.5 + 0.5 * float(noise1(s * 41, seed + 8))) * (1 if ragged else 0); return bot + d / H.length
+    if prefix in ("skirt", "coat"):     # a cloak put on later is laid over this
+        if arc is None and z1 < 0.25 and not hasattr(b, "robe"): b.robe = Wf, z0
+        TH, Q = np.meshgrid(np.linspace(0, TAU, 97), np.linspace(top, bot, 40)); mine = H.pos(Q, TH, off_fn(Q, TH) + fold(Q, TH) + thick)
+    else: mine = None
     spans = [(gap, TAU - gap)] if arc is None else [arc]
     if vent and arc is None: spans = [(gap, math.pi - vent), (math.pi + vent, TAU - gap)]
     for th in spans:
         n = int(nu * (th[1] - th[0]) / TAU) + 2
         patch(pc, H, mat, th=th, t_lo=lo, t_hi=top, off=off_fn, nu=n, nv=nv, folds=fold, thick=thick, rim=trim and 0.012, rim_mat=trim, weights=lambda P, T, TH: Wf(P, T, TH), sway=lambda T, TH: np.clip((top - T) / (top - bot), 0, 1), inner=False)
         if lining: patch(pc, H, lining, th=th, t_lo=lo, t_hi=top, off=lambda T, TH: off_fn(T, TH) - 0.003, nu=n, nv=nv, folds=fold, thick=-0.0002, weights=lambda P, T, TH: Wf(P, T, TH), sway=lambda T, TH: np.clip((top - T) / (top - bot), 0, 1), inner=False)
+    if mine is not None: lay_down(b, mine)
     return H
 
 
-def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip=0.0, flare=0.02, folds_n=11, fold_amp=0.006, lining=None, seed=3, arm=0.92, z_top=None, ragged=0.0, thick=0.005):
-    """Shoulder cape. Follows the upper arms almost fully, so that no sleeve comes through it when an arm is raised."""
+def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip=0.0, flare=0.02, folds_n=11, fold_amp=0.006, lining=None, seed=3, arm=0.92, z_top=None, ragged=0.0, thick=0.005, over=0.0):
+    """Shoulder cape. Follows the upper arms almost fully, so that no sleeve comes through it when an arm is raised. over: extra room at the back for a cloak worn beneath it."""
     L = L or shoulder_loft(b, z0=z0 - 0.02); t0 = L.t_at_z(z0); t1 = L.t_at_z(z_top or b.head("neck_01")[2] - 0.012)
 
     def lo(s):
@@ -266,16 +273,19 @@ def mantle(pc, b, mat, z0, L=None, off=0.030, trim=None, gap=0.0, scallop=0, dip
         return W
 
     def fo(T, TH): f = np.clip((t1 - T) / (t1 - t0), 0, 1); return fold_amp * f * np.sin(TH * folds_n + noise1(TH * 2, seed)) + flare * f ** 1.5
+    def room(T, TH): x = np.clip((1.62 - np.abs(np.asarray(TH) - math.pi)) / 0.34, 0, 1); return over * x * x * (3 - 2 * x) * (0.28 + 0.72 * np.clip((t1 - T) / (t1 - t0), 0, 1))
+    if over: base = off; off = lambda T, TH: base + room(T, TH); inn = lambda T, TH: base - 0.002 + room(T, TH)
+    else: inn = off - 0.002
     kw = dict(th=(gap, TAU - gap) if gap else (0, TAU), t_lo=lo, t_hi=t1, nu=112, nv=26, folds=fo, weights=wf, sway=lambda T, TH: 0.35 * np.clip((t1 - T) / (t1 - t0), 0, 1))
     patch(pc, L, mat, off=off, thick=thick, rim=trim and 0.011, rim_mat=trim, inner=lining is None, **kw)
-    if lining: patch(pc, L, lining, off=off - 0.002, thick=-0.0002, inner=False, **kw)
+    if lining: patch(pc, L, lining, off=inn, thick=-0.0002, inner=False, **kw)
     return L
 
 
-def scarf(pc, b, mat, z=None, r=0.030, turns=2, tail=0.30, seed=1, off=0.012, side=1):
+def scarf(pc, b, mat, z=None, r=0.030, turns=2, tail=0.30, seed=1, off=0.012, side=1, dip=0.0):
     """Loose wraps round the neck with one hanging end."""
     L = neck_loft(b); n0 = b.head("neck_01")[2]; z = z or n0 + 0.012; m = 90
-    th = np.linspace(0.5, 0.5 + TAU * turns, m); zz = z + 0.016 * np.sin(np.linspace(0, turns * TAU, m) + 1) + 0.016 * np.linspace(-1, 1, m); T = np.array([L.t_at_z(q) for q in zz])
+    th = np.linspace(0.5, 0.5 + TAU * turns, m); zz = z + 0.016 * np.sin(np.linspace(0, turns * TAU, m) + 1) + 0.016 * np.linspace(-1, 1, m) - dip * np.cos(th); T = np.array([L.t_at_z(q) for q in zz])
     P = L.pos(T, th, off + r * 0.55 + 0.006 * noise1(np.linspace(0, 9, m), seed)); P[:, 2] = zz
     tube(pc, P, r * (0.85 + 0.2 * noise1(np.linspace(0, 12, m), seed + 2)), mat, lambda V: b.weights_at(V, ("neck_01", "spine_03", "clavicle_l", "clavicle_r")), n=12, flat=0.62, up=(0, 0, 1.0), uvs=1.0)
     if tail:
@@ -309,14 +319,34 @@ def hat(pc, b, mat, band="cloth:2f5a5a", brim=0.215, crown=0.120, tilt=(4, 3), p
     return c, ax
 
 
+def lay_down(b, P):
+    """Remember a skirt already worn: its reach round the body by height and direction. P: rows from top to hem, columns once round."""
+    ax = P[0, :-1, :2].mean(0); zs = np.linspace(P[:, :, 2].max(), P[-1, :, 2].min(), 48); ang = np.linspace(-math.pi, math.pi, 97); R = np.zeros((48, 97))
+    for i, z in enumerate(zs):
+        d = np.array([[np.interp(-z, -P[:, j, 2], P[:, j, a]) for a in (0, 1)] for j in range(P.shape[1] - 1)]) - ax; R[i] = np.interp(ang, np.arctan2(d[:, 1], d[:, 0]), np.linalg.norm(d, axis=1), period=TAU)
+    b.__dict__.setdefault("under", []).append((ax, zs, R))
+
+
+def short_by(b, Q):
+    """How much farther out the points Q would have to be to touch what is already worn (negative: clear of it)."""
+    best = np.full(Q.shape[:-1], -9.0)
+    for ax, zs, R in getattr(b, "under", []):
+        d = Q[..., :2] - ax; x = (zs[0] - Q[..., 2]) / (zs[0] - zs[-1]) * 47; y = (np.arctan2(d[..., 1], d[..., 0]) + math.pi) / TAU * 96; ok = (x > -0.5) & (x < 50); x = np.clip(x, 0, 46.999); y = np.clip(y, 0, 95.999); i, j = x.astype(int), y.astype(int); f, g = x - i, y - j
+        r = (R[i, j] * (1 - g) + R[i, j + 1] * g) * (1 - f) + (R[i + 1, j] * (1 - g) + R[i + 1, j + 1] * g) * f; best = np.maximum(best, np.where(ok, r - np.linalg.norm(d, axis=-1), -9.0))
+    return best
+
+
 def cloak(pc, b, mat, prefix, count, segs, z1=0.30, arc=(1.75, TAU - 1.75), trim=None, lining=None, off=0.045, flare=0.13, ragged=0.03, fold_amp=0.02, folds_n=8, seed=9, z0=None):
     """Back cloak from the shoulders, skinned to its own chains."""
     n = b.head("neck_01"); z0 = z0 or n[2] - 0.02; L = shoulder_loft(b, z0=1.0); m, k = 44, 60; ths = np.linspace(arc[0], arc[1], k); zs = np.linspace(z0, z1, m); P = np.zeros((m, k, 3)); Wf = chain_weights(b, prefix, count, segs, z0 - 0.10, z1, "spine_03", arc, 0.10)
     f = (z0 - zs) / (z0 - z1)
     for i, z in enumerate(zs):
-        t = L.t_at_z(max(z, 1.22)); C, D, r = L.sample(np.full(k, t), ths); rr = np.minimum(r, 0.26) + off + flare * f[i] ** 1.1 + fold_amp * min(f[i] * 1.6, 1) * (np.sin((ths - arc[0]) / (arc[1] - arc[0]) * TAU * folds_n / 2 + 0.6) + 0.4 * noise1(ths * 6, seed)); q = C + D * rr[:, None]; q[:, 2] = z + (ragged * float(f[i] > 0.97) * noise1(ths * 17, seed)); P[i] = q
+        t = L.t_at_z(max(z, 1.22)); C, D, r = L.sample(np.full(k, t), ths); rr = np.minimum(r, 0.26) + off + flare * f[i] ** 1.1 + fold_amp * min(f[i] * 1.6, 1) * (np.sin((ths - arc[0]) / (arc[1] - arc[0]) * TAU * folds_n / 2 + 0.6) + 0.4 * noise1(ths * 6, seed)); q = C + D * rr[:, None]; q[:, 2] = z; q = q + D * np.maximum(short_by(b, q) + 0.020, 0)[:, None]; q[:, 2] = z + (ragged * float(f[i] > 0.97) * noise1(ths * 17, seed)); P[i] = q
     N = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))); N = N if N[m // 2, k // 2, 1] > 0 else -N
-    T, TH = np.meshgrid(f, ths, indexing="ij"); W = Wf(P.reshape(-1, 3), T.ravel(), TH.ravel()); uv = np.stack([TH * 0.35, T * (z0 - z1)], -1).reshape(-1, 2); sw = T.ravel(); fl = np.dot(np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0]), N[0, 0]) < 0
+    T, TH = np.meshgrid(f, ths, indexing="ij"); W = Wf(P.reshape(-1, 3), T.ravel(), TH.ravel())
+    if hasattr(b, "robe"):              # over a floor-length robe the lower part of a cloak moves with the robe, or the robe would come through it
+        w, zr = b.robe; F = P.reshape(-1, 3); g = np.clip((zr + 0.02 - F[:, 2]) / 0.26, 0, 1); g = (g * g * (3 - 2 * g))[:, None]; W = W * (1 - g) + w(F, T.ravel(), TH.ravel()) * g
+    uv = np.stack([TH * 0.35, T * (z0 - z1)], -1).reshape(-1, 2); sw = T.ravel(); fl = np.dot(np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0]), N[0, 0]) < 0
     pc.add((P + N * 0.004).reshape(-1, 3), grid_faces(m, k, False, fl), uv, mat, W, sw, 0); pc.add(P.reshape(-1, 3), grid_faces(m, k, False, not fl), uv, lining or mat, W, sw, 0)
     if trim:
         O, Wg = P + N * 0.004, W.reshape(m, k, -1)

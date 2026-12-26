@@ -16,6 +16,14 @@ var drop := 0.0
 var foot := {"l": 0.0, "r": 0.0}
 var tilt := {"l": Vector3.UP, "r": Vector3.UP}
 var ix := {}
+var speak := 0.0          # how far the mouth is open; heads are never quite still while they talk
+var spoken := 0.0
+var lively := 0.0
+var clock := randf() * 50.0
+var nod_t := 9.0
+var nod_no := false
+## A small yes, or a small no.
+func nod(no := false) -> void: nod_t = 0.0; nod_no = no
 
 func setup(b: Body) -> void:
 	body = b; for n in ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "eye_l", "eye_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: ix[n] = b.bones.get(n, -1)
@@ -34,6 +42,9 @@ func _process_modification_with_delta(dt: float) -> void:
 	if aim_w > 0.01 and absf(aim) > 0.01: for b in ["spine_01", "spine_02", "spine_03"]: turn(sk, ix[b], Quaternion(Vector3.RIGHT, -aim * aim_w / 3.0))
 	if plant: _feet(sk, dt)
 	_gaze(sk, dt)
+	if nod_t < 1.1: nod_t += dt; var u := clampf(nod_t / 1.1, 0.0, 1.0); var k := sin(u * PI); var q := Quaternion(Vector3.UP, sin(u * TAU * 1.5) * k * 0.20) if nod_no else Quaternion(Vector3.RIGHT, sin(u * TAU * 1.5) * k * 0.13 + k * 0.03); turn(sk, ix.neck_01, Quaternion.IDENTITY.slerp(q, 0.4)); turn(sk, ix.head, q)
+	lively = lerpf(lively, 1.0 if speak > 0.02 else 0.0, 1.0 - exp(-dt * (6.0 if speak > 0.02 else 0.8))); spoken = lerpf(spoken, speak, 1.0 - exp(-dt * 10.0))
+	if lively > 0.01: clock += dt; var c := clock; turn(sk, ix.head, Quaternion(Vector3.UP, sin(c * 1.13) * 0.045 * lively) * Quaternion(Vector3.RIGHT, -spoken * 0.055 + sin(c * 1.9 + 1.0) * 0.024 * lively) * Quaternion(Vector3.BACK, sin(c * 0.81 + 2.0) * 0.035 * lively)); turn(sk, ix.spine_03, Quaternion(Vector3.UP, sin(c * 0.61) * 0.030 * lively))
 
 func _gaze(sk: Skeleton3D, dt: float) -> void:
 	if ix.head < 0: return
@@ -51,7 +62,7 @@ func _gaze(sk: Skeleton3D, dt: float) -> void:
 func _feet(sk: Skeleton3D, dt: float) -> void:
 	var sp := body.get_world_3d().direct_space_state; var gt := sk.global_transform; var base := body.global_position.y; var low := 0.0; var h := {}
 	for s in ["l", "r"]:
-		var f := gt * sk.get_bone_global_pose(ix["foot_" + s]).origin; var q := PhysicsRayQueryParameters3D.create(Vector3(f.x, base + 0.55, f.z), Vector3(f.x, base - 0.6, f.z), 1); var r := sp.intersect_ray(q); var y: float = clampf(r.position.y - base, -0.42, 0.42) if r else 0.0
+		var f := gt * sk.get_bone_global_pose(ix["foot_" + s]).origin; var q := PhysicsRayQueryParameters3D.create(Vector3(f.x, base + 0.55, f.z), Vector3(f.x, base - 0.31, f.z), 1); var r := sp.intersect_ray(q); var y: float = clampf(r.position.y - base, -0.30, 0.42) if r else 0.0   # past the edge of a high step the foot stays level with the other
 		foot[s] = lerpf(foot[s], y, 1.0 - exp(-dt * 14.0)); tilt[s] = (tilt[s] as Vector3).lerp(r.normal if r and r.normal.y > 0.6 else Vector3.UP, 1.0 - exp(-dt * 10.0)).normalized(); low = minf(low, foot[s])
 	drop = lerpf(drop, low, 1.0 - exp(-dt * 12.0)); var pg := sk.get_bone_global_pose(ix.pelvis); var par := sk.get_bone_global_pose(sk.get_bone_parent(ix.pelvis)); pg.origin.y += drop; sk.set_bone_pose_position(ix.pelvis, par.affine_inverse() * pg.origin)
 	for s in ["l", "r"]:

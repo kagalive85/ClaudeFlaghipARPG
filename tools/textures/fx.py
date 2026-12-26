@@ -20,16 +20,21 @@ def save(n, a, l=None): a = np.clip(a, 0, 1); l = np.ones_like(a) if l is None e
 
 
 def leaf_shape(kind, S=256):
-    """An outline with veins. Oak has rounded lobes, maple has points."""
-    im = Image.new("L", (S * 2, S * 2), 0); d = ImageDraw.Draw(im); P = []; c = S
-    for i in range(400):
-        t = i / 400 * 2 * np.pi
-        if kind == "oak": y = np.cos(t); w = 0.40 * np.sqrt(max(0, 1 - y * y)) * (1 + 0.42 * np.cos(9.5 * (y + 0.1))) * (0.75 + 0.35 * (y > 0) + 0.2 * y); x = np.sign(np.sin(t)) * w; P.append((c + x * S * 0.92, c - y * S * 0.90))
-        else: r = 0.52 + 0.30 * abs(np.cos(2.5 * (t - np.pi / 2))) ** 3 + 0.06 * abs(np.cos(12.5 * t)); r *= 1.0 - 0.35 * ss(0.8, 1.0, -np.sin(t)); P.append((c + np.cos(t) * r * S * 1.05, c - np.sin(t) * r * S * 1.05))
-    d.polygon(P, fill=255); d.line([(c, c), (c, S * 1.97)], fill=255, width=9); a = np.array(im.filter(ImageFilter.GaussianBlur(1.5)).resize((S, S), Image.LANCZOS)) / 255.0
-    v = Image.new("L", (S * 2, S * 2), 0); d = ImageDraw.Draw(v); d.line([(c, S * 0.16), (c, S * 1.9)], fill=255, width=9)
-    for k in range(5): y = S * (0.55 + 0.25 * k); [d.line([(c, y + S * 0.18), (c + s * S * 0.55, y - S * 0.16)], fill=200, width=5) for s in (-1, 1)]
-    v = np.array(v.filter(ImageFilter.GaussianBlur(3)).resize((S, S), Image.LANCZOS)) / 255.0; return a, 0.72 + 0.25 * noise(S, 6, 4, 3) + 0.22 * v
+    """A leaf with a stem and veins, tip upwards. Oak has rounded lobes, maple has points."""
+    B = S * 4; c = B / 2; q = lambda x, y: (c + x * B * 0.47, c - y * B * 0.47); im = Image.new("L", (B, B), 0); d = ImageDraw.Draw(im); v = Image.new("L", (B, B), 0); e = ImageDraw.Draw(v); line = lambda x0, y0, x1, y1, w, f=255: e.line([q(x0, y0), q(x1, y1)], fill=f, width=int(w * B))
+    if kind == "maple":
+        H = [(0, 1.0), (.055, .86), (.115, .74), (.20, .77), (.27, .81), (.235, .66), (.20, .50), (.19, .36), (.27, .44), (.40, .60), (.455, .50), (.60, .535), (.79, .57), (.735, .44), (.70, .335), (.80, .27), (.90, .235), (.74, .13), (.58, .03), (.42, -.07), (.445, -.16), (.50, -.27), (.35, -.255), (.18, -.25), (.03, -.27)]; dy = -.10
+        P = H + [(-x, y) for x, y in H[::-1]]; d.polygon([q(x, y + dy) for x, y in P], fill=255); d.line([q(0, -.2 + dy), q(.035, -.55 + dy), q(.10, -.86 + dy)], fill=255, width=int(.014 * B), joint="curve"); o = (0, -.20 + dy)
+        for x, y, w in ((0, .92, .012), (.66, .47, .010), (.42, -.22, .007)):
+            for g in ((1, -1) if x else (1,)):
+                line(*o, x * g, y + dy, w)
+                for t in (.38, .58, .76): bx, by = o[0] + (x * g - o[0]) * t, o[1] + (y + dy - o[1]) * t; ang = np.arctan2(y + dy - o[1], x * g - o[0]); ln = .24 * (1 - t) * np.hypot(x, y + .2) + .04; [line(bx, by, bx + np.cos(ang + k) * ln, by + np.sin(ang + k) * ln, .005, 170) for k in (.75, -.75)]
+    else:
+        def lobe(x, y, a, b, r): t = np.linspace(0, 2 * np.pi, 60); X, Y = np.cos(t) * a, np.sin(t) * b; d.polygon([q(x + m * np.cos(r) - n * np.sin(r), y + m * np.sin(r) + n * np.cos(r)) for m, n in zip(X, Y)], fill=255)
+        lobe(0, .10, .13, .72, 0); lobe(0, .78, .17, .19, 0); d.line([q(0, -.55), q(.01, -.75), q(.05, -.97)], fill=255, width=int(.016 * B), joint="curve"); line(0, -.9, 0, .9, .013)
+        for y, k in ((-.36, .62), (-.08, .98), (.24, 1.12), (.53, .86)):
+            for g in (1, -1): off = .05 * g; lobe(g * .21 * k, y + off + .10 * k, .27 * k, .115 + .02 * k, g * .62); line(0, y + off - .06, g * .38 * k, y + off + .24 * k, .007, 200)
+    a = np.array(im.filter(ImageFilter.GaussianBlur(3)).resize((S, S), Image.LANCZOS)) / 255.0; v = np.array(v.filter(ImageFilter.GaussianBlur(3)).resize((S, S), Image.LANCZOS)) / 255.0; return a, 0.70 + 0.25 * noise(S, 6, 4, 3) + 0.24 * v
 
 
 u, v = grid(256); r = np.hypot(u, v); th = np.arctan2(v, u)
