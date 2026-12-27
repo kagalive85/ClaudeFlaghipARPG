@@ -93,3 +93,16 @@ docs/           this plan, story bible, credits
 7. Sanctuary, secrets, endgame
 8. Music, sound, polish, performance
 9. Test, export, deliver
+
+## Speed
+
+The target is a steady 30 to 45 frames a second or better at 1920x1080 on an RTX 3060 Ti with every effect on. "Automatic" picture size watches the time per frame and trades drawing size (with FSR 2) for speed only when it has to.
+
+`tests/bench.tscn` measures any region: `godot --path . tests/bench.tscn -- --test --region amberwold --mark harrowdene --do look,road,fight,still` prints the time per frame, the calls and the triangles; `--each 1` switches every part of the picture off in turn to show what it costs.
+
+What keeps the work down:
+
+* Grass is one shared field that follows the eye, planted in squares; only squares in view are drawn (`Region.Slabs`).
+* Trees, bushes and rocks have three detail levels that dissolve into each other. Trees cast the shadow of a simpler level, one level at a time.
+* Lamps use the cheap kind of shadow and fade out with distance.
+* Everyone who may turn up in a region is drawn once behind the loading picture (`Main.rehearse`), and shaders are compiled into the build, so first appearances do not stutter.

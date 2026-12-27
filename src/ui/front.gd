@@ -73,12 +73,12 @@ func _read() -> void:
 ## His own gravestone, as far as it has been written.
 func _stone() -> void:
 	var bg := ColorRect.new(); bg.material = Pen.sm("ui_paint", {"mixv": 1.0, "edge": 0.8}); bg.material.set_shader_parameter("tex", Ui.pic("paint/stone")); bg.mouse_filter = MOUSE_FILTER_IGNORE; add_child(bg); move_child(bg, 0); Pen.full(bg)
-	var v := Pen.vbox(0); v.add_child(cut("HERE LIES", 30, "sc")); v.add_child(cut("Hollis Ashgrove", 66, "title")); v.add_child(cut(Epitaph.OWN, 31, "fell")); var L := Epitaph.lines(); if L.size(): v.add_child(Pen.gap(10)); v.add_child(Pen.Rule.new(26.0)); v.get_child(-1).col = Color(0.16, 0.13, 0.11, 0.75)
+	var v := Pen.vbox(0); v.add_child(cut("HERE LIES", 30, "sc")); v.add_child(cut("Hollis Ashgrove", 66, "title")); v.add_child(cut(Epitaph.OWN, 31, "fell")); var L := Epitaph.lines(); if L.size(): v.add_child(Pen.gap(10)); v.add_child(Pen.Rule.new(26.0)); v.get_child(-1).col = Color(0.95, 0.89, 0.76, 0.55)
 	for i in L.size(): v.add_child(Pen.gap(12)); v.add_child(cut(L[i], 28, "fell"))
 	v.add_child(Pen.gap(30)); var c := box(620, 250, 680, 610); var s := Pen.scroll(v); c.add_child(s); Pen.full(s); footer([["E", "Leave it be"]] if not Keys.pad else [["A", "Leave it be"]])
-## Letters cut into stone: dark, with the light catching their lower edge.
+## Letters cut into stone and laid out in pale paint, so that they can be read.
 static func cut(t: String, z: int, f: String) -> Label:
-	var l := Pen.text(t, z, Color(0.13, 0.105, 0.09, 0.90), f, {mid = true, wrap = true, w = 640}); l.add_theme_color_override("font_shadow_color", Color(1.0, 0.95, 0.84, 0.34)); l.add_theme_constant_override("shadow_offset_x", 1); l.add_theme_constant_override("shadow_offset_y", 2); l.add_theme_constant_override("line_spacing", -2); return l
+	var l := Pen.text(t, z, Color(0.95, 0.89, 0.76, 0.96), f, {mid = true, wrap = true, w = 640}); l.add_theme_color_override("font_shadow_color", Color(0.05, 0.04, 0.03, 0.80)); l.add_theme_constant_override("shadow_offset_x", 1); l.add_theme_constant_override("shadow_offset_y", 2); l.add_theme_constant_override("line_spacing", -2); return l
 func key(e: InputEvent) -> bool:
 	if what in ["read", "stone"]: var c = Keys.code(e); if typeof(c) == typeof(Keys.bind.use) and c == Keys.bind.use or e is InputEventKey and e.keycode in [KEY_ENTER, KEY_SPACE] or e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_X]: G.ui.close(); return true
 	if what == "settings" and e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]: var L := TABS.map(func(t): return t[0]); _tab(L[wrapi(L.find(tab) + (1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), 0, L.size())]); return true
