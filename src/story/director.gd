@@ -471,7 +471,7 @@ func _subject(l: Vector3) -> Actor:
 func _lamp_step() -> void:
 	if key == null: return
 	var go: bool = on and shot.has("lit") and is_instance_valid(shot.lit) and shot.lamp > 0.02 and not shot.lit.is_queued_for_deletion(); key.visible = go; rim.visible = go; if not go: return
-	var h := _head_of(shot.lit); var m: Dictionary = G.atmos.now; var sun := Color(m.sunc); var e: float = shot.lamp / clampf(m.expo, 0.7, 1.4)
+	var h := _head_of(shot.lit); var m: Dictionary = G.atmos.now; var sun := Color(m.sunc); var e: float = shot.lamp * float(m.get("fill", 1.0)) / clampf(m.expo, 0.7, 1.4)
 	key.global_position = h + shot.key; key.omni_range = shot.reach; key.light_color = Color("fff0dc").lerp(sun, 0.30); key.light_energy = 0.95 * e; key.light_specular = 0.6
 	rim.global_position = h + shot.rim; rim.omni_range = shot.reach; rim.light_color = Color(m.lit).lerp(sun, 0.5).lerp(Color.WHITE, 0.25); rim.light_energy = 1.5 * shot.edge / clampf(m.expo, 0.7, 1.4); rim.light_specular = 1.0
 
