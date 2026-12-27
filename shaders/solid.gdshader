@@ -25,7 +25,7 @@ varying vec4 chan;
 
 void vertex() {
 	opos = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)); onrm = NORMAL; chan = vec4(to_srgb(COLOR.rgb), COLOR.a); vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (sway > 0.0) { vec2 wd = normalize(wind.xy); float k = (1.0 - COLOR.a); float f = wind.w * 2.2 + dot(w, vec3(0.9, 0.5, 0.9)); w.xz += wd * (0.35 + 0.65 * sin(f) * 0.5 + 0.25 * sin(f * 2.3)) * k * sway * wind.z; w.y += sin(f * 1.4) * k * 0.06 * sway; VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; } wpos = w;
+	if (sway > 0.0) { vec2 wd = normalize(wind.xy); float k = (1.0 - COLOR.a); float f = wind.w * 2.2 + dot(w, vec3(0.9, 0.5, 0.9)); w.xz += wd * (0.35 + 0.65 * sin(f) * 0.5 + 0.25 * sin(f * 2.3)) * k * sway * wind.z; w.y += sin(f * 1.4) * k * 0.06 * sway; VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; } wpos = w; sun_v = passing(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 }
 
 void fragment() {
@@ -37,6 +37,6 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10 + 0.2 * sheen, shade_tint.rgb) * L; if (sheen > 0.0) DIFFUSE_LIGHT += pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * sheen * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += min(s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)), vec3(2.5)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * SUNLIT / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10 + 0.2 * sheen, shade_tint.rgb) * L; if (sheen > 0.0) DIFFUSE_LIGHT += pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * sheen * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += min(s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)), vec3(2.5)) * max(ndl, 0.0) * LIGHT_COLOR * SUNLIT * SPECULAR_AMOUNT;
 }

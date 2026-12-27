@@ -21,6 +21,7 @@ uniform float sward_amt = 0.8;   // how much the ground under a meadow takes its
 uniform float path_lum = 1.0;    // how bright paths and paving are
 uniform float lawn = 0.0;        // mown in stripes
 uniform float ripple = 0.0;      // wind-drawn sand
+uniform vec3 old_sand = vec3(1.0); // the darker sand that shows between the drifts
 uniform float path_layer = 2.0;
 uniform vec2 laid = vec2(0.0);   // paving made of laid stones: how freely its patches may be shifted along and across the courses
 uniform vec3 snow_col : source_color = vec3(0.86, 0.91, 0.98);
@@ -31,7 +32,7 @@ varying vec2 guv;
 float h_at(vec2 uv) { return texture(height_map, uv).r * span + lo; }
 
 void vertex() {
-	vec3 w = VERTEX; guv = (w.xz + region * 0.5 + 0.5) / (region + 1.0); w.y = h_at(guv) - COLOR.r * 6.0; VERTEX = w; wpos = w;
+	vec3 w = VERTEX; guv = (w.xz + region * 0.5 + 0.5) / (region + 1.0); w.y = h_at(guv) - COLOR.r * 6.0; VERTEX = w; wpos = w; sun_v = passing(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float e = 1.0 / (region + 1.0); vec3 n = normalize(vec3(h_at(guv - vec2(e, 0)) - h_at(guv + vec2(e, 0)), 2.0, h_at(guv - vec2(0, e)) - h_at(guv + vec2(0, e)))); NORMAL = n;
 }
 
@@ -74,11 +75,14 @@ void fragment() {
 	// Height blend: the taller surface wins where two meet.
 	w *= vec4(0.35 + n0.b, 0.35 + n1.b, 0.35 + n2.b, 0.35 + n3.b); float m = max(max(w.x, w.y), max(w.z, w.w)) * 0.62; w = max(w - m, 0.0); w /= w.x + w.y + w.z + w.w;
 	vec2 rp = vec2(0.0); float rs = 0.0;
-	if (ripple > 0.0 && w.x > 0.02 && dist < 240.0) {
-		float wa = texture(paint_noise, wpos.xz * 0.011).r * 7.0 + texture(paint_noise, wpos.xz * 0.047).r * 1.5, am = smoothstep(0.30, 0.62, texture(paint_noise, wpos.xz * 0.019 + 0.4).r + 0.10) * w.x * ripple * smoothstep(0.42, 0.18, slope); vec2 rd = vec2(0.87, 0.49);
-		float f1 = dot(wpos.xz, rd) * 13.0 + wa * 7.0, f2 = dot(wpos.xz, vec2(0.95, 0.30)) * 1.7 + wa * 2.4, k1 = (1.0 - smoothstep(9.0, 34.0, dist)), k2 = 1.0 - smoothstep(110.0, 240.0, dist); f1 += 0.55 * sin(f1); f2 += 0.6 * sin(f2);
-		rp = rd * (cos(f1) * 0.30 * k1 + cos(f2) * 0.20 * k2) * am; rs = (sin(f1) * 0.055 * k1 + sin(f2) * 0.05 * k2) * am;
+	if (ripple > 0.0 && w.x > 0.02) {
+		// Wind-drawn sand: ripples underfoot, longer ones beyond them, and older sand laid bare between the drifts.
+		float wide_ = texture(paint_noise, wpos.xz * 0.0043 + 0.17).g, mid_ = texture(paint_noise, wpos.xz * 0.019 + 0.4).r, wa = texture(paint_noise, wpos.xz * 0.011).r * 7.0 + texture(paint_noise, wpos.xz * 0.047).r * 1.5, flat_ = w.x * ripple * smoothstep(0.42, 0.18, slope); vec2 rd = vec2(0.87, 0.49);
+		c0 = mix(c0, c0 * old_sand, smoothstep(0.40, 0.66, wide_ * 0.62 + mid_ * 0.38) * ripple * 0.85); float am = (0.40 + 0.60 * smoothstep(0.20, 0.50, mid_)) * flat_;
+		float f1 = dot(wpos.xz, rd) * 13.0 + wa * 7.0, f2 = dot(wpos.xz, vec2(0.95, 0.30)) * 1.7 + wa * 2.4, k1 = (1.0 - smoothstep(9.0, 34.0, dist)), k2 = 1.0 - smoothstep(130.0, 300.0, dist); f1 += 0.55 * sin(f1); f2 += 0.6 * sin(f2);
+		rp = rd * (cos(f1) * 0.46 * k1 + cos(f2) * 0.44 * k2) * am; rs = (sin(f1) * 0.085 * k1 + sin(f2) * 0.12 * k2) * am;
 	}
+
 	vec3 c = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w; c *= 1.0 + rs; vec3 n = n0 * w.x + n1 * w.y + n2 * w.z + n3 * w.w; n.rg += vec2(-rp.x, rp.y) * 0.5; float r = mix(0.95, 0.78, w.w) - n.b * 0.10;
 	c = stroke(c, wpos.xz * 0.035, 0.22) * mix(0.80, 1.12, gr.a); float ao = mix(0.45, 1.0, clamp(n.b * 1.5 + 0.15, 0.0, 1.0));
 	// Water's edge, rain, snow
@@ -89,6 +93,6 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * ATTENUATION / 3.14159;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); SPECULAR_LIGHT += s * (0.035 + 0.965 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * SUNLIT / 3.14159;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); SPECULAR_LIGHT += s * (0.035 + 0.965 * pow(max(1.0 - ldh, 0.0), 5.0)) * max(ndl, 0.0) * LIGHT_COLOR * SUNLIT * SPECULAR_AMOUNT;
 }

@@ -39,7 +39,7 @@ void vertex() {
 	// Wind rolls through in fronts; footsteps press the blades aside.
 	vec2 wd = normalize(wind.xy); float front = textureLod(paint_noise, p * 0.012 - wd * wind.w * 0.045, 0.0).r; float gust = (front * front * 1.7 + 0.18 * sin(wind.w * 2.7 + r.y * 6.0 + p.x)) * wind.z; float bend = up_v * up_v; v.xz += wd * gust * bend * 0.42 * tall * 1.5; v.y -= gust * gust * bend * 0.10 * tall;
 	vec2 away = p - hero_pos.xz; float press = (1.0 - smoothstep(0.25, 1.05, length(away))) * step(abs(hero_pos.y - 0.0), 100000.0); v.xz += normalize(away + 0.001) * press * up_v * 0.45; v.y *= 1.0 - press * 0.55;
-	float y = textureLod(height_map, uv, 0.0).r * span + lo; vec3 w = vec3(p.x, y - 0.03, p.y) + v; if (k < 0.02) w = vec3(p.x, y - 30.0, p.y); VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
+	float y = textureLod(height_map, uv, 0.0).r * span + lo; vec3 w = vec3(p.x, y - 0.03, p.y) + v; sun_v = passing(w, MAIN_CAM_INV_VIEW_MATRIX[3].xyz); if (k < 0.02) w = vec3(p.x, y - 30.0, p.y); VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
 	NORMAL = nz((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); vec3 tip = meadow(p, gr.g, (r.z - 0.5) * 0.12, tip_a, tip_b, tip_c); thick_v = smoothstep(need + 0.08, need + 0.45, grow * (0.55 + 0.75 * patchy)); vec3 soil = meadow(p, gr.g, 0.0, tip_a, tip_b, tip_c); root_v = mix(mix(soil * 0.62, root, 0.35 + 0.65 * thick_v), soil * mix(mix(0.80, 0.40, thick_v), 0.56 * mow(p, 1.0), lawn), of_ground); tip *= (0.8 + 0.4 * r.y + front * 0.16) * mow(p, lawn) * mix(1.0, 0.76, lawn); tint_v = tip;
 }
 
@@ -49,5 +49,5 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.5, vec3(1.05, 0.95, 0.6)) * L * 0.85; float back = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 3.0); DIFFUSE_LIGHT += back * vec3(1.3, 1.05, 0.5) * L * 0.9 * up_v;
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * SUNLIT / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.5, vec3(1.05, 0.95, 0.6)) * L * 0.85; float back = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 3.0); DIFFUSE_LIGHT += back * vec3(1.3, 1.05, 0.5) * L * 0.9 * up_v;
 }

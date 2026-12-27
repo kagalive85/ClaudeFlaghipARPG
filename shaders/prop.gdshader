@@ -24,7 +24,7 @@ uniform float own = 0.0;         // how far the region's own colour takes over (
 void vertex() {
 	float lvq; lod_fade = lod_vis(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM, lvq); lod_flip = lvq; vec3 w = VERTEX;
 	if (sway > 0.0) { vec3 o = MODEL_MATRIX[3].xyz; float ph = dot(o.xz, vec2(0.13, 0.17)); vec2 wd = normalize(wind.xy); float g = textureLod(paint_noise, o.xz * 0.012 - wd * wind.w * 0.045, 0.0).r; float big = sin(wind.w * 0.9 + ph) * 0.10 + g * g * 0.34; w.xz += wd * big * wind.z * sway * COLOR.g * COLOR.g * 1.1; VERTEX = w; }
-	vao = COLOR.r; wpos = w; wnrm = NORMAL; if (lod_fade < 0.004) VERTEX = vec3(0.0, -9999.0, 0.0);
+	vao = COLOR.r; wpos = w; sun_v = passing(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz); wnrm = NORMAL; if (lod_fade < 0.004) VERTEX = vec3(0.0, -9999.0, 0.0);
 }
 
 void fragment() {
@@ -35,6 +35,6 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * ATTENUATION / 3.14159;
-	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += min(s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)), vec3(2.5)) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ndl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += paint_diffuse(ndl, 0.10, shade_tint.rgb) * LIGHT_COLOR * SUNLIT / 3.14159;
+	float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC); SPECULAR_LIGHT += min(s * (f0 + (1.0 - f0) * pow(max(1.0 - ldh, 0.0), 5.0)), vec3(2.5)) * max(ndl, 0.0) * LIGHT_COLOR * SUNLIT * SPECULAR_AMOUNT;
 }

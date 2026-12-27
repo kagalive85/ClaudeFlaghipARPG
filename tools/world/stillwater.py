@@ -51,7 +51,7 @@ for nm, x, z, t in (("quay", 4, 8, "The Quay"),): L.mark("way_" + nm, x, z, 0)
 # ---------------------------------------------------------------- dead trees, stones, grey grass
 far = smooth(2, 9, L.near_roads()) * (1 - L.zonepave); dry = smooth(8, 26, d); wood = smooth(0.45, 0.75, L.noise(60, 4, 20) * 0.5 + 0.55) * dry * far
 L.scatter({"nature/DeadTree_1": 3, "nature/DeadTree_2": 3, "nature/DeadTree_3": 2, "nature/DeadTree_4": 2, "nature/DeadTree_5": 2, "nature/TwistedTree_3": 1}, wood * 0.9, 8.5, (0.8, 1.35), 0.8, seed=1)
-L.scatter({"nature/Rock_Medium_1": 1, "nature/Rock_Medium_2": 1, "nature/Rock_Medium_3": 1}, (0.12 + 0.5 * smooth(-16, 0, d) * (1 - smooth(0, 22, d))) * far * (1 - pav), 7.0, (0.5, 1.5), 1.4, seed=2, sink=0.2)
+L.scatter({"nature/Rock_Medium_1": 1, "nature/Rock_Medium_2": 1, "nature/Rock_Medium_3": 1}, (0.12 + 0.5 * smooth(-16, 0, d) * (1 - smooth(0, 22, d))) * far * (1 - pav), 7.0, (0.5, 1.5), 0.8, seed=2, sink=0.2)
 L.scatter({"nature/Pebble_Round_1": 1, "nature/Pebble_Round_2": 1, "nature/Pebble_Square_1": 1, "nature/Pebble_Square_2": 1}, smooth(-9, 0, d) * (1 - smooth(8, 26, d)) * (1 - pav), 1.7, (0.8, 2.0), 1.0, seed=3)
 L.scatter({"nature/Bush_Common": 1, "nature/Fern_1": 1}, dry * far * 0.35, 6.0, (0.6, 1.0), 0.8, seed=4)
 L.save(dict(title="The Stillwater", ground="stillwater", music="stillwater", start="start", places=[["The Quay", 4, 10], ["The Long Jetty", 0, -60], ["The Headland", hx, hz], ["Ferry Street", 26, 84]], waterlook=dict(shallow="93a2ab", deep="42525f", foam_col="eef2f4", clear=0.4, chop=0.9)), dict(base="a4a8a6", litter="8e9090", path="c8c8c2", rock="7c808a", water="6a7c88", tree="5e6468"))

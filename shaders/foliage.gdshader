@@ -18,7 +18,7 @@ varying vec3 wpos;
 
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; float lvq; lod_fade = lod_vis(o, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM, lvq); lod_flip = lvq; vec3 w = VERTEX; vc = COLOR; float ph = dot(o.xz, vec2(0.13, 0.17)); vec2 wd = normalize(wind.xy); float g = textureLod(paint_noise, o.xz * 0.012 - wd * wind.w * 0.045, 0.0).r;
-	float h = UV2.x; float big = sin(wind.w * 0.9 + ph) * 0.10 + g * g * 0.34; w.xz += wd * big * wind.z * sway * vc.g * vc.g * 1.1; float f = wind.w * 5.0 + dot(w, vec3(1.7, 2.3, 1.3)); w += vec3(sin(f), cos(f * 1.3), sin(f * 0.8)) * 0.028 * vc.b * wind.z * (0.4 + g) * sway; wpos = w; VERTEX = w;
+	float h = UV2.x; float big = sin(wind.w * 0.9 + ph) * 0.10 + g * g * 0.34; w.xz += wd * big * wind.z * sway * vc.g * vc.g * 1.1; float f = wind.w * 5.0 + dot(w, vec3(1.7, 2.3, 1.3)); w += vec3(sin(f), cos(f * 1.3), sin(f * 0.8)) * 0.028 * vc.b * wind.z * (0.4 + g) * sway; wpos = w; VERTEX = w; sun_v = passing(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float t = INSTANCE_CUSTOM.r + (textureLod(paint_noise, o.xz * 0.0061, 0.0).r - 0.5) * 0.9; tint_v = t < 0.5 ? mix(ramp_a, ramp_b, clamp(t * 2.0, 0.0, 1.0)) : mix(ramp_b, ramp_c, clamp(t * 2.0 - 1.0, 0.0, 1.0)); if (lod_fade < 0.004) VERTEX = vec3(0.0, -9999.0, 0.0);
 }
 
@@ -31,5 +31,5 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.38, vec3(1.2, 0.85, 0.55)) * L; float back = pow(clamp(dot(VIEW, -LIGHT) * 0.5 + 0.5, 0.0, 1.0), 5.0); DIFFUSE_LIGHT += back * vec3(1.35, 1.0, 0.55) * L * 0.75 * (0.35 + 0.65 * vc.r);
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * SUNLIT / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.38, vec3(1.2, 0.85, 0.55)) * L; float back = pow(clamp(dot(VIEW, -LIGHT) * 0.5 + 0.5, 0.0, 1.0), 5.0); DIFFUSE_LIGHT += back * vec3(1.35, 1.0, 0.55) * L * 0.75 * (0.35 + 0.65 * vc.r);
 }

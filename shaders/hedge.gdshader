@@ -11,7 +11,7 @@ varying vec3 wpos;
 varying vec3 wnrm;
 varying float occ;
 
-void vertex() { wpos = VERTEX; wnrm = NORMAL; occ = to_srgb(COLOR.rgb).r; }
+void vertex() { wpos = VERTEX; sun_v = passing(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz); wnrm = NORMAL; occ = to_srgb(COLOR.rgb).r; }
 
 void fragment() {
 	vec3 g = nz(wnrm), q = pow(abs(g), vec3(5.0)); q /= q.x + q.y + q.z; vec3 p = wpos / size + texture(paint_noise, wpos.xz * 0.07 + wpos.y * 0.05).rgb * 0.10;
@@ -24,5 +24,5 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.30, shade_tint.rgb) * L; float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); SPECULAR_LIGHT += min(s * 0.035, 0.6) * max(ndl, 0.0) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * SUNLIT / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.30, shade_tint.rgb) * L; float ldh; float s = ggx(NORMAL, VIEW, LIGHT, ROUGHNESS, ldh); SPECULAR_LIGHT += min(s * 0.035, 0.6) * max(ndl, 0.0) * LIGHT_COLOR * SUNLIT * SPECULAR_AMOUNT;
 }

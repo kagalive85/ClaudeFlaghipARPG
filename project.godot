@@ -54,6 +54,14 @@ paint_noise={
 "type": "sampler2D",
 "value": "res://assets/textures/noise.png"
 }
+cloud_map={
+"type": "sampler2D",
+"value": "res://assets/textures/clouds.png"
+}
+clouds={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 wind={
 "type": "vec4",
 "value": Vector4(0.8, 0.6, 1, 0)

@@ -7,7 +7,7 @@ uniform vec3 base : source_color = vec3(0.55, 0.42, 0.30);
 uniform vec3 mark : source_color = vec3(1.0, 0.62, 0.24);
 varying vec3 wpos;
 varying vec4 chan;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_srgb(COLOR.rgb), COLOR.a); }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; sun_v = passing(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz); chan = vec4(to_srgb(COLOR.rgb), COLOR.a); }
 
 void fragment() {
 	vec2 uv = UV; vec4 ns = texture(paint_noise, uv * vec2(2.2, 1.4)); vec4 fine = texture(paint_noise, uv * vec2(14.0, 9.0));
@@ -20,6 +20,6 @@ void fragment() {
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * ATTENUATION / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.35, shade_tint.rgb) * L; DIFFUSE_LIGHT += max(-ndl, 0.0) * BACKLIGHT * L * 1.2;
+	float ndl = dot(NORMAL, LIGHT); vec3 L = LIGHT_COLOR * SUNLIT / 3.14159; DIFFUSE_LIGHT += paint_diffuse(ndl, 0.35, shade_tint.rgb) * L; DIFFUSE_LIGHT += max(-ndl, 0.0) * BACKLIGHT * L * 1.2;
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); DIFFUSE_LIGHT += f * 0.9 * clamp(ndl * 0.6 + 0.4, 0.0, 1.0) * L;
 }

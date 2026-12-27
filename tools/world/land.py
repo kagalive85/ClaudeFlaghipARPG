@@ -178,6 +178,14 @@ class Land:
             if q.any(): s.fields.setdefault(nm, []).append(np.stack([x[q], z[q], ya[q], sc[q], tn[q], np.full(q.sum(), sink)], 1))
         return len(x)
 
+    def boulders(s, mask, scale=(0.5, 2.4), seed=6, strewn=0.04, fallen=0.62, sink=-0.35):
+        """Fallen rock. It gathers where a steep face runs out into easier ground, and a little lies about elsewhere. Nothing rests on the face itself."""
+        near = nd.gaussian_filter(nd.maximum_filter(smooth(0.80, 1.20, s.slope()), 11), 3.0); foot = near * smooth(0.10, 1.40, nd.gaussian_filter(s.H, 7.0) - s.H)
+        n = s.scatter({"nature/Rock_Medium_1": 1, "nature/Rock_Medium_2": 1, "nature/Rock_Medium_3": 1}, np.clip(strewn + fallen * foot, 0, 0.75) * mask, 7.0, scale, 0.72, seed=seed, sink=sink); d = s.near_roads(); cut = 0
+        for k, r in (("nature/Rock_Medium_1", 1.9), ("nature/Rock_Medium_2", 1.9), ("nature/Rock_Medium_3", 2.65)):      # the big ones keep their whole width off the road
+            v = s.fields[k][-1]; q = d[np.clip((v[:, 1] + s.size / 2).astype(int), 0, s.size), np.clip((v[:, 0] + s.size / 2).astype(int), 0, s.size)] > v[:, 3] * r + 2.4; s.fields[k][-1] = v[q]; cut += int((~q).sum())
+        print(f"  boulders {n - cut}, {cut} too wide for the roadside"); return n - cut
+
     # ---- output
     LOOSE = {"make/lamp": .35, "make/market": 1.9, "make/haybale": 1.1, "make/signpost": .35, "make/standing_stone": .9, "make/ruin_wall": 1.8, "make/tent": 1.9, "make/war_banner": .4, "make/spears": .8, "make/shield_ground": .6, "make/amber_growth": 1.2, "make/scarecrow": .5, "fae/statue": 1.1, "fae/amber_spire": 1.4, "fae/banner": .4, "fae/tent": 2.4, "fae/lamp": .4, "still/luggage": 1.2, "still/trunk": .7, "still/bench": 1.0, "still/lamp": .4, "still/stones": 1.0, "wait/sign": .5, "wait/snowman": .7, "wait/lamp": .4, "wait/carriage": 1.9, "wait/ice_a": 1.0, "wait/ice_b": 1.0, "wait/ice_c": 1.2, "bloom/foxglove": .9, "bloom/mushroom": 1.0, "bloom/root": 1.7, "bloom/pitcher": .9, "bloom/bell": .5, "bloom/hives": 1.2, "noon/pillar": 1.0, "noon/pillar_broken": 1.1, "noon/palm": .5, "noon/bags": 1.7, "noon/tent_red": 2.6, "noon/tent_blue": 2.6, "noon/banner_red": .5, "noon/banner_blue": .5, "noon/ballista": 1.6, "noon/shard_a": 1.0, "noon/shard_b": 1.0, "noon/shard_c": 1.0, "noon/wave": 1.6, "noon/cactus": .6, "noon/obelisk": 1.1, "hall/lamp_sun": .5, "hall/broken_mirror": 1.0, "gold/lamp": .4, "gold/urn": .6, "gold/topiary_spiral": .9, "gold/topiary_ball": .9, "gold/topiary_lady": .9, "gold/topiary_gent": .9, "gold/bench": 1.0, "gold/table": 1.3, "play/waystone": 1.1, "play/chest": .8, "play/herb": .4, "play/lore": .6, "play/whisperstone": .9, "play/dig": .8, "play/lantern_post": .5}
     FENCES = ("village/Prop_WoodenFence", "make/drywall", "bloom/trellis")

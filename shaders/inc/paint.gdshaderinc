@@ -10,7 +10,18 @@ global uniform vec4 room_lo;   // xyz first probe, w spacing
 global uniform vec4 room_tone; // the whole room can warm or cool when the story turns
 global uniform vec4 room_dim;  // xyz how many probes, w 1 when there is a roof overhead
 
+global uniform sampler2D cloud_map : repeat_enable, filter_linear;  // one soft tile, 900 m across
+global uniform vec4 clouds;    // x how deep the shadows of passing clouds are, y 1 while a scene keeps the sun for itself, zw how far the wind has carried them
+
 varying float soft_v;
+varying float sun_v;           // how much of the sun the clouds let through here
+
+// The shadows of passing clouds, blurred as they are by a thousand metres of air.
+float passing(vec3 p, vec3 eye) {
+	if (clouds.x < 0.01) return 1.0;
+	return 1.0 - clouds.x * smoothstep(0.54, 0.76, textureLod(cloud_map, (p.xz - clouds.zw) / 900.0, 0.0).r) * mix(1.0, smoothstep(45.0, 160.0, distance(p.xz, eye.xz)), clouds.y);
+}
+#define SUNLIT (LIGHT_IS_DIRECTIONAL ? ATTENUATION * sun_v : ATTENUATION)
 
 // A normalise that never divides by nought: one bad pixel would bloom into a white ball.
 // A mown lawn: broad stripes, laid down by somebody who has had time to get them straight.
