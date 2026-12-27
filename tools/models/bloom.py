@@ -115,7 +115,10 @@ def bloom__trellis():
 def bloom__hedge():
     """Four metres of formal hedge, no longer on speaking terms with formality."""
     m = M(13); q = np.random.default_rng(13); m.box("HedgeWall", (3.9, 1.5, 1.0), (0, 0.75, 0), bevel=0.18, jitter=0.03); spots = [(V3(x + q.uniform(-0.2, 0.2), y, z), q.uniform(0.13, 0.19)) for x in np.linspace(-1.75, 1.75, 6) for y, z in ((0.45, 0.42), (1.25, 0.40), (1.55, 0.0), (0.45, -0.42), (1.25, -0.40))]; leaves(m, "LeavesHedge", "CommonTree_2", spots, 13, 0.42)
-    for i in range(5): x = q.uniform(-1.8, 1.8); m.tube(ST, curve([(x, 1.5, 0), (x + 0.1, 2.0, 0.1), (x + q.uniform(-0.4, 0.4), q.uniform(2.3, 2.9), 0.2)], 7), [0.03, 0.012], 4)
+    tufts = []
+    for i in range(5):                                               # wild shoots, in leaf up to the tip
+        x = q.uniform(-1.8, 1.8); C = curve([(x, 1.5, 0), (x + 0.1, 2.0, 0.1), (x + q.uniform(-0.4, 0.4), q.uniform(2.3, 2.9), 0.2)], 9); m.tube(ST, C, [0.028, 0.006], 5); tufts += [(C[k], s) for k, s in ((3, 0.085), (5, 0.075), (7, 0.06), (8, 0.045))]
+    leaves(m, "LeavesHedge", "CommonTree_2", tufts, 14, 0.13)
     m.hit((4, 1.7, 1.2), base=True); return m
 @model
 def bloom__glasshouse():

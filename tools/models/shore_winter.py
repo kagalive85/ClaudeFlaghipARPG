@@ -53,11 +53,11 @@ def still__ferry():
     m.push((0, 0.35, -3.6)); [m.box("wood:3a3030:moss=0", (0.62, 0.06, 0.56), (0, 0.5, 0), bevel=0.02), m.box("velvet:4a4a62", (0.54, 0.08, 0.5), (0, 0.56, 0), bevel=0.03), m.box("wood:3a3030:moss=0", (0.62, 0.9, 0.07), (0, 0.95, -0.27), (-7, 0, 0), 0.02)]; m.pop(); m.tube(GW, [(1.6, 1.0, -5.4), (1.9, 3.9, -4.6)], 0.045, 7); m.hits = []; m.hit((2.4, 1.2, 11.5), base=True); return m
 @model
 def still__quay():
-    """Eight metres of harbour wall; walkway level with y = 0, water side towards -z."""
+    """Eight metres of harbour wall; walkway level with y = 0, water side towards -z. The slabs reach two metres inland: there the ground begins to fall away."""
     m = M(5); [m.wall(GS if i % 2 else GD_, 8.0, 1.5, 0.8, (0, -4.5 + i * 1.5, 0.0), (0, 0, 0), 0.5, seed=i + 2, rough=0.03) for i in range(3)]; r = np.random.default_rng(5); x = -4.0
-    while x < 3.95: w = min(r.uniform(0.9, 1.7), 4.0 - x); m.stone(GS, (w - 0.02, 0.36, 1.3), (x + w / 2, -0.10, 0.15), (r.uniform(-1, 1), 0, r.uniform(-1, 1)), 0.02, 4, round_=0.25); x += w
+    while x < 3.95: w = min(r.uniform(0.9, 1.7), 4.0 - x); m.stone(GS, (w - 0.02, 0.36, 2.24), (x + w / 2, -0.10, 0.62), (r.uniform(-0.5, 0.5), 0, r.uniform(-1, 1)), 0.02, 4, round_=0.25); x += w
     for X in (-2.4, 2.2): m.lathe("iron:46484e", [(0.20, 0.05), (0.22, 0.10), (0.13, 0.18), (0.12, 0.42), (0.24, 0.55), (0.22, 0.66), (0, 0.70)], (X, 0.02, -0.1), n=12)
-    m.hits = []; m.hit((8, 4.6, 1.4), (0, -4.52, 0.15), base=True); return m
+    m.hits = []; m.hit((8, 4.6, 2.24), (0, -4.52, 0.62), base=True); return m
 @model
 def still__steps():
     """Weed-green steps from the quay down to the water, going down towards -z."""
