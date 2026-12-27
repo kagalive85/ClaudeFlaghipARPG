@@ -32,7 +32,7 @@ for z in np.arange(112, 300, 13.0):
 for z, y, k in ((276, 60, "fae/statue"), (232, 60, "fae/statue"), (188, 60, "fae/statue"), (144, 60, "fae/statue")): [L.put(k, s * 10.6, z, -s * 90, 1.0, block=2) for s in (-1, 1)]
 # ---------------------------------------------------------------- the gate, and Ser Lucan
 L.put("great/gold_gate", 0, GZ, 0, 1.0, id="gold_gate", block=24); L.mark("evergold_gate", 0, GZ + 9, 0)
-for s in (-1, 1): [L.put("gold/hedge_tall", s * (25 + i * 4), GZ + 0.8 * math.sin(i), 4 * math.sin(i * 2.1), 1.0, block=2) for i in range(4)]; L.put("fae/banner", s * 13, GZ + 7, 0, 1.0, block=1); L.put("fae/lamp", s * 5.6, GZ + 12, 0, 1.0, block=1); L.put("fae/tent", s * 25, GZ + 17, 180, 1.0, block=4)
+for s in (-1, 1): [L.put("gold/hedge_tall", s * (25 + i * 4), GZ + 0.8 * math.sin(i), 4 * math.sin(i * 2.1), 1.0, block=2) for i in range(4)]; L.put("fae/banner", s * 13, GZ + 7, 0, 1.0, block=1); L.put("fae/lamp", s * 5.6, GZ + 12, 0, 1.0, block=1); L.put("fae/tent", s * 19.5, GZ + 15, 180, 1.0, block=4)
 # ---------------------------------------------------------------- the court: a fountain that has not landed, and the reason for all of it
 L.put("gold/fountain", 0, CZ, 0, 1.25, id="fountain", block=8); L.put("gold/statue_queen", 0, -62, 0, 1.15, id="statue_queen", block=4)
 for sx in (-1, 1):

@@ -26,7 +26,7 @@ uniform float of_ground = 0.0;  // 1: the foot of the blade wears the colour of 
 varying vec3 root_v;
 varying float up_v;
 varying vec3 tint_v;
-varying float fade_v;
+varying float thick_v;           // how densely the grass stands here: 0 single tufts, 1 a full meadow
 
 vec4 hash4(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 0.1099) + seed); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 
@@ -40,12 +40,12 @@ void vertex() {
 	vec2 wd = normalize(wind.xy); float front = textureLod(paint_noise, p * 0.012 - wd * wind.w * 0.045, 0.0).r; float gust = (front * front * 1.7 + 0.18 * sin(wind.w * 2.7 + r.y * 6.0 + p.x)) * wind.z; float bend = up_v * up_v; v.xz += wd * gust * bend * 0.42 * tall * 1.5; v.y -= gust * gust * bend * 0.10 * tall;
 	vec2 away = p - hero_pos.xz; float press = (1.0 - smoothstep(0.25, 1.05, length(away))) * step(abs(hero_pos.y - 0.0), 100000.0); v.xz += normalize(away + 0.001) * press * up_v * 0.45; v.y *= 1.0 - press * 0.55;
 	float y = textureLod(height_map, uv, 0.0).r * span + lo; vec3 w = vec3(p.x, y - 0.03, p.y) + v; if (k < 0.02) w = vec3(p.x, y - 30.0, p.y); VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
-	NORMAL = nz((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); vec3 tip = meadow(p, gr.g, (r.z - 0.5) * 0.12, tip_a, tip_b, tip_c); root_v = mix(root, meadow(p, gr.g, 0.0, tip_a, tip_b, tip_c) * mix(0.40, 0.56 * mow(p, 1.0), lawn), of_ground); tip *= (0.8 + 0.4 * r.y + front * 0.16) * mow(p, lawn) * mix(1.0, 0.76, lawn); tint_v = tip; fade_v = k;
+	NORMAL = nz((VIEW_MATRIX * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25)), 0.0)).xyz); vec3 tip = meadow(p, gr.g, (r.z - 0.5) * 0.12, tip_a, tip_b, tip_c); thick_v = smoothstep(need + 0.08, need + 0.45, grow * (0.55 + 0.75 * patchy)); vec3 soil = meadow(p, gr.g, 0.0, tip_a, tip_b, tip_c); root_v = mix(mix(soil * 0.62, root, 0.35 + 0.65 * thick_v), soil * mix(mix(0.80, 0.40, thick_v), 0.56 * mow(p, 1.0), lawn), of_ground); tip *= (0.8 + 0.4 * r.y + front * 0.16) * mow(p, lawn) * mix(1.0, 0.76, lawn); tint_v = tip;
 }
 
 void fragment() {
-	vec3 c = mix(root_v, tint_v, smoothstep(0.05, 0.95, up_v)); c = mix(c, vec3(0.85, 0.9, 0.97), season.x * smoothstep(0.35, 0.9, up_v) * 0.75); if (!FRONT_FACING && lawn > 0.5) NORMAL = -NORMAL;   // in a meadow the backs of the blades stay dark and give it depth; on a lawn they would look like weeds
-	 ALBEDO = c; ROUGHNESS = 0.85; SPECULAR = 0.12; AO = mix(mix(0.35, 0.85, lawn), 1.0, up_v); AO_LIGHT_AFFECT = 0.5; BACKLIGHT = c * 0.4;
+	vec3 c = mix(root_v, tint_v, smoothstep(0.05, 0.95, up_v)); c = mix(c, vec3(0.85, 0.9, 0.97), season.x * smoothstep(0.35, 0.9, up_v) * 0.75); if (!FRONT_FACING) { NORMAL = -NORMAL; c *= 1.0 - 0.64 * thick_v * (1.0 - lawn); }   // in a full meadow the backs of the blades are dark and give it depth; single tufts and lawns would look like weeds
+	 ALBEDO = c; ROUGHNESS = 0.85; SPECULAR = 0.12; AO = mix(mix(mix(0.80, 0.35, thick_v), 0.85, lawn), 1.0, up_v); AO_LIGHT_AFFECT = 0.5; BACKLIGHT = c * 0.4;
 }
 
 void light() {

@@ -14,7 +14,7 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; ao_v = to_srgb(CO
 
 void fragment() {
 	vec4 t = texture(strands, UV); vec2 ts = vec2(textureSize(strands, 0)); vec2 dx = dFdx(UV * ts), dy = dFdy(UV * ts); float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); float a = t.a * (1.0 + mip * 0.22);
-	vec3 n = nz(NORMAL); if (!FRONT_FACING) n = -n * vec3(1.0, 1.0, 1.0);
+	vec3 n = nz(NORMAL);   // the engine has already turned it towards the viewer on the back of a strand
 	float l = lum(t.rgb); vec3 c = base * mix(0.35, gain, clamp(l * 1.35, 0.0, 1.0)); c = stroke(c, UV * 4.0, 0.22); c /= 1.0 + max(max(c.r, max(c.g, c.b)) - 0.30, 0.0) * 1.1;   // silver, not a lamp
 	float r = 0.48; float m = 0.0; vec3 em;
 	if (a < cut || !actor_fx(wpos, FRAGCOORD.xy, n, VIEW, c, r, m, em)) discard;

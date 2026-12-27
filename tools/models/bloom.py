@@ -190,7 +190,7 @@ def great__cradle():
     """A basket for one flower, woven by nobody, thirty metres high. The way in is at z = +27, facing +z."""
     m = M(19); m.ao_min = 0.45; q = np.random.default_rng(19); R, H = 24.0, 27.0
     rad = lambda y: R * (1 + 0.10 * np.sin(np.clip(y / H, 0, 1) * math.pi)) * np.sqrt(np.clip(1 - (np.clip(y, 0, H) / H) ** 2.4, 0.03, 1))
-    def dome(u, v): a = u * TAU; y = -2 + (H - 0.3) * v; r = (rad(y) - 1.0) * (1 + 0.03 * np.sin(a * 7 + y * 0.4) + 0.02 * np.sin(a * 17 - y)); return np.stack([np.cos(a) * r, y, np.sin(a) * r], -1)
+    def dome(u, v): a = -u * TAU; y = -2 + (H - 0.3) * v; r = (rad(y) - 1.0) * (1 + 0.03 * np.sin(a * 7 + y * 0.4) + 0.02 * np.sin(a * 17 - y)); return np.stack([np.cos(a) * r, y, np.sin(a) * r], -1)
     m.sheet("leaf:2c4420:sway=0,bumpy=1.8,scale=0.35", dome, 72, 26, 0, 0.4, edge=0, crease=70)
     for d in (-1, 1):
         for i in range(17):

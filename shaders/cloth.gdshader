@@ -24,7 +24,7 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; chan = vec4(to_sr
 
 void fragment() {
 	vec4 d = texture(detail, UV * scale); vec2 nx = (d.rg * 2.0 - 1.0) * bumpy;
-	vec3 n = nz(NORMAL); if (!FRONT_FACING) n = n;
+	vec3 n = nz(NORMAL);
 	vec3 nn = nz(n + (TANGENT * nx.x + BINORMAL * nx.y)); NORMAL = nn;
 	float ao = mix(1.0, chan.r, 0.9); vec3 c = stroke(base, UV * 1.3, brush);
 	c *= mix(1.0, 0.45 + d.b * 1.1, cavity);

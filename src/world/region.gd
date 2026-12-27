@@ -109,7 +109,12 @@ func h(x: float, z: float) -> float:
 
 func at(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
 
-func normal(x: float, z: float) -> Vector3: return Vector3(h(x - 0.7, z) - h(x + 0.7, z), 1.4, h(x, z - 0.7) - h(x, z + 0.7)).normalized()
+func normal(x: float, z: float, e := 0.7) -> Vector3: return Vector3(h(x - e, z) - h(x + e, z), 2.0 * e, h(x, z - e) - h(x, z + e)).normalized()
+
+## What leans with the ground, and how far. tools/world/settle.py reckons with the same numbers when it settles things into it.
+const LEANS := ["Rock_", "Pebble_", "Bush_", "Fern_", "Plant_7", "Laetiporus"]
+const LEAN := 0.92
+func leans(k: String) -> bool: return LEANS.any(func(q): return k.contains(q))
 
 ## Red: 0..1 trodden path, 1..2 laid stone; green litter, blue rock, alpha wet.
 func cover_at(x: float, z: float) -> Color:
@@ -207,9 +212,10 @@ func _plants() -> void:
 	if cnt > 0:
 		var F := fb.decompress(cnt * 4, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
 		for k in data.fields:
-			var o := int(data.fields[k][0]); for i in int(data.fields[k][1]): _plant(k, F[o + i * 6], F[o + i * 6 + 1], F[o + i * 6 + 2], F[o + i * 6 + 3], F[o + i * 6 + 4], F[o + i * 6 + 5])
+			var o := int(data.fields[k][0]); var le := leans(k)
+			for i in int(data.fields[k][1]): _plant(k, F[o + i * 6], F[o + i * 6 + 1], F[o + i * 6 + 2], F[o + i * 6 + 3], F[o + i * 6 + 4], F[o + i * 6 + 5], le)
 			await breathe()
-	for it in data.items: if String(it.k).begins_with("nature/"): _plant(it.k, it.x, it.z, it.r, it.s, it.get("tint", 0.5), it.get("y", 0.0))
+	for it in data.items: if String(it.k).begins_with("nature/"): _plant(it.k, it.x, it.z, it.r, it.s, it.get("tint", 0.5), it.get("y", 0.0), leans(it.k))
 	await _flush()
 
 func _ramp(m: String, r: Array, gain := 1.0) -> void:
@@ -217,9 +223,9 @@ func _ramp(m: String, r: Array, gain := 1.0) -> void:
 	for i in 3: var c := Color(r[i]).srgb_to_linear() * gain; s.set_shader_parameter(["ramp_a", "ramp_b", "ramp_c"][i], Color(minf(c.r, 0.9), minf(c.g, 0.9), minf(c.b, 0.9)).linear_to_srgb())
 
 const CELL := 64.0
-func _plant(k: String, x: float, z: float, yaw: float, s: float, tint: float, sink: float) -> void:
+func _plant(k: String, x: float, z: float, yaw: float, s: float, tint: float, sink: float, le: bool) -> void:
 	var c := Vector2i(floori(x / CELL), floori(z / CELL)); var key := [k, c]; if not cells.has(key): cells[key] = []
-	var b := Basis(Vector3.UP, deg_to_rad(yaw)); if k.contains("Rock_"): var nn := normal(x, z); b = Basis(Quaternion(Vector3.UP, Vector3.UP.lerp(nn, 0.7).normalized())) * b
+	var b := Basis(Vector3.UP, deg_to_rad(yaw)); if le: b = Basis(Quaternion(Vector3.UP, Vector3.UP.lerp(normal(x, z, 1.2 * s), LEAN).normalized())) * b
 	cells[key].append([Transform3D(b.scaled(Vector3(s, s, s)), at(x, z) + Vector3(0, sink * s, 0)), tint])
 
 func _flush() -> void:
@@ -288,6 +294,7 @@ func _houses() -> void:
 ## Where a thing stands and how. Fences, field walls and crop rows follow the slope.
 func stand(it: Dictionary, slope := true) -> Transform3D:
 	var k: String = it.k; var s: float = it.s; var f := Basis(Vector3.UP, deg_to_rad(it.r)); var o := Vector3(it.x, h(it.x, it.z) + it.get("y", 0.0), it.z)
+	if it.has("up"): var u := Vector3(it.up[0], 0, it.up[1]); u.y = sqrt(1.0 - u.length_squared()); f = Basis(Quaternion(Vector3.UP, u)) * f
 	if not slope or not (k.contains("fence") or k.contains("Fence") or k.contains("drywall") or k.contains("_row_")): return Transform3D(f.scaled(Vector3(s, s, s)), o)
 	var a := f * Vector3.RIGHT; var dy := h(it.x + a.x, it.z + a.z) - h(it.x - a.x, it.z - a.z); return Transform3D(f * Basis(Vector3.BACK, atan2(dy, 2.0)) * Basis.from_scale(Vector3(s, 1.0, 1.0)), o)
 

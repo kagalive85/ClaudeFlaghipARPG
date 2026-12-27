@@ -207,14 +207,16 @@ class Land:
 
     def save(s, meta=None, palette=None):
         s.tidy()
+        built = {id(q) for q in s.items if "_Y" in q}                # decks, boats, bridges: their height is given
         for q in [*s.items, *[m for m in s.marks.values() if isinstance(m, dict)]]:
             if "_Y" in q: q["y" if "k" in q else "dy"] = round(q.pop("_Y") - s.at(q["x"], q["z"]), 3)
+        import settle; settle.items(s.items, s.H, built)
         d = os.path.join(ROOT, "assets/world", s.name); os.makedirs(d, exist_ok=True); lo, hi = float(s.H.min()), float(s.H.max()); q = ((s.H - lo) / (hi - lo) * 65535).round().astype("<u2"); open(f"{d}/height.bin", "wb").write(zlib.compress(q.tobytes(), 9)); sl = s.slope(); rock = np.clip(np.maximum(s.rock, smooth(0.70, 1.25, sl + s.noise(9, 2, 301) * 0.12)), 0, 1)
         pv = np.clip(getattr(s, "zonepave", 0) * np.ones_like(s.path), 0, 1)
         for x, z, r in (meta or {}).pop("paved", []): pv = np.maximum(pv, 1 - smooth(r - 2.5, r + 1.5, np.hypot(s.X - x, s.Z - z) + s.noise(14, 3, 320) * 1.6))
         s.path = np.maximum(s.path, smooth(0.05, 0.5, pv)); cov = np.stack([s.path * 0.5 + pv * 0.5, s.litter, rock, s.wet], -1)   # red: up to one half a trodden path, above it paving
         Image.fromarray((np.clip(cov, 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/cover.dat", "PNG"); g = np.clip(s.grass * (1 - smooth(0.55, 0.95, sl)) * (1 - rock) * (1 - s.path), 0, 1); tn = s.noise(46, 4, 310) * 0.5 + 0.5; t2 = s.noise(17, 3, 311) * 0.5 + 0.5; ao = np.clip(0.5 + (nd.gaussian_filter(s.H, 1) - nd.gaussian_filter(s.H, 14)) * 0.10, 0, 1); Image.fromarray((np.clip(np.stack([g, tn, t2, ao], -1), 0, 1)[:-1, :-1] * 255).astype(np.uint8), "RGBA").save(f"{d}/growth.dat", "PNG")
-        fl = {k: np.vstack(v) for k, v in (s.fields or {}).items()}; blob = b""; head = {}
+        fl = settle.fields({k: np.vstack(v) for k, v in (s.fields or {}).items()}, s.H); blob = b""; head = {}
         for k, a in fl.items(): head[k] = [len(blob) // 4, len(a)]; blob += a.astype("<f4").tobytes()
         open(f"{d}/fields.bin", "wb").write(zlib.compress(blob, 9)); import bake; recs, rawlen = bake.write(s.houses, f"{d}/houses.bin"); json.dump(dict(house_raw=rawlen, name=s.name, size=s.size, lo=round(lo, 3), hi=round(hi, 3), sea=s.sea, fields=head, items=s.items, houses=recs, marks=s.marks, water=s.water, zones=s.zones, paths=s.paths, **(meta or {})), open(f"{d}/region.json", "w"), separators=(",", ":")); s.paint_map(f"{d}/map.jpg", palette or {}, sl, rock); print(s.name, f"height {lo:.0f}..{hi:.0f}", {k: len(v) for k, v in fl.items()}, len(s.items), "items", len(s.marks), "marks"); return s
 
