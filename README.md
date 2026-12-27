@@ -4,6 +4,12 @@
 
 A single-player, third-person fantasy action RPG for Windows 11. You are Hollis Ashgrove, tenth and last of a line of gravediggers, in a realm where the seasons have stopped and nothing is allowed to end. Then you die, Death turns out to be rather overworked, and you are sent back to finish the job.
 
+| | |
+|---|---|
+| ![The square of Harrowdene in the Amberwold](docs/pictures/amberwold.jpg) | ![The way to the Cradle in the Overbloom](docs/pictures/overbloom.jpg) |
+| ![The gate of the Waiting](docs/pictures/waiting.jpg) | ![The palace of the Glassnoon](docs/pictures/glassnoon.jpg) |
+| ![Hern, the Hollow Hart](docs/pictures/hern.jpg) | ![Ysmere, the Queen of Autumn](docs/pictures/ysmere.jpg) |
+
 * **Combat** with six weapon families, any two at once, mixed with abilities from three freely combinable paths. Launch, juggle, parry, dodge, and end a fight with the Reaping Hour and a Last Rite.
 * **Five regions**, each frozen in one moment of the year, six dungeons, and seasons that visibly start again when you free them.
 * **A fully voiced story** with cutscenes, a companion with a mind of her own, eleven side stories and three endings.

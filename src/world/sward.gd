@@ -14,7 +14,7 @@ static func mesh(k: String) -> ArrayMesh:
 			for i in 3:
 				var p := Vector3(r.randf_range(-0.3, 0.3), 0, r.randf_range(-0.3, 0.3)); var hh := r.randf_range(0.5, 0.95); _blade(st, r, p, hh, 0.014, r.randf() * TAU, 0.1, 2, 0.35)
 				for q in 6: var a := q * TAU / 6 + r.randf() * 0.3; var d := Vector3(cos(a), 0.45, sin(a)); var s := d.cross(Vector3.UP).normalized() * 0.034; var c := p + Vector3(0, hh, 0); _tri(st, [c, c + d * 0.07 + s, c + d * 0.115, c, c + d * 0.115, c + d * 0.07 - s], Vector3.UP, 1.0)
-	var m := st.commit(); cache[k] = m; return m
+	st.index(); var m := st.commit(); cache[k] = m; return m
 
 static func _tri(st: SurfaceTool, P: Array, nn: Vector3, _u: float) -> void:
 	for p in P: st.set_normal(nn); st.set_uv(Vector2(0.5, p.y)); st.set_color(Color.WHITE); st.add_vertex(p)

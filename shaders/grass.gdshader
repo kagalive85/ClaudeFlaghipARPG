@@ -10,6 +10,8 @@ uniform float lo = 0.0;
 uniform float span = 100.0;
 uniform float cell = 0.5;       // spacing between tufts
 uniform float count = 160.0;    // tufts per side
+uniform float side = 160.0;     // tufts per side of one square; the field is drawn in squares
+instance uniform vec2 slab = vec2(0.0);
 uniform float reach = 40.0;
 uniform float inner = 0.0;      // this ring starts here
 uniform float tall = 0.55;
@@ -31,7 +33,7 @@ varying float thick_v;           // how densely the grass stands here: 0 single 
 vec4 hash4(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 0.1099) + seed); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 
 void vertex() {
-	vec2 g = vec2(mod(float(INSTANCE_ID), count), floor(float(INSTANCE_ID) / count)) - count * 0.5; vec2 id = floor(MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz / cell) + g; vec4 r = hash4(id); vec2 p = (id + r.xy) * cell; vec2 uv = (p + region * 0.5 + 0.5) / (region + 1.0);
+	vec2 g = vec2(mod(float(INSTANCE_ID), side), floor(float(INSTANCE_ID) / side)) + slab * side - count * 0.5; vec2 id = floor(MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz / cell) + g; vec4 r = hash4(id); vec2 p = (id + r.xy) * cell; vec2 uv = (p + region * 0.5 + 0.5) / (region + 1.0);
 	vec4 gr = textureLod(growth_map, uv, 0.0), cv = textureLod(cover_map, uv, 0.0); cv.r = min(cv.r * 2.0, 1.0); float d = distance(p, MAIN_CAM_INV_VIEW_MATRIX[3].xyz.xz); float grow = mix(gr.r, cv.g * (1.0 - cv.r), litter_like); float patchy = textureLod(paint_noise, p * 0.021, 0.0).r;
 	float nd = mix(need, -0.12, lawn);   // a lawn has no bare patches
 	float k = mix(1.0, smoothstep(0.05, 0.24, grow), lawn) * smoothstep(nd, nd + 0.3, grow * (0.55 + 0.75 * patchy) + (r.z - 0.5) * 0.25) * (1.0 - smoothstep(reach * 0.72, reach, d + (r.w - 0.5) * reach * 0.2)) * smoothstep(inner * 0.86, inner * 1.0 + 0.001, d + (r.w - 0.5) * inner * 0.12 + 0.002); if (r.w > rare || max(abs(p.x), abs(p.y)) > region * 0.5 - 2.0) k = 0.0;

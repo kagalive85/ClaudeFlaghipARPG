@@ -176,6 +176,7 @@ func travel(region: String, mark := "", o := {}) -> void:
 	else: xf = stage_mark(mark if mark != "" else r.data.get("start", "start"))
 	put_hero(xf); G.atmos.follow = h; var c: Cam = G.cam; if c == null or not is_instance_valid(c): c = Cam.new(); c.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(c); G.cam = c
 	c.hero = h; c.scene = false; c.still = false; c.make_current(); c.snap(); _load_zones(); bring_wren(); refresh_things(); G.ui.track(); vp.disable_3d = blind; Vfx.warm(); Snd.room(1.0 if P.mood == "indoors" else 0.0)
+	await rehearse()
 	for i in 8: await get_tree().process_frame
 	print("%s ready after %d ms" % [region, Time.get_ticks_msec() - t0])
 	if not o.get("dark", false): Snd.music(tune_for())
@@ -185,6 +186,24 @@ func travel(region: String, mark := "", o := {}) -> void:
 	if not o.get("dark", false): await G.ui.loading(false, P)
 	G.let_go("travel"); Keys.clear()
 	if not o.get("quiet", false) or o.has("at"): G.bus.place.emit(P.title, motto(region))
+
+## Everyone who may turn up here is drawn once behind the loading picture. Otherwise the game would catch its breath at their first appearance.
+func rehearse() -> void:
+	var c := get_viewport().get_camera_3d(); var cast := {}; if c == null or DisplayServer.get_name() == "headless": return
+	for z in G.region.data.get("zones", []): for k in z.foes: cast[k] = 1
+	var wings := Node3D.new(); wings.name = "Wings"; wings.process_mode = Node.PROCESS_MODE_DISABLED; wings.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; stage.add_child(wings); var i := 0
+	var at := c.global_position - c.global_basis.z * 7.0
+	for k in cast:
+		var D: Dictionary = Bestiary.get_def(k); var b := Foe.figure(D, {}); wings.add_child(b); b.global_position = at + c.global_basis.x * ((i % 5) - 2.0) * 1.3 - Vector3(0, 1.2, 0); i += 1
+		for s in ["r", "l"]:
+			if D.has(s): var w := Arms.model(D[s]); if w: b.hold_in(s, w)
+		await get_tree().process_frame
+	var t := Vfx.Trail.new(Color.WHITE, Color.WHITE, null, 0.2, 1.0); wings.add_child(t); t.im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for k in 4: t.im.surface_set_uv(Vector2(k / 2, k % 2)); t.im.surface_add_vertex(at + Vector3(k / 2, k % 2, 0) * 0.2)
+	t.im.surface_end()
+	for m in ["mix", "add", "lit"]: for bill in [true, false]: for soft in [0.0, 0.4]: var p := Fx.parts({n = 2, life = 0.5, tex = "dot" if soft > 0.0 else "spark", mode = m, bill = bill, soft = soft, size = [0.02, 0.03]}); Vfx.root.add_child(p); p.global_position = at; get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+	for k in 5: await get_tree().process_frame
+	if is_instance_valid(wings): wings.visible = false
 
 func put_hero(xf: Transform3D) -> void:
 	var h: Hero = G.hero; var p := xf.origin; p.y = maxf(floor_at(p + Vector3(0, 1.5, 0)), p.y - 3.0); h.global_position = p + Vector3(0, 0.05, 0); h.facing = xf.basis.get_euler().y; h.velocity = Vector3.ZERO; h.fall_from = p.y; h.reset_physics_interpolation(); if G.cam: G.cam.snap()

@@ -82,7 +82,7 @@ func _lamps(L: Array) -> void:
 		var n: Light3D
 		if l.has("d"): var s := SpotLight3D.new(); s.spot_range = l.r; s.spot_angle = l.a; s.spot_attenuation = 1.0; s.spot_angle_attenuation = 0.7; n = s; var d := Vector3(l.d[0], l.d[1], l.d[2]); s.basis = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT)
 		else: var o := OmniLight3D.new(); o.omni_range = l.r; n = o
-		n.light_color = Color(l.c); n.light_energy = l.e; n.position = Vector3(l.x, l.y, l.z); n.shadow_enabled = bool(l.sh); n.shadow_bias = 0.05; n.light_volumetric_fog_energy = l.get("fog", 1.0); n.light_size = 0.15; n.distance_fade_enabled = true; n.distance_fade_begin = 42.0; n.distance_fade_length = 14.0; n.distance_fade_shadow = 26.0; add_child(n); if l.f > 0.0: flick.append([n, l.e, l.f, randf() * 50.0])
+		n.light_color = Color(l.c); n.light_energy = l.e; n.position = Vector3(l.x, l.y, l.z); n.shadow_enabled = bool(l.sh); n.shadow_bias = 0.05; n.light_volumetric_fog_energy = l.get("fog", 1.0); n.distance_fade_enabled = true; n.distance_fade_begin = 42.0; n.distance_fade_length = 14.0; n.distance_fade_shadow = 26.0; add_child(n); if l.f > 0.0: flick.append([n, l.e, l.f, randf() * 50.0])
 
 func _shafts() -> void:
 	for q in data.get("shafts", []):
@@ -157,7 +157,35 @@ func _terrain() -> void:
 		m.set_shader_parameter("root", Color(c[0])); m.set_shader_parameter("tip_a", Color(c[1])); m.set_shader_parameter("tip_b", Color(c[2])); m.set_shader_parameter("tip_c", Color(c[3])); m.set_shader_parameter("lawn", float(L.get("lawn", 0.0)) if q[0] in ["blade", "clump"] else 0.0); m.set_shader_parameter("seed", grass.size() * 3.7); m.set_shader_parameter("of_ground", 1.0 if q[0] in ["blade", "clump", "reed"] else 0.0)
 		if q[0] == "leaf": var ch: Array = L.get("chips", [L.ramp[0], L.ramp[1], L.ramp[2]]); m.set_shader_parameter("root", Color(ch[2])); m.set_shader_parameter("tip_a", Color(ch[0])); m.set_shader_parameter("tip_b", Color(ch[1])); m.set_shader_parameter("tip_c", Color(ch[2]))
 		if q[0] == "flower": var f: Array = data.get("flower", L.get("wild", ["f2d8a0", "d86a3a", "b04a6a"])); m.set_shader_parameter("tip_a", Color(f[0])); m.set_shader_parameter("tip_b", Color(f[1])); m.set_shader_parameter("tip_c", Color(f[2]))
-		grass.append(m); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Sward.mesh(q[0]); mm.instance_count = int(q[2]) * int(q[2]); mm.custom_aabb = AABB(Vector3(-600, -300, -600), Vector3(1200, 900, 1200)); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "Sward_" + q[0]; add_child(mi)
+		var cnt := int(q[2]); var per := 1
+		for t in ([6, 5, 4, 3, 2] if cnt > 150 else [2]):
+			if cnt % t == 0:
+				per = t
+				break
+		var side := cnt / per; grass.append(m); m.set_shader_parameter("side", float(side)); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Sward.mesh(q[0]); mm.instance_count = side * side
+		if slabs == null: slabs = Slabs.new(self); add_child(slabs)
+		for t in per * per:
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.name = "Sward_%s_%d" % [q[0], t]; mi.set_instance_shader_parameter("slab", Vector2(t % per, t / per)); add_child(mi); var w: float = side * float(q[1])
+			slabs.rows.append([mi, (t % per) * w - cnt * float(q[1]) * 0.5, (t / per) * w - cnt * float(q[1]) * 0.5, w, float(q[1]) + 2.4, 0.0, 0.0])
+
+## The grass is planted in squares around the eye. This tells the painter where each square lies, so that those out of sight cost nothing.
+var slabs: Slabs
+class Slabs:
+	extends Node
+	var reg: Region; var rows := []; var was := Vector3.INF; var turn := 0
+	func _init(r: Region) -> void: reg = r; name = "Slabs"; process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 1000
+	func _process(_dt: float) -> void:
+		var c := get_viewport().get_camera_3d(); if c == null: return
+		var p := c.global_position; var far := was.distance_to(p); var all := not (far < 6.0); var go := all or far >= 0.5; if go: was = p
+		for i in rows.size():
+			var q: Array = rows[i]; var mine := all or i % 16 == turn; if not go and not mine: continue
+			var x: float = was.x + q[1]; var z: float = was.z + q[2]; var w: float = q[3]; var e: float = q[4]
+			if mine:
+				var a := INF; var b := -INF
+				for k in 9: var y := reg.h(x + w * 0.5 * (k % 3), z + w * 0.5 * (k / 3)); a = minf(a, y); b = maxf(b, y)
+				q[5] = a - 2.0 - w * 0.15; q[6] = b + 3.5 + w * 0.15
+			q[0].custom_aabb = AABB(Vector3(x - e, q[5], z - e), Vector3(w + 2.0 * e, q[6] - q[5], w + 2.0 * e))
+		turn = (turn + 1) % 16
 
 # ------------------------------------------------------------------ water
 func _water() -> void:
@@ -241,10 +269,18 @@ func _flush() -> void:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = me; mm.instance_count = A.size()
 			for i in A.size(): mm.set_instance_transform(i, A[i][0]); mm.set_instance_custom_data(i, Color(A[i][1], l / 3.0, mul, cut))
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = bb; mi.visibility_range_begin = maxf(0.0, ([0.0, 42.0, 112.0][l] * mul) - rad); mi.visibility_range_end = 0.0 if l == 2 and cut == 0.0 else (minf(lim[l] * mul, cut * 1000.0 if cut > 0.0 else 1e9) + rad); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			if l == 2 or (not tree and not rock and l > 0): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if tree or l == 2 or (not rock and l > 0): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
+		if tree:
+			# shadows come from the simpler meshes, and only one of them at a time
+			for l in [1, 2]:
+				var me := Kit.lod(k, l); if me == null: continue
+				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = me; mm.instance_count = A.size()
+				for i in A.size(): mm.set_instance_transform(i, A[i][0]); mm.set_instance_custom_data(i, Color(A[i][1], 0, 0, 0))
+				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = bb; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.visibility_range_begin = 0.0 if l == 1 else 100.0; mi.visibility_range_end = 100.0 if l == 1 else 340.0; add_child(mi)
 		var sh := Kit.shape(k)
-		if sh.size() and not k.begins_with("noon/shard"):   # splinters are for looking at
+		if sh.size() and not k.begins_with("noon/shard"):
+			# splinters are for looking at
 			for a in A: _block(key[1], sh, a[0], k, bodies)
 		await breathe()
 	cells.clear()

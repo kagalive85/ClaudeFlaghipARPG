@@ -120,7 +120,9 @@ static func aim(dt: float) -> Vector2:
 const NAMES := {"m1": "Left Mouse", "m2": "Right Mouse", "m3": "Middle Mouse", "m4": "Mouse 4", "m5": "Mouse 5"}
 ## What to call things that have no button of their own on a controller: the book opens with View, photo mode is on the pause page.
 const PADSAY := {"swap": "Right Stick", "skills": "View", "journal": "View", "map": "View", "codex": "View", "bag": "View", "photo": "Start", "pause": "Start", "up": "D-pad up", "heal": "D-pad up", "breath": "D-pad down", "sight": "D-pad left", "lantern": "D-pad right"}
+static var said := {}   # what is printed on each key
 static func label(a: String) -> String:
 	if pad: return PADSAY[a] if PADSAY.has(a) else String(info[a][3]).to_upper() if info.has(a) and info[a][3] != "" else "-"
 	var b = bind.get(a, 0); if b is String: return NAMES.get(b, b)
-	return {KEY_CTRL: "Ctrl", KEY_SHIFT: "Shift", KEY_ESCAPE: "Esc", KEY_SPACE: "Space", KEY_TAB: "Tab"}.get(b, OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(b) if DisplayServer.get_name() != "headless" else b))
+	if not said.has(b): said[b] = {KEY_CTRL: "Ctrl", KEY_SHIFT: "Shift", KEY_ESCAPE: "Esc", KEY_SPACE: "Space", KEY_TAB: "Tab"}.get(b, OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(b) if DisplayServer.get_name() != "headless" else b))
+	return said[b]
